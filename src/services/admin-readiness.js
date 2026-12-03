@@ -1,4 +1,5 @@
 import { CLASSES, SUBJECTS_DEFAULT } from '../data/constants.js';
+import { defaultAssessmentSettings } from './assessment.js';
 import { cpBerlaku } from '../data/curriculum-cp.js';
 import { phaseForClassId } from '../data/learning-objective-defaults.js';
 import { listObjectivesForAssessment } from './learning-objectives.js';
@@ -98,16 +99,23 @@ export function getAdminReadiness(session){
     const mapping=getSubjectMapping({...scope,role:'teacher',classId,adminContext:true});
     return Array.isArray(mapping)&&mapping.some(item=>item.active);
   });
-  /* Bobot dan KKTP tersimpan per mata pelajaran. Sebuah rombel dianggap siap bila setiap
-     mapel aktifnya sudah punya pengaturan tersimpan, bukan sekadar memakai nilai bawaan. */
-  const tersimpan=loadDb().assessmentSettings||{};
+  /* Bobot dan KKTP tersimpan per mata pelajaran. Mapel yang belum pernah disimpan guru
+     memakai BAWAAN aplikasi (bobot 30/20/20/15/15, KKTP 75) - persis angka yang dipakai
+     halaman KKTP dan perhitungan Nilai Akhir - sehingga ia sudah dianggap siap. Admin tidak
+     perlu menunggu setiap guru menekan Simpan hanya untuk mengulang angka bawaan. Pengaturan
+     yang tersimpan tetap diutamakan, dan yang tersimpan tidak sah (bobot 0 / KKTP 0) tetap
+     dinyatakan belum siap. */
+  const db=loadDb();
+  const bawaan=defaultAssessmentSettings();
+  const simpanan=db.assessmentSettings||{};
+  const pengaturan=key=>Object.hasOwn(simpanan,key)?simpanan[key]:bawaan;
   const cekPenilaian=rombel.filter(classId=>{
     const prefix=`${scopeKey({...scope,role:'teacher',classId,adminContext:true})}|`;
     const mapping=getSubjectMapping({...scope,role:'teacher',classId,adminContext:true});
     const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active);
     if(!aktif.length)return false;
     return aktif.every(item=>{
-      const setting=tersimpan[`${prefix}${item.id}`];
+      const setting=pengaturan(`${prefix}${item.id}`);
       const bobot=['formative','daily','practice','scopeSummative','semesterSummative']
         .reduce((total,field)=>total+(Number(setting?.[field])||0),0);
       return bobot>0&&Number(setting?.kktp)>0;
@@ -116,7 +124,7 @@ export function getAdminReadiness(session){
 
   /* Data siswa, TP, akun, dan penugasan diperiksa hanya pada rombel yang benar-benar dipakai,
      supaya sekolah kecil tidak dipaksa melengkapi seluruh 24 rombel. */
-  const akun=loadDb().userAccounts||{};
+  const akun=db.userAccounts||{};
   const cekSiswa=rombel.filter(classId=>{
     try{return listStudents({...scope,role:'teacher',classId,adminContext:true},{classId}).length>0;}catch{return false;}
   });
@@ -148,7 +156,7 @@ export function getAdminReadiness(session){
     for(const mapel of aktif){
       if(wajibPunyaCp(classId,mapel.id)&&!punyaCapaian(konteks,mapel.id))
         rincianTP.push(`Butir CP ${namaMapel(mapel.id)} ${classId}`);
-      const setting=tersimpan[`${prefix}${mapel.id}`];
+      const setting=pengaturan(`${prefix}${mapel.id}`);
       const bobot=['formative','daily','practice','scopeSummative','semesterSummative']
         .reduce((total,field)=>total+(Number(setting?.[field])||0),0);
       if(!(Number(setting?.kktp)>0))rincianKKTP.push(`KKTP ${namaMapel(mapel.id)} ${classId}`);
