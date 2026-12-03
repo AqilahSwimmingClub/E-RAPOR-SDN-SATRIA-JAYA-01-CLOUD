@@ -533,7 +533,7 @@ test('D3. Service worker tidak pernah menyentuh endpoint penyimpanan',()=>{
   assert.equal(t.includes("'./src/services/db-backend.js'"),true,'berkas baru ikut app shell');
 });
 
-test('D4. Android tidak ikut dipindahkan pada rilis ini',()=>{
+test('D4. Urutan letak database: LAN, Windows, berkas Android, lalu localStorage',()=>{
   const t=baca('src/services/storage.js');
   /* ALASAN PERUBAHAN BENTUK ASSERTION INI PADA v1.4.0.
 
@@ -541,10 +541,11 @@ test('D4. Android tidak ikut dipindahkan pada rilis ini',()=>{
      sama persis dan diperketat: tanpa penanda launcher MAUPUN penanda LAN, pembacaan harus
      jatuh ke localStorage - itulah jalur Android dan web yang sengaja tidak diubah. Urutannya
      ikut dikunci: LAN diperiksa LEBIH DULU, sebab klien LAN juga berjalan di browser dan
-     memiliki localStorage sendiri yang tidak boleh sampai dipakai menggantikan data sekolah. */
-  assert.match(t,/if\(modeLanAktif\(\)\)return bacaRawLan\(\);\s*\n\s*if\(penyimpananServerAktif\(\)\)return bacaRawServer\(DB_KEY\);\s*\n\s*return localStorage\.getItem\(DB_KEY\);/,
+     memiliki localStorage sendiri yang tidak boleh sampai dipakai menggantikan data sekolah.
+     Sejak v1.4.13 APK Android memakai berkas milik aplikasi (NativeDb) sebelum localStorage. */
+  assert.match(t,/if\(modeLanAktif\(\)\)return bacaRawLan\(\);\s*\n\s*if\(penyimpananServerAktif\(\)\)return bacaRawServer\(DB_KEY\);\s*\n\s*if\(penyimpananAndroidAktif\(DB_KEY\)\)return bacaRawAndroid\(\);\s*\n\s*return localStorage\.getItem\(DB_KEY\);/,
     'LAN diperiksa lebih dulu, dan localStorage tetap menjadi jalur terakhir');
-  assert.match(t,/if\(modeLanAktif\(\)\)return tulisRawLan\(raw\);\s*\n\s*if\(penyimpananServerAktif\(\)\)return tulisRawServer\(DB_KEY,raw\);\s*\n\s*try\{localStorage\.setItem\(DB_KEY,raw\);\}/,
+  assert.match(t,/if\(modeLanAktif\(\)\)return tulisRawLan\(raw\);\s*\n\s*if\(penyimpananServerAktif\(\)\)return tulisRawServer\(DB_KEY,raw\);\s*\n\s*if\(penyimpananAndroidAktif\(DB_KEY\)\)return tulisRawAndroid\(raw\);\s*\n\s*try\{localStorage\.setItem\(DB_KEY,raw\);\}/,
     'penulisan mengikuti urutan yang sama (localStorage kini dibungkus pesan penyimpanan penuh)');
   const lan=baca('src/services/lan-client.js');
   assert.match(lan,/metaKonten\('erapor-desktop-db'\)==='lan'/,

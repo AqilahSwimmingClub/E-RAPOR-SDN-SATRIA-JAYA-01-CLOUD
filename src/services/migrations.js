@@ -1,7 +1,7 @@
 import { APP_NAME } from '../data/app-identity.js';
 import { APP_SCHEMA_VERSION, APP_VERSION, VERSION_CODE } from '../data/version.js';
 import { SUBJECTS_DEFAULT } from '../data/constants.js';
-import { storageKey } from './storage.js';
+import { bacaDbPerangkat, tulisDbPerangkat } from './storage.js';
 import { normalizeMappingGroups } from './mapping.js';
 
 const MIGRATION_SNAPSHOT_KEY='erapor_migration_safety_snapshots_v1';
@@ -11,7 +11,18 @@ const PRESERVED_COLLECTIONS=['students','attendance','manualAttendance','learnin
 function clone(value){return JSON.parse(JSON.stringify(value));}
 function isObject(value){return value!==null&&typeof value==='object'&&!Array.isArray(value);}
 function snapshots(){try{const parsed=JSON.parse(localStorage.getItem(MIGRATION_SNAPSHOT_KEY)||'[]');return Array.isArray(parsed)?parsed:[];}catch{return [];}}
-function saveSnapshots(items){localStorage.setItem(MIGRATION_SNAPSHOT_KEY,JSON.stringify(items.slice(0,5)));}
+/* Snapshot pengaman disimpan di localStorage (~5 MB), sedangkan database Android kini boleh
+   lebih besar dari itu. Bila tidak muat, snapshot tertua dibuang lebih dulu; bila satu pun
+   tidak muat, migrasi tetap berjalan karena salinan aslinya dipegang di memori dan dipulihkan
+   bila migrasi gagal. */
+function saveSnapshots(items){
+  for(let n=Math.min(5,items.length);n>=0;n-=1){
+    try{
+      if(n===0){localStorage.removeItem(MIGRATION_SNAPSHOT_KEY);return;}
+      localStorage.setItem(MIGRATION_SNAPSHOT_KEY,JSON.stringify(items.slice(0,n)));return;
+    }catch{/* coba dengan lebih sedikit snapshot */}
+  }
+}
 function id(){return globalThis.crypto?.randomUUID?.()||`migration-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;}
 function recordCounts(db){return Object.fromEntries(PRESERVED_COLLECTIONS.map(collection=>[collection,Object.keys(db?.[collection]||{}).length]));}
 function assertPreserved(before,after){const counts=recordCounts(before);Object.entries(counts).forEach(([collection,count])=>{if(Object.keys(after?.[collection]||{}).length<count)throw new Error(`Migration mengurangi data ${collection}.`);});const oldYears=before?.masterData?.references?.academicYears||[],newYears=after?.masterData?.references?.academicYears||[];if(newYears.length<oldYears.length)throw new Error('Migration mengurangi arsip tahun pelajaran.');}
@@ -60,20 +71,20 @@ function migrate4To5(db){
 export const APP_MIGRATIONS=Object.freeze({1:migrate1To2,2:migrate2To3,3:migrate3To4,4:migrate4To5});
 export function listMigrationSafetySnapshots(){return snapshots().map(item=>({...item,database:undefined}));}
 export function migrationSnapshotStorageKey(){return MIGRATION_SNAPSHOT_KEY;}
-export function getApplicationInfo(){let schemaVersion=APP_SCHEMA_VERSION,lastMigration=null;try{const raw=localStorage.getItem(storageKey());if(raw){const db=JSON.parse(raw);schemaVersion=Number(db.appSchemaVersion||1);lastMigration=Array.isArray(db.migrationHistory)?db.migrationHistory.at(-1)||null:null;}}catch{}return {name:APP_NAME,versionName:APP_VERSION,versionCode:VERSION_CODE,schemaVersion,lastMigration};}
+export function getApplicationInfo(){let schemaVersion=APP_SCHEMA_VERSION,lastMigration=null;try{const raw=bacaDbPerangkat();if(raw){const db=JSON.parse(raw);schemaVersion=Number(db.appSchemaVersion||1);lastMigration=Array.isArray(db.migrationHistory)?db.migrationHistory.at(-1)||null:null;}}catch{}return {name:APP_NAME,versionName:APP_VERSION,versionCode:VERSION_CODE,schemaVersion,lastMigration};}
 /* Rilis baru yang tidak mengubah schema tetap harus mencatat versinya pada database pengguna.
    Sebelumnya penanda berhenti di versi rilis lama, sehingga snapshot migrasi berikutnya
    mencatat asal yang keliru. Hanya penanda versi yang ditulis; data pengguna tidak disentuh. */
 function stampAppVersion(original,schemaVersion,targetAppVersion){
   const fromAppVersion=String(original.appVersion||'legacy');
   const changed=fromAppVersion!==targetAppVersion;
-  if(changed)localStorage.setItem(storageKey(),JSON.stringify({...original,appVersion:targetAppVersion}));
+  if(changed)tulisDbPerangkat(JSON.stringify({...original,appVersion:targetAppVersion}));
   return {migrated:false,fromSchemaVersion:schemaVersion,toSchemaVersion:schemaVersion,fromAppVersion,toAppVersion:targetAppVersion,appVersionUpdated:changed};
 }
 
 export function runAppMigrations({targetSchemaVersion=APP_SCHEMA_VERSION,targetAppVersion=APP_VERSION,migrations=APP_MIGRATIONS,now=()=>new Date()}={}){
-  const raw=localStorage.getItem(storageKey());if(!raw)return {migrated:false,fromSchemaVersion:targetSchemaVersion,toSchemaVersion:targetSchemaVersion};let original;try{original=JSON.parse(raw);}catch{throw new Error('Database lokal tidak dapat dibaca. Data lama tidak diubah.');}if(!isObject(original))throw new Error('Database lokal tidak valid. Data lama tidak diubah.');const fromSchema=Number(original.appSchemaVersion||1);if(!Number.isInteger(fromSchema)||fromSchema<1)throw new Error('appSchemaVersion lama tidak valid.');if(fromSchema>targetSchemaVersion)throw new Error('Versi data lebih baru daripada aplikasi ini. Gunakan APK versi yang sesuai.');if(fromSchema===targetSchemaVersion)return stampAppVersion(original,fromSchema,targetAppVersion);
+  const raw=bacaDbPerangkat();if(!raw)return {migrated:false,fromSchemaVersion:targetSchemaVersion,toSchemaVersion:targetSchemaVersion};let original;try{original=JSON.parse(raw);}catch{throw new Error('Database lokal tidak dapat dibaca. Data lama tidak diubah.');}if(!isObject(original))throw new Error('Database lokal tidak valid. Data lama tidak diubah.');const fromSchema=Number(original.appSchemaVersion||1);if(!Number.isInteger(fromSchema)||fromSchema<1)throw new Error('appSchemaVersion lama tidak valid.');if(fromSchema>targetSchemaVersion)throw new Error('Versi data lebih baru daripada aplikasi ini. Gunakan APK versi yang sesuai.');if(fromSchema===targetSchemaVersion)return stampAppVersion(original,fromSchema,targetAppVersion);
   const migratedAt=now().toISOString();const metadata={id:id(),fromAppVersion:String(original.appVersion||'legacy'),toAppVersion:targetAppVersion,fromSchemaVersion:fromSchema,toSchemaVersion:targetSchemaVersion,migratedAt,status:'PENDING'};const snapshot={...metadata,database:clone(original)};saveSnapshots([snapshot,...snapshots()]);let working=clone(original),current=fromSchema;
-  try{while(current<targetSchemaVersion){const migrate=migrations[current];if(typeof migrate!=='function')throw new Error(`Migration schema ${current} ke ${current+1} tidak tersedia.`);const before=clone(working);working=migrate(working);current+=1;working.appSchemaVersion=current;validateMigratedDatabase(working,{expectedSchemaVersion:current,before});}const completed={...metadata,status:'SUCCESS'};working.appVersion=targetAppVersion;working.migrationHistory=[...(Array.isArray(working.migrationHistory)?working.migrationHistory:[]),completed];validateMigratedDatabase(working,{expectedSchemaVersion:targetSchemaVersion,before:original});localStorage.setItem(storageKey(),JSON.stringify(working));saveSnapshots(snapshots().map(item=>item.id===metadata.id?{...item,status:'SUCCESS'}:item));return {migrated:true,...completed};}
-  catch(error){localStorage.setItem(storageKey(),raw);saveSnapshots(snapshots().map(item=>item.id===metadata.id?{...item,status:'ROLLED_BACK',error:String(error.message||error).slice(0,300)}:item));throw new Error(`Migration gagal dan data lama sudah dipulihkan: ${error.message}`);}
+  try{while(current<targetSchemaVersion){const migrate=migrations[current];if(typeof migrate!=='function')throw new Error(`Migration schema ${current} ke ${current+1} tidak tersedia.`);const before=clone(working);working=migrate(working);current+=1;working.appSchemaVersion=current;validateMigratedDatabase(working,{expectedSchemaVersion:current,before});}const completed={...metadata,status:'SUCCESS'};working.appVersion=targetAppVersion;working.migrationHistory=[...(Array.isArray(working.migrationHistory)?working.migrationHistory:[]),completed];validateMigratedDatabase(working,{expectedSchemaVersion:targetSchemaVersion,before:original});tulisDbPerangkat(JSON.stringify(working));saveSnapshots(snapshots().map(item=>item.id===metadata.id?{...item,status:'SUCCESS'}:item));return {migrated:true,...completed};}
+  catch(error){tulisDbPerangkat(raw);saveSnapshots(snapshots().map(item=>item.id===metadata.id?{...item,status:'ROLLED_BACK',error:String(error.message||error).slice(0,300)}:item));throw new Error(`Migration gagal dan data lama sudah dipulihkan: ${error.message}`);}
 }

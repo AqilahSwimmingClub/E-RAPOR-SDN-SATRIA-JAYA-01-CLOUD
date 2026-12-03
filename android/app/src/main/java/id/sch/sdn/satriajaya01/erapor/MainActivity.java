@@ -11,7 +11,13 @@ import android.webkit.WebView;
 
 import com.getcapacitor.BridgeActivity;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends BridgeActivity {
     private static final int SAVE_DOCUMENT_REQUEST = 6011;
@@ -24,6 +30,7 @@ public class MainActivity extends BridgeActivity {
         WebView webView = getBridge().getWebView();
         webView.addJavascriptInterface(new NativeFileIOBridge(this), "NativeFileIO");
         webView.addJavascriptInterface(new NativePrintBridge(this), "NativePrint");
+        webView.addJavascriptInterface(new NativeDbBridge(getFilesDir()), "NativeDb");
     }
 
     private void saveBase64Document(String filename, String mime, String base64) {
@@ -76,5 +83,71 @@ public class MainActivity extends BridgeActivity {
         private final MainActivity activity;
         NativePrintBridge(MainActivity activity) { this.activity = activity; }
         @JavascriptInterface public void printCurrentDocument(String title) { activity.printCurrentDocument(title); }
+    }
+
+    /* Database e-Rapor di folder data aplikasi (bukan localStorage WebView yang dibatasi ~5 MB).
+       Protokolnya berupa teks dan tidak pernah melempar ke JavaScript; lihat src/services/native-db.js.
+       Penulisan atomik: berkas sementara -> fsync -> versi lama menjadi .bak -> ganti berkas utama. */
+    private static final class NativeDbBridge {
+        private final File dir;
+        NativeDbBridge(File filesDir) { this.dir = new File(filesDir, "erapor"); }
+        private File utama() { return new File(dir, "database.json"); }
+        private File cadangan() { return new File(dir, "database.json.bak"); }
+        private File sementara() { return new File(dir, "database.json.tmp"); }
+
+        private static String bacaTeks(File file) throws Exception {
+            try (InputStream in = new FileInputStream(file); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[65536];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            }
+        }
+
+        @JavascriptInterface public synchronized String read() {
+            try {
+                File file = utama();
+                if (!file.exists() || file.length() == 0) file = cadangan();
+                if (!file.exists() || file.length() == 0) return "KOSONG";
+                return "ADA:" + bacaTeks(file);
+            } catch (Throwable error) {
+                return "GAGAL:" + error;
+            }
+        }
+
+        @JavascriptInterface public synchronized String write(String raw) {
+            try {
+                if (raw == null) return "GAGAL:isi kosong";
+                if (!dir.exists() && !dir.mkdirs()) return "GAGAL:folder data aplikasi tidak dapat dibuat";
+                byte[] bytes = raw.getBytes(StandardCharsets.UTF_8);
+                if (dir.getUsableSpace() < (long) bytes.length + 1048576L) return "PENUH:ruang kosong tidak cukup";
+                File tmp = sementara();
+                try (FileOutputStream out = new FileOutputStream(tmp, false)) {
+                    out.write(bytes);
+                    out.flush();
+                    out.getFD().sync();
+                }
+                if (tmp.length() != bytes.length) { tmp.delete(); return "GAGAL:berkas sementara tidak utuh"; }
+                File main = utama();
+                if (main.exists() && main.length() > 0 && !main.renameTo(cadangan())) { tmp.delete(); return "GAGAL:cadangan tidak dapat dibuat"; }
+                if (!tmp.renameTo(main)) return "GAGAL:berkas database tidak dapat diganti";
+                return "OK";
+            } catch (Throwable error) {
+                String pesan = String.valueOf(error);
+                if (pesan.contains("ENOSPC") || pesan.toLowerCase().contains("no space")) return "PENUH:" + pesan;
+                return "GAGAL:" + pesan;
+            }
+        }
+
+        @JavascriptInterface public synchronized String discard() {
+            try {
+                sementara().delete();
+                utama().delete();
+                cadangan().delete();
+                return "OK";
+            } catch (Throwable error) {
+                return "GAGAL:" + error;
+            }
+        }
     }
 }

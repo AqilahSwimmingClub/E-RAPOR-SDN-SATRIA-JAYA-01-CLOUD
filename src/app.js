@@ -10,7 +10,7 @@ import { modeLanAktif } from './services/lan-client.js';
 import { ensureInstallationId } from './services/installation.js';
 import { getAdminReadiness, isTeacherUsageActive } from './services/admin-readiness.js';
 import { hasTeacherAssignment, PESAN_BELUM_DITUGASKAN } from './services/teacher-assignments.js';
-import { isSchoolIdentityReady } from './services/master.js';
+import { getSchoolMaster, isSchoolIdentityReady } from './services/master.js';
 import { renderDashboard } from './pages/dashboard.js';
 import { renderProfile } from './pages/profile.js';
 import { renderStudents } from './pages/students.js';
@@ -42,6 +42,7 @@ import { renderSubjectMapping, renderBackupRestore, renderAccountSettings } from
 import { renderLanServer } from './pages/lan-server.js';
 import { renderLayout } from './ui/layout.js';
 import { closeOpenDialogs, el, escapeHtml } from './ui/dom.js';
+import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects } from './services/seed.js';
@@ -326,6 +327,17 @@ if(startupError){
   initRouter(session?'dashboard':'login');
   /* Status lisensi disegarkan sekali setelah tampilan pertama berdiri. */
   segarkanLisensiDariServer();
+  /* Logo lama bermargin lebar dirapikan di latar belakang. Halaman masuk digambar ulang bila
+     logonya berubah; halaman lain memakai logo baru pada kunjungan berikutnya. */
+  if(!klienLan)rapikanLogoTersimpan().then(berubah=>{
+    if(!berubah)return;
+    /* Hanya gambarnya yang diganti, supaya isian yang sedang diketik di halaman masuk tetap. */
+    const sekolah=getSchoolMaster();
+    for(const [slot,kunci] of [['ministry','ministryLogo'],['region','regionLogo'],['school','schoolLogo']]){
+      const gambar=document.querySelector(`[data-crest="${slot}"]`);
+      if(gambar&&sekolah[kunci])gambar.src=sekolah[kunci];
+    }
+  }).catch(()=>{});
 }
 
 /* Setelah APK diperbarui, service worker versi baru tidak boleh menunggu tab lama ditutup.

@@ -1,5 +1,5 @@
 import { getSchoolMaster, getTeacherProfile, saveSchoolMaster } from '../services/master.js';
-import { hapusLatarLogo, ringkasLogoBesar } from '../services/logo-transparan.js';
+import { hapusLatarLogo, rapikanLogo } from '../services/logo-transparan.js';
 import { getReportDateDefault, saveReportDateDefault } from '../services/print-settings.js';
 import { getSubjectMapping } from '../services/storage.js';
 import { getTeacherAssignment } from '../services/teacher-assignments.js';
@@ -46,7 +46,7 @@ export function renderReferences(session,section='school'){
       event.preventDefault();const fields=event.currentTarget.elements;
       /* Logo besar yang tersimpan sebelum v1.4.12 diperkecil dulu supaya tidak memenuhi
          penyimpanan perangkat (Android: sekitar 5 MB untuk seluruh data). */
-      for(const key of Object.keys(logos))logos[key]=await ringkasLogoBesar(logos[key]);
+      for(const key of Object.keys(logos))logos[key]=await rapikanLogo(logos[key]);
       try{saveSchoolMaster(session,{...school,principalName:fields.principalName.value,principalNip:fields.principalNip.value,...logos});drawBranding();toast('Logo dan tanda tangan berhasil disimpan.');}
       catch(error){toast(error.message,'error');}
     };

@@ -3,6 +3,7 @@ import { normalizeMappingGroups } from './mapping.js';
 import { APP_SCHEMA_VERSION, APP_VERSION } from '../data/version.js';
 import { bacaRawServer, penyimpananServerAktif, tulisRawServer } from './db-backend.js';
 import { bacaRawLan, modeLanAktif, tandaiProyeksiLan, tulisRawLan } from './lan-client.js';
+import { bacaRawAndroid, penyimpananAndroidAktif, tulisRawAndroid } from './native-db.js';
 
 const DB_KEY = 'erapor_satria_jaya_01_v1';
 
@@ -102,8 +103,9 @@ export function invalidateDbCache(){cacheRaw=null;cacheDb=null;}
      dikirimkannya kembali hanya catatan yang benar-benar ia ubah.
    - WINDOWS KOMPUTER SERVER: berkas milik aplikasi di %APPDATA%. Penulisannya menunggu sampai
      berkasnya benar-benar ter-fsync ke piringan, dan MELEMPAR bila gagal.
-   - ANDROID, WEB, DAN LAUNCHER VERSI LAMA: localStorage, persis seperti sebelumnya. Rilis ini
-     sengaja TIDAK memindahkan Android.
+   - ANDROID (APK v1.4.13 ke atas): berkas di folder data aplikasi lewat jembatan NativeDb
+     (lihat native-db.js). Batas ~5 MB localStorage tidak berlaku lagi.
+   - WEB DAN LAUNCHER VERSI LAMA: localStorage, persis seperti sebelumnya.
 
    localStorage TIDAK PERNAH DITULISI lagi saat penyimpanan aplikasi aktif. Isi lamanya
    ditinggalkan utuh sebagai jalur pemulihan terakhir, bukan sebagai salinan kedua yang
@@ -115,11 +117,13 @@ function bacaRaw(){
      sisa data lama di laptop guru alih-alih data sekolah yang sah di server. */
   if(modeLanAktif())return bacaRawLan();
   if(penyimpananServerAktif())return bacaRawServer(DB_KEY);
+  if(penyimpananAndroidAktif(DB_KEY))return bacaRawAndroid();
   return localStorage.getItem(DB_KEY);
 }
 function tulisRaw(raw){
   if(modeLanAktif())return tulisRawLan(raw);
   if(penyimpananServerAktif())return tulisRawServer(DB_KEY,raw);
+  if(penyimpananAndroidAktif(DB_KEY))return tulisRawAndroid(raw);
   try{localStorage.setItem(DB_KEY,raw);}
   catch(error){
     /* Pesan bawaan browser ("exceeded the quota") tidak dimengerti guru. Data lama tetap utuh
@@ -250,3 +254,13 @@ export function getAssessmentWeights(session, subjectId){
 export function exportDb(){ return clone(loadDb()); }
 export function replaceDb(data){ return saveDb(data); }
 export function storageKey(){ return DB_KEY; }
+/* Dipakai migrasi schema saat startup. Di Android migrasi harus mengenai berkas aplikasi,
+   bukan salinan lama di localStorage; Windows dan web tetap seperti sebelumnya. */
+export function bacaDbPerangkat(){
+  if(!penyimpananServerAktif()&&penyimpananAndroidAktif(DB_KEY))return bacaRawAndroid();
+  return localStorage.getItem(DB_KEY);
+}
+export function tulisDbPerangkat(raw){
+  if(!penyimpananServerAktif()&&penyimpananAndroidAktif(DB_KEY)){tulisRawAndroid(raw);invalidateDbCache();return;}
+  localStorage.setItem(DB_KEY,raw);
+}

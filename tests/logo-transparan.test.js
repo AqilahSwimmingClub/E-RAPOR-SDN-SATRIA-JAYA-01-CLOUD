@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hapusLatarPiksel } from '../src/services/logo-transparan.js';
+import { batasIsiLogo, hapusLatarPiksel } from '../src/services/logo-transparan.js';
 
 /* PENGHAPUS LATAR LOGO OTOMATIS (v1.4.11).
 
@@ -105,8 +105,32 @@ test('9. Logo dan foto diperkecil sebelum disimpan',()=>{
   const layanan=baca('src/services/logo-transparan.js');
   assert.match(layanan,/export const MAKS_LOGO=480;/);
   assert.match(layanan,/export const MAKS_FOTO=400;/);
-  assert.match(baca('src/pages/references.js'),/logos\[key\]=await ringkasLogoBesar\(logos\[key\]\)/,
+  assert.match(baca('src/pages/references.js'),/logos\[key\]=await rapikanLogo\(logos\[key\]\)/,
     'logo lama yang besar diperkecil saat disimpan');
   for(const p of ['src/pages/students.js','src/pages/users.js','src/pages/profile.js'])
     assert.match(baca(p),/photoData=await ringkasFoto\(String\(reader\.result\)\)/,`${p} memperkecil foto`);
+});
+
+/* ------------------------------------- Ruang kosong di sekitar logo dipangkas (v1.4.13) */
+
+test('10. Logo transparan dengan margin lebar dipangkas sampai isinya',()=>{
+  const data=kanvas((x,y)=>(x>=20&&x<40&&y>=15&&y<45)?[20,60,160,255]:[0,0,0,0]);
+  const kotak=batasIsiLogo(data,W,H);
+  assert.ok(kotak,'dipangkas');
+  assert.ok(kotak.x<=20&&kotak.x>=18&&kotak.y<=15&&kotak.y>=13);
+  assert.ok(kotak.width>=20&&kotak.width<=24&&kotak.height>=30&&kotak.height<=34);
+});
+
+test('11. Margin putih padat juga dipangkas; logo yang sudah penuh tidak disentuh',()=>{
+  const putih=kanvas((x,y)=>logo(x,y,()=>[255,255,255,255]));
+  const kotak=batasIsiLogo(putih,W,H);
+  assert.ok(kotak&&kotak.width<=44&&kotak.height<=44,'lingkaran r=20 dipangkas');
+  const penuh=kanvas((x,y)=>(x>0&&x<59&&y>0&&y<59)?[20,60,160,255]:[0,0,0,0]);
+  assert.equal(batasIsiLogo(penuh,W,H),null);
+  assert.equal(batasIsiLogo(kanvas(()=>[0,0,0,0]),W,H),null,'gambar kosong tidak dipangkas');
+});
+
+test('12. Logo tersimpan dirapikan saat aplikasi dibuka dan saat disimpan',()=>{
+  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+  assert.match(app,/rapikanLogoTersimpan\(\)/);
 });

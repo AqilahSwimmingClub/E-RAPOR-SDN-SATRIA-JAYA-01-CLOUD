@@ -88,6 +88,38 @@ export function hapusLatarPiksel(data,width,height){
   return {changed:true,removedRatio:terhapus/total};
 }
 
+/* RUANG KOSONG DI TEPI LOGO.
+
+   Logo bawaan aplikasi ditampilkan dengan ruang kosong kanvasnya DIPANGKAS, sehingga logo
+   mengisi kotaknya. Logo unggahan dulu ditampilkan utuh beserta ruang kosongnya, sehingga
+   logo Tut Wuri yang filenya bermargin lebar tampak jauh lebih kecil daripada logo di
+   sebelahnya. Fungsi ini menemukan kotak isi logo: piksel yang tidak transparan, atau - pada
+   gambar tanpa transparansi - piksel yang berbeda dari warna latar seragam di tepinya.
+   Mengembalikan null bila tidak ada ruang kosong berarti yang perlu dipangkas. */
+export function batasIsiLogo(data,width,height){
+  const total=width*height;
+  if(!total)return null;
+  const tepi=indeksTepi(width,height);
+  const transparan=tepi.filter(p=>data[p*4+3]<200).length/tepi.length>0.5;
+  const palet=transparan?null:paletLatar(data,tepi);
+  if(!transparan&&!palet)return null;
+  const isi=p=>transparan?data[p*4+3]>24:(data[p*4+3]>24&&palet.every(w=>jarak(data,p*4,w)>TOLERANSI));
+  let x0=width,y0=height,x1=-1,y1=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(!isi(y*width+x))continue;
+    if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+  }
+  if(x1<0)return null;
+  const lebar=x1-x0+1,tinggi=y1-y0+1;
+  /* Terlalu kecil berarti yang tersisa hanyalah bintik; jangan memangkas. */
+  if(lebar*tinggi<total*0.01)return null;
+  /* Hanya dipangkas bila ruang kosongnya memang berarti (lebih dari 4% sisi). */
+  if(lebar>=width*0.96&&tinggi>=height*0.96)return null;
+  const jeda=Math.round(Math.max(lebar,tinggi)*0.015);
+  const ax=Math.max(0,x0-jeda),ay=Math.max(0,y0-jeda);
+  return {x:ax,y:ay,width:Math.min(width,x1+jeda+1)-ax,height:Math.min(height,y1+jeda+1)-ay};
+}
+
 /* ---------------------------------------------------------------- Browser (canvas) */
 
 /* UKURAN GAMBAR DIJAGA KECIL. Di Android seluruh database aplikasi tinggal di penyimpanan
@@ -96,7 +128,6 @@ export function hapusLatarPiksel(data,width,height){
    lebar sekitar 5 cm, jadi 480 piksel sudah tajam; foto siswa/guru tampil lebih kecil lagi. */
 export const MAKS_LOGO=480;
 export const MAKS_FOTO=400;
-const BATAS_LOGO_BESAR=300000;
 
 function muatGambar(dataUrl){
   return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=dataUrl;});
@@ -119,41 +150,54 @@ function webp(canvas){
   catch{return null;}
 }
 
-/* Logo: hapus latar palsu bila ada, perkecil, lalu simpan dalam format TERHEMAT yang tetap
-   menjaga transparansi. Bila canvas tidak tersedia atau gagal, gambar asli dikembalikan. */
-export async function hapusLatarLogo(dataUrl,{maks=MAKS_LOGO}={}){
-  const asli={dataUrl,changed:false};
-  try{
-    if(typeof document==='undefined'||!String(dataUrl).startsWith('data:image/'))return asli;
-    if(/^data:image\/svg/i.test(dataUrl))return asli;
-    const {canvas,ctx,width,height,diperkecil}=kanvasDari(await muatGambar(dataUrl),maks);
-    const piksel=ctx.getImageData(0,0,width,height);
-    const hasil=hapusLatarPiksel(piksel.data,width,height);
-    if(hasil.changed)ctx.putImageData(piksel,0,0);
-    const transparan=hasil.changed||adaTransparansi(piksel.data);
-    const png=canvas.toDataURL('image/png');
-    /* JPG hanya untuk logo tanpa transparansi sama sekali; latar JPG yang putih tidak masalah
-       di kertas putih dan ukurannya jauh lebih kecil. */
-    const jpg=transparan?null:canvas.toDataURL('image/jpeg',0.92);
-    const ringkas=terkecil(png,jpg,webp(canvas));
-    /* Gambar asli dipertahankan bila memang sudah kecil dan tidak ada yang perlu dihapus. */
-    const dataBaru=!hasil.changed&&!diperkecil&&dataUrl.length<=ringkas.length?dataUrl:ringkas;
-    return {dataUrl:dataBaru,changed:hasil.changed,removedRatio:hasil.removedRatio,reason:hasil.reason};
-  }catch{return asli;}
+/* SATU JALUR PENGOLAHAN LOGO: (hapus latar) -> pangkas ruang kosong -> perkecil -> simpan
+   dalam format TERHEMAT yang tetap menjaga transparansi. Pemrosesan memakai resolusi cukup
+   tinggi supaya pemangkasan tidak mengorbankan ketajaman; hasil akhirnya maks. MAKS_LOGO. */
+const RESOLUSI_OLAH=1400;
+async function olahLogo(dataUrl,{hapusLatar}){
+  const asli={dataUrl,changed:false,dipangkas:false};
+  if(typeof document==='undefined'||!String(dataUrl).startsWith('data:image/'))return asli;
+  if(/^data:image\/svg/i.test(dataUrl))return asli;
+  const gambar=await muatGambar(dataUrl);
+  const kerja=kanvasDari(gambar,RESOLUSI_OLAH);
+  const piksel=kerja.ctx.getImageData(0,0,kerja.width,kerja.height);
+  const hasil=hapusLatar?hapusLatarPiksel(piksel.data,kerja.width,kerja.height):{changed:false};
+  if(hasil.changed)kerja.ctx.putImageData(piksel,0,0);
+  const batas=batasIsiLogo(piksel.data,kerja.width,kerja.height)
+    ||{x:0,y:0,width:kerja.width,height:kerja.height};
+  const dipangkas=batas.width<kerja.width||batas.height<kerja.height;
+  const skala=Math.min(1,MAKS_LOGO/Math.max(batas.width,batas.height));
+  const width=Math.max(1,Math.round(batas.width*skala)),height=Math.max(1,Math.round(batas.height*skala));
+  const akhir=document.createElement('canvas');akhir.width=width;akhir.height=height;
+  const ctx=akhir.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';
+  ctx.drawImage(kerja.canvas,batas.x,batas.y,batas.width,batas.height,0,0,width,height);
+  const transparan=hasil.changed||adaTransparansi(ctx.getImageData(0,0,width,height).data);
+  /* JPG hanya untuk logo tanpa transparansi sama sekali. */
+  const ringkas=terkecil(akhir.toDataURL('image/png'),transparan?null:akhir.toDataURL('image/jpeg',0.92),webp(akhir));
+  const diperkecil=gambar.naturalWidth>MAKS_LOGO||gambar.naturalHeight>MAKS_LOGO;
+  /* Gambar asli dipertahankan bila tidak ada yang perlu diubah sama sekali. */
+  /* Tanpa perubahan apa pun, gambar asli SELALU dipertahankan: mengode ulang gambar yang sudah
+     WebP/JPG setiap kali aplikasi dibuka hanya menurunkan mutunya sedikit demi sedikit. */
+  if(!hasil.changed&&!dipangkas&&!diperkecil)return {...asli,reason:hasil.reason};
+  return {dataUrl:ringkas,changed:Boolean(hasil.changed),dipangkas,removedRatio:hasil.removedRatio,reason:hasil.reason};
 }
 
-/* Logo yang sudah tersimpan sebelum rilis ini bisa berukuran sangat besar. Diperkecil (tanpa
-   menghapus latar) sebelum disimpan ulang supaya tidak memenuhi penyimpanan perangkat. */
-export async function ringkasLogoBesar(dataUrl){
-  const teks=String(dataUrl||'');
-  if(teks.length<=BATAS_LOGO_BESAR||typeof document==='undefined')return teks;
-  try{
-    const {canvas,ctx,width,height}=kanvasDari(await muatGambar(teks),MAKS_LOGO);
-    const transparan=adaTransparansi(ctx.getImageData(0,0,width,height).data);
-    const baru=terkecil(canvas.toDataURL('image/png'),transparan?null:canvas.toDataURL('image/jpeg',0.92),webp(canvas));
-    return baru.length<teks.length?baru:teks;
-  }catch{return teks;}
+/* Saat logo diunggah: hapus latar palsu, pangkas ruang kosong, perkecil. */
+export async function hapusLatarLogo(dataUrl){
+  try{return await olahLogo(dataUrl,{hapusLatar:true});}
+  catch{return {dataUrl,changed:false,dipangkas:false};}
 }
+
+/* Logo yang SUDAH tersimpan: hanya dipangkas ruang kosongnya dan diperkecil bila besar. Latar
+   tidak dihapus di sini, karena Admin mungkin sengaja memilih "Pakai gambar asli". */
+export async function rapikanLogo(dataUrl){
+  const teks=String(dataUrl||'');
+  if(!teks)return teks;
+  try{return (await olahLogo(teks,{hapusLatar:false})).dataUrl;}
+  catch{return teks;}
+}
+/* Nama lama tetap tersedia untuk pemanggil yang sudah ada. */
+export const ringkasLogoBesar=rapikanLogo;
 
 /* Foto siswa/guru/admin: diperkecil dan disimpan sebagai JPG. */
 export async function ringkasFoto(dataUrl,{maks=MAKS_FOTO,kualitas=0.85}={}){
@@ -166,4 +210,26 @@ export async function ringkasFoto(dataUrl,{maks=MAKS_FOTO,kualitas=0.85}={}){
     const jpg=canvas.toDataURL('image/jpeg',kualitas);
     return jpg.length<teks.length?jpg:teks;
   }catch{return teks;}
+}
+
+/* Dijalankan sekali setiap aplikasi dibuka: logo yang tersimpan sebelum v1.4.13 dipangkas
+   ruang kosongnya (dan diperkecil bila besar) supaya tampil seimbang di halaman masuk dan
+   cover rapor tanpa Admin perlu mengunggah ulang. Logo yang sudah rapi tidak diubah. */
+export async function rapikanLogoTersimpan(){
+  const { loadDb, updateDb } = await import('./storage.js');
+  const sekolah=loadDb().masterData?.school||{};
+  const baru={};
+  for(const kunci of ['ministryLogo','regionLogo','schoolLogo']){
+    const lama=sekolah[kunci];
+    if(!lama)continue;
+    const hasil=await rapikanLogo(lama);
+    if(hasil&&hasil!==lama)baru[kunci]=hasil;
+  }
+  if(!Object.keys(baru).length)return false;
+  updateDb(db=>{
+    for(const [kunci,nilai] of Object.entries(baru))
+      if(db.masterData?.school?.[kunci]===sekolah[kunci])db.masterData.school[kunci]=nilai;
+    return db;
+  });
+  return true;
 }
