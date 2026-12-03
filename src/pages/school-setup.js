@@ -1,6 +1,7 @@
 import { SCHOOL_STATUSES, getSchoolMaster, saveSchoolIdentitySetup } from '../services/master.js';
 import { APP_NAME, COPYRIGHT, DEVELOPER_CREDIT_LEAD, DEVELOPER_NAME, DEVELOPER_ROLE } from '../data/app-identity.js';
 import { el, escapeHtml, toast } from '../ui/dom.js';
+import { hapusLatarLogo } from '../services/logo-transparan.js';
 import { icon } from '../ui/icons.js';
 
 /* Setup Awal Sekolah. Muncul hanya pada instalasi yang identitas sekolahnya belum diisi, dan
@@ -54,7 +55,11 @@ export function renderSchoolSetup({onComplete}={}){
     const file=event.target.files?.[0];
     if(!file)return;
     const reader=new FileReader();
-    reader.onload=()=>{schoolLogo=String(reader.result||'');status.textContent=`${file.name} siap disimpan.`;};
+    reader.onload=async()=>{
+      const hasil=await hapusLatarLogo(String(reader.result||''));
+      schoolLogo=hasil.dataUrl;
+      status.textContent=hasil.changed?`${file.name} siap disimpan (latar belakang dihapus otomatis).`:`${file.name} siap disimpan.`;
+    };
     reader.onerror=()=>{status.textContent='Berkas logo tidak dapat dibaca.';};
     reader.readAsDataURL(file);
   };
