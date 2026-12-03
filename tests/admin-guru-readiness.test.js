@@ -205,7 +205,11 @@ test('Periode berikutnya tidak ikut terbuka oleh data periode sebelumnya',()=>{
   useMemoryStorage();
   const sesi=nilaiTersimpan();
   assert.equal(isTeacherUsageActive(sesi),true);
-  assert.equal(isTeacherUsageActive({...sesi,semester:`Genap ${ACADEMIC_YEAR}`}),false,'semester baru tetap menunggu Admin');
+  /* Sejak v1.4.9 Genap tahun pelajaran yang sama mewarisi keadaan Ganjil - termasuk yang
+     tersirat dari jejak pemakaian. Tahun pelajaran baru tetap menunggu Admin. */
+  assert.equal(isTeacherUsageActive({...sesi,semester:`Genap ${ACADEMIC_YEAR}`}),true,'Genap mewarisi Ganjil');
+  const tahunBaru=(()=>{const [a,b]=ACADEMIC_YEAR.split('/').map(Number);return `${a+1}/${b+1}`;})();
+  assert.equal(isTeacherUsageActive({...sesi,academicYear:tahunBaru,semester:`Ganjil ${tahunBaru}`}),false,'tahun baru tetap menunggu Admin');
 });
 
 test('Menu KKTP tetap terbuka bagi Guru sebelum aktivasi agar butir Bobot dan KKTP dapat dipenuhi',()=>{

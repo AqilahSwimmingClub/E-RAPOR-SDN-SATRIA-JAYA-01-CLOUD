@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.9 uses versionCode 48 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.9');
-  assert.equal(VERSION_CODE,48);
+test('release v1.4.10 uses versionCode 49 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.10');
+  assert.equal(VERSION_CODE,49);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.10 membuat Mapping Mapel, Bobot/KKTP, dan aktivasi tersirat Ganjil ikut berlaku
+     di Genap. Hanya cara membaca yang berubah; tidak ada migrasi.
 
      Rilis 1.4.9 membawa siswa, penugasan, dan aktivasi Ganjil ke Genap tahun pelajaran yang
      sama. Hanya menambah catatan siswa Genap dan settings.siswaGenapDihapus (opsional); tidak
@@ -94,10 +97,10 @@ test('release v1.4.9 uses versionCode 48 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.9-GENAP-WARISI-GANJIL');
-  /* Rilis sebelumnya bergeser ke 1.4.8 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.10-GENAP-PENILAIAN-TERBUKA');
+  /* Rilis sebelumnya bergeser ke 1.4.9 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.8',versionCode:47});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.9',versionCode:48});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

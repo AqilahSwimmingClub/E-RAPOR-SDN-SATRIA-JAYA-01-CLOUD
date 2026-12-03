@@ -194,9 +194,28 @@ export function scopeKey(session){
 
 export function mappingKey(session){ return scopeKey(session); }
 
+/* SEMESTER GENAP MEWARISI PENGATURAN GANJIL TAHUN PELAJARAN YANG SAMA.
+
+   Mapping Mata Pelajaran dan Bobot/KKTP disimpan per semester. Dulu Genap yang belum diatur
+   jatuh ke pengaturan BAWAAN: mapel tambahan/nonaktif dari Ganjil hilang, KKTP kembali 75, dan
+   mapel yang ditugaskan kepada guru tidak lagi cocok sehingga penilaian terkunci. Sekarang
+   catatan Genap yang belum ada dibaca dari catatan Ganjil tahun pelajaran yang sama. Begitu
+   pengaturan Genap disimpan, catatan Genap itulah yang dipakai. Tahun pelajaran baru tidak
+   mewarisi apa pun. */
+export function kunciGanjilPasangan(key){
+  const teks=String(key||'');
+  return /\|Genap \d{4}\/\d{4}\|/.test(teks)?teks.replace(/\|Genap (\d{4}\/\d{4})\|/,'|Ganjil $1|'):null;
+}
+export function bacaDenganWarisanGenap(koleksi,key){
+  const sumber=koleksi||{};
+  if(Object.hasOwn(sumber,key))return sumber[key];
+  const ganjil=kunciGanjilPasangan(key);
+  return ganjil&&Object.hasOwn(sumber,ganjil)?sumber[ganjil]:undefined;
+}
+
 export function getSubjectMapping(session){
   const db = loadDb();
-  return clone(db.subjectMappings[mappingKey(session)] || db.masterData.references.subjects);
+  return clone(bacaDenganWarisanGenap(db.subjectMappings,mappingKey(session)) || db.masterData.references.subjects);
 }
 
 export function saveSubjectMapping(session, mapping){
@@ -216,7 +235,7 @@ export function resetSubjectMapping(session){
 export function getAssessmentWeights(session, subjectId){
   const db = loadDb();
   const key = `${scopeKey(session)}|${subjectId}`;
-  return clone(db.assessmentSettings[key] || {...ASSESSMENT_DEFAULT, kktp:75});
+  return clone(bacaDenganWarisanGenap(db.assessmentSettings,key) || {...ASSESSMENT_DEFAULT, kktp:75});
 }
 
 export function exportDb(){ return clone(loadDb()); }

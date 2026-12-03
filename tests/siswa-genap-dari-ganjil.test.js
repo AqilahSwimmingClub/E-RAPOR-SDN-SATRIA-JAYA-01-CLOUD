@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { ACADEMIC_YEAR } from '../src/data/constants.js';
 import { createStudent, deleteStudent, getStudent, listStudents, previewStudentImport,
   studentTemplateCsv, updateStudent } from '../src/services/students.js';
-import { invalidateDbCache, loadDb, updateDb } from '../src/services/storage.js';
+import { getSubjectMapping, invalidateDbCache, loadDb, updateDb } from '../src/services/storage.js';
+import { SUBJECTS_DEFAULT } from '../src/data/constants.js';
+import { getAssessmentSettings, resetAssessmentSettings, saveAssessmentSettings,
+  saveAssessmentScores, getAssessmentSheet } from '../src/services/assessment.js';
+import { assignedSubjectIds } from '../src/services/teacher-assignments.js';
+import { isTeacherUsageActive } from '../src/services/admin-readiness.js';
+import { saveSubjectMapping } from './helpers/penugasan.js';
 
 /* SISWA SEMESTER GENAP DIBAWA DARI GANJIL (v1.4.9).
 
@@ -119,4 +125,63 @@ test('10. Import siswa di Genap mengenali siswa yang sudah terbawa (diperbarui, 
   const preview=previewStudentImport(genap(),csv,{classId:'4B'});
   assert.equal(preview.updateCount,1);
   assert.equal(preview.newCount,0);
+});
+
+/* ------------------------------------------- Pengaturan Genap mewarisi Ganjil (v1.4.9) */
+
+const BOBOT={formative:20,daily:20,practice:20,scopeSummative:20,semesterSummative:20};
+function mapelKhusus(session){
+  /* Sekolah menonaktifkan PJOK dan Bahasa Inggris di Ganjil - berbeda dari bawaan. */
+  saveSubjectMapping(session,SUBJECTS_DEFAULT.map(item=>({...item,
+    active:['mtk','bindo','ipas'].includes(item.id)})));
+}
+
+test('11. Mapping, penugasan, dan KKTP Genap mewarisi Ganjil; penilaian Genap langsung terbuka',()=>{
+  siapkan();
+  mapelKhusus(ganjil());
+  saveAssessmentSettings(ganjil(),'mtk',{...BOBOT,kktp:80});
+  const andi=siswa(ganjil(),'Andi');
+  const aktifGenap=getSubjectMapping(genap()).filter(item=>item.active).map(item=>item.id).sort();
+  assert.deepEqual(aktifGenap,['bindo','ipas','mtk']);
+  assert.deepEqual(assignedSubjectIds(genap()).sort(),['bindo','ipas','mtk']);
+  assert.equal(getAssessmentSettings(genap(),'mtk').kktp,80);
+  /* Guru benar-benar dapat menilai di Genap tanpa Admin mengulang pengaturan. */
+  saveAssessmentScores(genap(),'mtk','practice',{[andi.id]:90});
+  assert.equal(getAssessmentSheet(genap(),'mtk','practice').rows[0].score,90);
+  assert.equal(getAssessmentSheet(ganjil(),'mtk','practice').rows[0].score,null,'nilai tetap per semester');
+});
+
+test('12. KKTP khusus Genap menang dan tidak mengubah Ganjil; reset Genap kembali ke bawaan',()=>{
+  siapkan();
+  mapelKhusus(ganjil());
+  saveAssessmentSettings(ganjil(),'mtk',{...BOBOT,kktp:80});
+  saveAssessmentSettings(genap(),'mtk',{...BOBOT,kktp:70});
+  assert.equal(getAssessmentSettings(genap(),'mtk').kktp,70);
+  assert.equal(getAssessmentSettings(ganjil(),'mtk').kktp,80);
+  resetAssessmentSettings(genap(),'mtk');
+  assert.equal(getAssessmentSettings(genap(),'mtk').kktp,75,'reset berarti bawaan, bukan Ganjil');
+  assert.equal(getAssessmentSettings(ganjil(),'mtk').kktp,80);
+});
+
+test('13. Sekolah yang aktif karena sudah menilai di Ganjil langsung terbuka di Genap',()=>{
+  siapkan();
+  mapelKhusus(ganjil());
+  const andi=siswa(ganjil(),'Andi');
+  saveAssessmentScores(ganjil(),'mtk','practice',{[andi.id]:80});
+  assert.equal(isTeacherUsageActive(ganjil()),true,'Ganjil aktif lewat jejak pemakaian');
+  assert.equal(isTeacherUsageActive(genap()),true,'Genap mewarisinya');
+});
+
+test('14. Tahun pelajaran baru tidak mewarisi mapping, penugasan, maupun KKTP',()=>{
+  siapkan();
+  mapelKhusus(ganjil());
+  saveAssessmentSettings(ganjil(),'mtk',{...BOBOT,kktp:80});
+  const baru={...ganjil(),academicYear:TAHUN_BARU,semester:`Ganjil ${TAHUN_BARU}`};
+  const baruGenap={...genap(),academicYear:TAHUN_BARU,semester:`Genap ${TAHUN_BARU}`};
+  assert.deepEqual(assignedSubjectIds(baru),[]);
+  assert.deepEqual(assignedSubjectIds(baruGenap),[]);
+  assert.equal(isTeacherUsageActive(baruGenap),false);
+  assert.equal(getSubjectMapping(baruGenap).find(item=>item.id==='pjok')?.active,
+    getSubjectMapping({role:'teacher',classId:'1A',academicYear:TAHUN_BARU,semester:`Ganjil ${TAHUN_BARU}`}).find(item=>item.id==='pjok')?.active,
+    'memakai bawaan, bukan pengaturan tahun lalu');
 });

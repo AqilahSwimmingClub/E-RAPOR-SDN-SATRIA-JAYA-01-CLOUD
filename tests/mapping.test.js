@@ -121,7 +121,11 @@ test('Mapping storage is isolated by class and semester scope',()=>{
   saveSubjectMapping(class5b,mapping);
   assert.equal(getSubjectMapping(class5b).find(item=>item.id==='koding').active,false);
   assert.equal(getSubjectMapping(class5c).find(item=>item.id==='koding').active,true);
-  assert.equal(getSubjectMapping(class5bGenap).find(item=>item.id==='koding').active,true);
+  /* Sejak v1.4.9 Genap mewarisi Mapping Ganjil rombel yang sama sampai Genap disimpan sendiri. */
+  assert.equal(getSubjectMapping(class5bGenap).find(item=>item.id==='koding').active,false,'Genap mewarisi Ganjil');
+  saveSubjectMapping(class5bGenap,SUBJECTS_DEFAULT.map(item=>({...item})));
+  assert.equal(getSubjectMapping(class5bGenap).find(item=>item.id==='koding').active,true,'Mapping Genap sendiri menang');
+  assert.equal(getSubjectMapping(class5b).find(item=>item.id==='koding').active,false,'Ganjil tidak berubah');
   assert.notEqual(mappingKey(class5b),mappingKey(class5c));
   assert.notEqual(mappingKey(class5b),mappingKey(class5bGenap));
 });

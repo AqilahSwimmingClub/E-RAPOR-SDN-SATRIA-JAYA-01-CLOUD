@@ -1,4 +1,4 @@
-import { loadDb, scopeKey } from './storage.js';
+import { bacaDenganWarisanGenap, loadDb, scopeKey } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
 import { listCpButir } from './cp-butir.js';
 import { cpEvidenceSiswa } from './cp-evidence.js';
@@ -60,7 +60,7 @@ export const PESAN_KKTP_BELUM_DIATUR='KKTP mata pelajaran ini belum ditetapkan A
    belum, aplikasi mengatakannya - bukan diam-diam memakai angka bawaan. */
 export function kktpTersimpan(session,subjectId){
   requireActiveSubject(session,subjectId);
-  const record=loadDb().assessmentSettings?.[`${scopeKey(session)}|${subjectId}`];
+  const record=bacaDenganWarisanGenap(loadDb().assessmentSettings,`${scopeKey(session)}|${subjectId}`);
   const kktp=Number(record?.kktp);
   return Number.isFinite(kktp)&&kktp>0?kktp:null;
 }

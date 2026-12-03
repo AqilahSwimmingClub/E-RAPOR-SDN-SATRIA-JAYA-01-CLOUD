@@ -393,7 +393,8 @@ test('22. KKTP tidak bocor antar mapel, antar rombel, maupun antar semester',()=
   aturKktp(limaB,a,70);
   assert.equal(kktpSudahDiatur(limaB,b),false,'mapel lain belum diatur');
   assert.equal(kktpSudahDiatur(limaC,a),false,'rombel lain belum diatur');
-  assert.equal(kktpSudahDiatur(genap,a),false,'semester lain belum diatur');
+  /* Sejak v1.4.9 Genap tahun pelajaran yang sama mewarisi KKTP Ganjil. */
+  assert.equal(kktpSudahDiatur(genap,a),true,'Genap mewarisi KKTP Ganjil');
   aturKktp(limaB,b,85);
   assert.equal(kktpSudahDiatur(limaB,a)&&kktpSudahDiatur(limaB,b),true);
 });
