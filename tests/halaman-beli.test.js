@@ -661,3 +661,10 @@ test('34. Isi halaman tetap tampil walau pengamat kemunculan tidak melapor',()=>
   assert.match(skrip,/else for\(const bagian of bagianMuncul\)bagian\.classList\.add\('tampil'\)/,
     'peramban tanpa IntersectionObserver langsung menampilkan isinya');
 });
+
+test('Tombol cadangan WhatsApp selalu muncul setelah pesanan tersimpan (Safari memblokir window.open setelah await)',()=>{
+  const js=read('public/beli/beli.js');
+  assert.match(js,/dataset\.bukaWa/);
+  assert.match(js,/Buka WhatsApp untuk mengirim pesanan/);
+  assert.ok(js.indexOf('hasilPesanan.append(tautan)')<js.lastIndexOf('window.open(whatsappUrl('),'tautan cadangan dipasang sebelum mencoba membuka jendela');
+});
