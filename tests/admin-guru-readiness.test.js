@@ -199,3 +199,11 @@ test('Periode berikutnya tidak ikut terbuka oleh data periode sebelumnya',()=>{
   assert.equal(isTeacherUsageActive(sesi),true);
   assert.equal(isTeacherUsageActive({...sesi,semester:`Genap ${ACADEMIC_YEAR}`}),false,'semester baru tetap menunggu Admin');
 });
+
+test('Menu KKTP tetap terbuka bagi Guru sebelum aktivasi agar butir Bobot dan KKTP dapat dipenuhi',()=>{
+  const app=read('src/app.js');
+  const daftar=app.match(/TEACHER_ALWAYS_OPEN_ROUTES=new Set\(\[([^\]]*)\]/);
+  assert.ok(daftar,'daftar route terbuka ditemukan');
+  assert.match(daftar[1],/'weights'/,'menu KKTP tidak boleh dikunci gerbang kesiapan');
+  assert.match(app,/route!=='weights'/,'menu KKTP tetap mengikuti gerbang penugasan');
+});

@@ -203,8 +203,13 @@ function mount(requestedRoute){
    menjadi sandera. Yang ditutup hanyalah halaman yang mengubah data. */
 /* Sebelum Admin menekan Aktifkan e-Rapor untuk Guru, wali kelas tetap dapat masuk dan
    melihat halaman yang tidak bergantung pada konfigurasi. Menu operasional ditahan dengan
-   alasan yang jelas, dan tidak ada satu pun data yang dihapus atau disembunyikan permanen. */
-const TEACHER_ALWAYS_OPEN_ROUTES=new Set(['dashboard','profile','account-settings','backup','objectives','about-updates']);
+   alasan yang jelas, dan tidak ada satu pun data yang dihapus atau disembunyikan permanen.
+
+   KKTP ('weights') ikut terbuka karena alasan yang sama dengan Capaian Pembelajaran: butir
+   kesiapan "Bobot penilaian dan KKTP" menuntut bobot dan KKTP yang TERSIMPAN, dan satu-satunya
+   halaman untuk menyimpannya adalah menu KKTP milik Guru. Menutupnya sebelum aktivasi membuat
+   Admin tidak pernah bisa menekan Aktifkan - butir itu tertahan selamanya. */
+const TEACHER_ALWAYS_OPEN_ROUTES=new Set(['dashboard','profile','account-settings','backup','objectives','weights','about-updates']);
 
 /* Gerbang penugasan memakai daftar yang LEBIH SEMPIT. Capaian Pembelajaran dibiarkan terbuka
    pada gerbang kesiapan karena Butir CP-nya justru harus diisi lebih dulu agar Admin dapat
@@ -214,7 +219,7 @@ const TEACHER_ALWAYS_OPEN_ROUTES=new Set(['dashboard','profile','account-setting
    dengan menu CP. Membiarkannya terbuka di situ hanya akan menampilkan halaman kosong tanpa
    penjelasan, persis keluhan "CP seolah semua mapel aktif padahal penugasan belum ada". */
 const TEACHER_ROUTES_TANPA_PENUGASAN=new Set(
-  [...TEACHER_ALWAYS_OPEN_ROUTES].filter(route=>route!=='objectives'));
+  [...TEACHER_ALWAYS_OPEN_ROUTES].filter(route=>route!=='objectives'&&route!=='weights'));
 
 /* Pesannya sama persis dengan alasan penolakan di layanan, sehingga guru tidak pernah membaca
    dua penjelasan berbeda untuk satu keadaan yang sama. */
