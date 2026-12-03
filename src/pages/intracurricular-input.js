@@ -169,7 +169,18 @@ export function renderIntracurricularInput(session){
         kotak.value=terakhirOtomatis;
         if(draf.has(selectedStudentId))catatDraf(kotak.value);
       };
+      /* Tombol dinyalakan/dimatikan menurut keadaan SAAT INI, bukan keadaan ketika halaman
+         digambar. Dulu keduanya hanya ditentukan sekali, sehingga guru yang mencentang Butir CP
+         tetap mendapati Isi Otomatis Semua Siswa mati, dan yang mengetik deskripsi sendiri
+         mendapati Simpan Semua mati. */
+      const segarkanTombol=()=>{
+        const isiSemua=view.querySelector('[data-fill-all]');
+        if(isiSemua)isiSemua.disabled=!adaButirTerpilih();
+        const simpanSemua=view.querySelector('[data-save-all]');
+        if(simpanSemua)simpanSemua.disabled=draf.size===0;
+      };
       const hitungButir=()=>{
+        segarkanTombol();
         const hitungan=view.querySelector('[data-butir-count]');
         if(hitungan)hitungan.textContent=`${butirTerpilih.size} Butir CP dipilih`;
         const semua=view.querySelector('[data-butir-semua]');
@@ -191,7 +202,7 @@ export function renderIntracurricularInput(session){
       view.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};
       view.querySelector('[data-jenis]').onchange=event=>{jenis=event.target.value;segarkanDeskripsi();};
       view.querySelector('[data-predicate]').onchange=event=>{predicate=event.target.value;segarkanDeskripsi();};
-      kotakDeskripsi().oninput=event=>{catatDraf(event.target.value);};
+      kotakDeskripsi().oninput=event=>{catatDraf(event.target.value);segarkanTombol();};
       view.querySelector('[data-generate-description]').onclick=()=>{
         if(!adaButirTerpilih()){toast(PESAN_BUTIR_WAJIB,'warning');return;}
         const teks=susun();

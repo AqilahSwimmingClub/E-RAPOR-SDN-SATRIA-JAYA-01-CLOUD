@@ -118,7 +118,13 @@ export function renderCocurricularInput(session){
       isian.set(selectedStudentId,{studentId:selectedStudentId,name:student.name,activity:kegiatan,
         predicate,dimension:dimensi,description:String(teks||'').trim()});
     };
-    view.querySelector('[data-description]').oninput=event=>catatDraf(event.target.value);
+    /* Deskripsi yang diketik sendiri langsung menjadi draf, jadi Simpan Semua harus ikut
+       menyala saat itu juga - tanpa ini guru tidak dapat menyimpan tulisannya sendiri. */
+    view.querySelector('[data-description]').oninput=event=>{
+      catatDraf(event.target.value);
+      const simpanSemua=view.querySelector('[data-save-all]');
+      if(simpanSemua)simpanSemua.disabled=isian.size===0;
+    };
     view.querySelector('[data-generate-description]').onclick=()=>{
       const teks=susun(student);
       view.querySelector('[data-description]').value=teks;
