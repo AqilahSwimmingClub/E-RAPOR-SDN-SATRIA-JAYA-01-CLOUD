@@ -1,6 +1,7 @@
 import { decryptRecovery, encryptRecovery, generateLicenseKey, licenseHash, licenseHint,
   newId, normalizeLicenseKey, signActivationToken } from './crypto.js';
 import { isUniqueViolation } from './store.js';
+import { randomBytes } from 'node:crypto';
 
 /* Seluruh keputusan lisensi berada di sini, di sisi server, dan ditulis satu kali untuk kedua
    database. Client tidak pernah menentukan apakah sebuah aktivasi sah; ia hanya menerima
@@ -418,6 +419,45 @@ export async function recoverLicenseKey(store,licenseId,{actor,reason=''},secret
   const key=decryptRecovery(license.encrypted_recovery,secrets.recoveryKey);
   await catat(store,{licenseId,type:'KEY_RECOVERED',actor,detail:{hint:license.license_hint,reason:bersih(reason,300)}});
   return {license_key:key,hint:license.license_hint};
+}
+
+/* KODE RESET ADMIN.
+
+   Untuk pembeli yang lupa password Admin DAN kode recovery-nya. Pembeli mengirim Kode Perangkat
+   (Installation ID) yang ditampilkan aplikasinya; Owner menempelkannya di Owner Panel; server
+   menerbitkan kode bertanda tangan yang:
+     - hanya berlaku untuk perangkat itu (installation_id dikunci di dalam tanda tangan),
+     - kedaluwarsa dalam 24 jam,
+     - hanya dapat dipakai sekali (nonce dicatat oleh aplikasi setelah dipakai),
+     - memakai SCHEMA tersendiri sehingga tidak pernah dapat dipertukarkan dengan Activation
+       Token, walaupun ditandatangani kunci yang sama.
+
+   Hanya perangkat yang SEDANG terikat pada lisensi berstatus ACTIVE yang dapat dibuatkan kode,
+   dan setiap penerbitan tercatat di Riwayat. Tidak ada data sekolah yang disentuh server. */
+export const ADMIN_RESET_SCHEMA='erapor-admin-reset-v1';
+export const ADMIN_RESET_TTL_MS=24*60*60*1000;
+
+export async function issueAdminResetCode(store,{installationId,actor,reason=''},secrets,now=Date.now()){
+  const id=bersih(installationId,80).replace(/\s+/g,'');
+  if(!id)throw new LicenseError('INVALID_INSTALLATION','Kode Perangkat wajib diisi.',400);
+  const aktivasi=await store.one(
+    'SELECT * FROM device_activations WHERE installation_id=$1 AND is_active=TRUE ORDER BY activated_at DESC LIMIT 1',[id]);
+  if(!aktivasi)
+    throw new LicenseError('DEVICE_NOT_FOUND',
+      'Kode Perangkat ini tidak terikat pada lisensi aktif mana pun. Periksa kembali kode yang dikirim pembeli.',404);
+  const license=await store.one('SELECT * FROM licenses WHERE id=$1',[aktivasi.license_id]);
+  if(!license)throw new LicenseError('NOT_FOUND','Lisensi tidak ditemukan.',404);
+  if(license.status!=='ACTIVE')
+    throw new LicenseError('LICENSE_NOT_ACTIVE',
+      `Lisensi perangkat ini berstatus ${license.status}. Pulihkan lisensinya lebih dulu.`,409);
+  const expiresAt=new Date(now+ADMIN_RESET_TTL_MS).toISOString();
+  const payload={schema:ADMIN_RESET_SCHEMA,installation_id:id,license_id:license.id,
+    issued_at:new Date(now).toISOString(),expires_at:expiresAt,nonce:randomBytes(12).toString('base64url')};
+  const code=signActivationToken(payload,secrets.signingPrivateKeyPem);
+  await catat(store,{licenseId:license.id,type:'ADMIN_RESET_ISSUED',actor,
+    detail:{installation_id:id,slot:aktivasi.slot??null,expires_at:expiresAt,reason:bersih(reason,300)}});
+  return {code,expires_at:expiresAt,license_id:license.id,license_hint:license.license_hint,
+    school_name:license.school_name||null,buyer_name:license.buyer_name||null,slot:aktivasi.slot??null};
 }
 
 /* ------------------------------------------------------------------------ Pembacaan */

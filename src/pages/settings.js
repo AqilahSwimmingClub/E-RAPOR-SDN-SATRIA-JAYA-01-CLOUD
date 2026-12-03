@@ -1,6 +1,6 @@
 import { getSubjectMapping, saveSubjectMapping, resetSubjectMapping, loadDb } from '../services/storage.js';
 import { backupFilename, buildBackup, parseBackupText, summarizeBackup, restoreBackup, validateBackupForSession } from '../services/backup.js';
-import { changeOwnPassword } from '../services/auth.js';
+import { changeOwnPassword, regenerateAdminRecoveryCode } from '../services/auth.js';
 import { getPrintSettings, savePrintSettings } from '../services/print-settings.js';
 import { createRecoverySnapshot, listRecoverySnapshots, previewRecoverySnapshot, restoreRecoverySnapshot } from '../services/snapshots.js';
 import { getApplicationInfo } from '../services/migrations.js';
@@ -117,6 +117,23 @@ export function renderAccountSettings(session){
   const root=el(`<div><div class="page-head"><div><h1>Pengaturan Akun</h1><p>Pengaturan keamanan akun ${session.role==='admin'?'Admin':`Guru Kelas ${session.classId}`}.</p></div></div><section class="card" style="max-width:720px"><h3>Ubah Password</h3><p class="muted" style="font-size:13px;line-height:1.6">Password disimpan sebagai salted hash PBKDF2. Setelah diubah, gunakan password baru pada login berikutnya.</p>${session.mustChangePassword?'<div class="source-banner warning-banner">Password sementara masih aktif. Segera ubah password Anda.</div>':''}<form class="account-password-form"><div class="field"><label>Password Saat Ini</label><input class="input" type="password" autocomplete="current-password" required data-current /></div><div class="field"><label>Password Baru</label><input class="input" type="password" autocomplete="new-password" required minlength="8" data-new /></div><div class="field"><label>Konfirmasi Password Baru</label><input class="input" type="password" autocomplete="new-password" required minlength="8" data-confirm /></div><button class="btn btn-primary" type="submit">${icon('save',16)} Simpan Password</button></form></section></div>`);
   if(session.role==='teacher'){const settings=getPrintSettings(session);const section=el(`<section class="card" style="max-width:720px;margin-bottom:16px"><h3>Identitas & Tanggal Dokumen</h3><p class="muted">Dipakai otomatis pada area tanda tangan rapor, leger, dan transkrip.</p><form data-print-settings><div class="form-grid"><div class="field"><label>Nama Kepala Sekolah</label><input class="input" name="principalName" value="${escapeHtml(settings.principalName)}" required/></div><div class="field"><label>NIP Kepala Sekolah</label><input class="input" name="principalNip" value="${escapeHtml(settings.principalNip)}" required/></div><div class="field"><label>Nama Guru/Wali Kelas</label><input class="input" name="teacherName" value="${escapeHtml(settings.teacherName)}" required/></div><div class="field"><label>NIP Guru</label><input class="input" name="teacherNip" value="${escapeHtml(settings.teacherNip)}"/></div><div class="field"><label>Kota</label><input class="input" name="city" value="${escapeHtml(settings.city||'Bekasi')}"/></div><div class="field"><label>Tanggal Cetak</label><input class="input" type="date" name="printDate" value="${escapeHtml(settings.printDate||'')}"/></div></div><button class="btn btn-primary" type="submit">${icon('save',16)} Simpan Identitas Dokumen</button></form></section>`);root.querySelector('.card').before(section);section.querySelector('form').onsubmit=event=>{event.preventDefault();try{const form=event.currentTarget;const saved=savePrintSettings(session,Object.fromEntries(new FormData(form)));toast(saved.printDateLabel?`Pengaturan tersimpan: ${saved.printDateLabel}`:'Pengaturan dokumen berhasil disimpan.');}catch(error){toast(error.message,'error');}};}
   root.querySelector('.account-password-form').onsubmit=async event=>{event.preventDefault();const current=root.querySelector('[data-current]').value,next=root.querySelector('[data-new]').value,confirmation=root.querySelector('[data-confirm]').value;if(next!==confirmation){toast('Konfirmasi password baru tidak sama.','error');return;}const button=event.currentTarget.querySelector('[type="submit"]');button.disabled=true;try{await changeOwnPassword(session,current,next);event.target.reset();toast('Password berhasil diubah.');}catch(error){toast(error.message,'error');}finally{button.disabled=false;}};
+  /* Kode recovery Admin dapat dibuat ulang kapan saja selama Admin masih ingat password-nya,
+     sehingga kertas catatan yang hilang tidak berakhir dengan Admin terkunci setahun kemudian. */
+  if(session.role==='admin'){
+    const kartu=el(`<section class="card" style="max-width:720px;margin-top:16px"><h3>Kode Recovery Admin</h3><p class="muted" style="font-size:13px;line-height:1.6">Kode recovery dipakai bila Anda lupa password Admin. Bila catatan kode lama hilang, buat kode baru di sini lalu simpan di tempat aman (tulis di buku, foto, atau simpan di WhatsApp pribadi). Kode lama otomatis tidak berlaku.</p><form class="account-recovery-form"><div class="field"><label>Password Saat Ini</label><input class="input" type="password" autocomplete="current-password" required data-recovery-current /></div><button class="btn btn-light" type="submit">${icon('rotate',16)} Buat Kode Recovery Baru</button></form></section>`);
+    kartu.querySelector('form').onsubmit=async event=>{
+      event.preventDefault();
+      const input=kartu.querySelector('[data-recovery-current]');
+      try{
+        const {recoveryCode}=await regenerateAdminRecoveryCode(session,input.value);
+        input.value='';
+        const modal=el(`<div class="modal-backdrop"><div class="modal-card"><h3>Kode Recovery Admin Baru</h3><p>Simpan kode ini sekarang di tempat aman. Kode hanya ditampilkan sekali dan kode lama sudah tidak berlaku.</p><div class="recovery-code" style="user-select:all">${escapeHtml(recoveryCode)}</div><div class="modal-actions"><button class="btn btn-primary" data-close>Saya Sudah Menyimpan</button></div></div></div>`);
+        document.body.append(modal);modal.querySelector('[data-close]').onclick=()=>modal.remove();
+        toast('Kode recovery Admin baru berhasil dibuat.');
+      }catch(error){toast(error.message,'error');}
+    };
+    root.append(kartu);
+  }
   root.append(aboutApplicationCard());
   return root;
 }
