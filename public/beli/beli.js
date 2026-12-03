@@ -287,6 +287,21 @@ form.addEventListener('submit',async event=>{
   const teks=kotakPesan.value.trim()||buildOrderMessage(isi,{orderCode:kode});
   /* Isian berikutnya adalah pesanan yang berbeda, jadi penandanya diperbarui. */
   clientRef=newClientRef();
+  const alamatWa=whatsappUrl(teks,CONTACT_WHATSAPP);
+  /* TOMBOL CADANGAN SELALU DITAMPILKAN. Jendela WhatsApp dibuka SESUDAH menunggu server, dan
+     Safari (iPhone/iPad) serta sebagian browser lain memblokir jendela yang dibuka dengan cara
+     itu tanpa memberi tahu siapa pun. Tanpa tombol ini pembeli melihat "Pesanan tersimpan"
+     tetapi pesannya tidak pernah sampai ke penjual. */
+  if(hasilPesanan){
+    const tautan=document.createElement('a');
+    tautan.className='btn btn-hijau btn-blok';
+    tautan.href=alamatWa;
+    tautan.target='_blank';
+    tautan.rel='noopener noreferrer';
+    tautan.dataset.bukaWa='';
+    tautan.textContent='Buka WhatsApp untuk mengirim pesanan';
+    hasilPesanan.append(tautan);
+  }
   window.open(whatsappUrl(teks,CONTACT_WHATSAPP),'_blank','noopener,noreferrer');
 });
 
