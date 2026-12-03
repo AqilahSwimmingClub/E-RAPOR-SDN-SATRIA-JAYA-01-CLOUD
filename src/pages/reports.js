@@ -1,9 +1,9 @@
 import { getAssessmentSettings } from '../services/assessment.js';
 import { generateAllReportDescriptions, generateReportDescription, getReportDescription, lockReportDescription, saveReportDescription } from '../services/descriptions.js';
 import { listCpButirForSemester } from '../services/cp-butir.js';
-import { commitReportImport, previewReportImport, reportTemplateCsv } from '../services/report-import.js';
-import { calculateReportSheet, getCompletionSummary, getReportScore, getStoredReportRows, saveAutomaticReportScores, saveManualReportScore, saveManualReportScoresBulk, visibleStoredReportRows } from '../services/report.js';
-import { cancelManualReportOverrides, saveAllAutomaticReports } from '../services/report-bulk.js';
+import { previewReportImport, reportTemplateCsv } from '../services/report-import.js';
+import { calculateReportSheet, getCompletionSummary, getReportScore, getStoredReportRows, saveManualReportScore, visibleStoredReportRows } from '../services/report.js';
+import { cancelManualReportOverrides, ringkasanDeskripsi, saveAllAutomaticReports, simpanImportNilaiDenganDeskripsi, simpanNilaiManualDenganDeskripsi, simpanOtomatisMapelDenganDeskripsi } from '../services/report-bulk.js';
 import { getReportStatistics } from '../services/analytics.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { listStudents } from '../services/students.js';
@@ -47,7 +47,7 @@ export function renderReportInput(session,mode='input'){
       finally{if(button.isConnected){button.disabled=false;button.innerHTML=semula;}}
     };
     actions.querySelector('[data-save-auto]').onclick=()=>jalankan(actions.querySelector('[data-save-auto]'),'Menyimpan…',()=>{
-      const saved=saveAutomaticReportScores(session,subjectId);
+      const {hasilSimpan:saved,deskripsi}=simpanOtomatisMapelDenganDeskripsi(session,subjectId);
       /* Catatan yang dilewati karena override manual ikut dikembalikan layanan apa adanya.
          Menghitungnya sebagai "memperoleh nilai" membuat pesan ini mengaku berhasil menulis
          sesuatu yang justru sengaja tidak ditulis - persis keadaan yang membuat guru mengira
@@ -58,7 +58,8 @@ export function renderReportInput(session,mode='input'){
       drawAutomatic();
       const catatan=[`${bernilai} nilai otomatis diperbarui`];
       if(dipertahankan)catatan.push(`${dipertahankan} nilai manual dipertahankan — batalkan override pada tab Input Manual bila ingin memakai nilai otomatis terbaru`);
-      toast(catatan.join('. '),dipertahankan?'warning':'success');
+      const catatanDeskripsi=ringkasanDeskripsi(deskripsi);catatan.push(...catatanDeskripsi);
+      toast(catatan.join('. '),dipertahankan||deskripsi.perluDiperiksa.length||deskripsi.gagal.length?'warning':'success');
     });
     /* GENERATE SEMUA SISWA - satu klik, satu mata pelajaran.
 
@@ -131,8 +132,8 @@ export function renderReportInput(session,mode='input'){
       button.disabled=true;button.textContent='Menyimpan…';
       await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
       try{
-        const hasil=saveManualReportScoresBulk(session,values.map(input=>({subjectId,studentId:input.dataset.id,value:input.value})));
-        drawManual();toast(`${hasil.saved} nilai berhasil disimpan sekaligus.`);
+        const {hasilSimpan:hasil,deskripsi}=simpanNilaiManualDenganDeskripsi(session,values.map(input=>({subjectId,studentId:input.dataset.id,value:input.value})));
+        drawManual();toast([`${hasil.saved} nilai berhasil disimpan sekaligus`,...ringkasanDeskripsi(deskripsi)].join(' · '),deskripsi.perluDiperiksa.length||deskripsi.gagal.length?'warning':undefined);
       }catch(error){toast(error.message,'error');button.disabled=false;button.innerHTML=label;}
     };
     actions.querySelector('[data-cancel-all]').onclick=()=>batalkanOverride({},
@@ -187,7 +188,7 @@ export function renderReportInput(session,mode='input'){
   }
   function openImportPreview(preview,fileName){
     const modal=el(`<div class="modal-backdrop"><div class="modal-card modal-extra-wide"><div class="modal-head"><div><h3>Preview Import Nilai Rapor</h3><p>${escapeHtml(fileName)} · ${preview.validCount} valid · ${preview.invalidCount} bermasalah</p></div><button class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div><div class="table-scroll import-preview-table"><table class="data-table"><thead><tr><th>Baris</th><th>NIS</th><th>NISN</th><th>Siswa</th><th>Nilai</th><th>Validasi</th></tr></thead><tbody>${preview.rows.map(row=>`<tr><td>${row.rowNumber}</td><td>${escapeHtml(row.nis)}</td><td>${escapeHtml(row.nisn)}</td><td>${escapeHtml(row.studentName)}</td><td>${row.score??'—'}</td><td>${row.valid?'<span class="status-ok">Valid</span>':`<span class="status-error">${escapeHtml(row.errors.join(' '))}</span>`}</td></tr>`).join('')}</tbody></table></div><div class="modal-actions"><button class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" data-commit ${preview.canCommit?'':'disabled'}>Simpan ${preview.validCount} Nilai</button></div></div></div>`);
-    document.body.append(modal);const close=()=>modal.remove();modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;modal.querySelector('[data-commit]').onclick=async()=>{if(!preview.canCommit||!await confirmDialog({title:'Konfirmasi Import Nilai',message:`Simpan ${preview.validCount} nilai sebagai override manual?`,confirmText:'Simpan Import'}))return;try{const saved=commitReportImport(session,preview);close();toast(`${saved.length} nilai berhasil diimport.`);}catch(error){toast(error.message,'error');}};
+    document.body.append(modal);const close=()=>modal.remove();modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;modal.querySelector('[data-commit]').onclick=async()=>{if(!preview.canCommit||!await confirmDialog({title:'Konfirmasi Import Nilai',message:`Simpan ${preview.validCount} nilai sebagai override manual?`,confirmText:'Simpan Import'}))return;try{const {hasilSimpan:saved,deskripsi}=simpanImportNilaiDenganDeskripsi(session,preview);close();toast([`${saved.length} nilai berhasil diimport`,...ringkasanDeskripsi(deskripsi)].join(' · '),deskripsi.perluDiperiksa.length||deskripsi.gagal.length?'warning':undefined);}catch(error){toast(error.message,'error');}};
   }
   function openDescription(studentId){
     /* DESKRIPSI RAPOR BERSUMBER BUTIR CP.

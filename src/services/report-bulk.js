@@ -1,5 +1,7 @@
-import { generateAllReportDescriptions } from './descriptions.js';
-import { clearManualReportOverrides, saveAutomaticReportScores } from './report.js';
+import { generateAllReportDescriptions, generateReportDescription, getReportDescription,
+  kategoriNilaiRapor, saveReportDescription } from './descriptions.js';
+import { clearManualReportOverrides, saveAutomaticReportScores, saveManualReportScoresBulk } from './report.js';
+import { commitReportImport } from './report-import.js';
 import { listStudents } from './students.js';
 import { listActiveSubjects } from './subjects.js';
 
@@ -106,4 +108,83 @@ export function saveAllAutomaticReports(session,{onProgress,overwriteEdited=fals
   return {subjectCount:subjects.length,studentCount:students.length,completedSubjects,
     scoreCount,manualKeptCount,descriptionCount,skippedCount,subjectsWithDescription,
     errors,success:errors.length===0};
+}
+
+/* DESKRIPSI IKUT BERUBAH SAAT NILAI RAPOR BERUBAH.
+
+   Dulu deskripsi hanya disusun ulang bila guru menekan Generate. Akibatnya nilai yang diubah
+   lewat Input Manual atau Import Nilai Rapor (misalnya 95 menjadi 60) tetap ditemani kalimat
+   lama "sangat baik" - angka dan kalimat rapor saling bertentangan tanpa disadari.
+
+   Pembungkus ini mencatat Nilai Akhir dan kategori setiap murid SEBELUM penyimpanan, menjalankan
+   penyimpanannya, lalu untuk setiap murid yang nilainya berubah (atau belum punya deskripsi):
+
+   - deskripsi otomatis / belum ada  -> disusun ulang dari nilai baru;
+   - deskripsi DISUNTING atau DIKUNCI guru -> TIDAK disentuh; bila kategorinya berpindah, murid
+     itu dilaporkan sebagai perluDiperiksa supaya guru tahu kalimatnya sudah tidak cocok.
+
+   Kegagalan menyusun deskripsi (misalnya belum ada Butir CP aktif) tidak membatalkan nilai yang
+   sudah tersimpan; kegagalannya dilaporkan. */
+export function selaraskanDeskripsiSetelahSimpan(session,subjectIds,simpan){
+  const mapel=[...new Set(subjectIds)];
+  const siswa=listStudents(session,{classId:session.classId});
+  const sebelum=new Map();
+  for(const subjectId of mapel)for(const murid of siswa)
+    sebelum.set(`${subjectId}|${murid.id}`,kategoriNilaiRapor(session,subjectId,murid.id));
+  const hasilSimpan=simpan();
+  const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[]};
+  for(const subjectId of mapel)for(const murid of siswa){
+    const lama=sebelum.get(`${subjectId}|${murid.id}`);
+    const baru=kategoriNilaiRapor(session,subjectId,murid.id);
+    if(baru.finalScore===null)continue;
+    let catatan=null;
+    try{catatan=getReportDescription(session,subjectId,murid.id);}catch{catatan=null;}
+    const nilaiBerubah=lama.finalScore!==baru.finalScore;
+    if(!nilaiBerubah&&catatan?.text)continue;
+    if(catatan?.locked||catatan?.status==='EDITED'){
+      if(lama.kategori!==baru.kategori)deskripsi.perluDiperiksa.push({subjectId,studentId:murid.id,
+        name:murid.name,alasan:catatan.locked?'deskripsi terkunci':'deskripsi diedit guru',
+        kategoriLama:lama.kategori,kategoriBaru:baru.kategori});
+      continue;
+    }
+    try{
+      const dibuat=generateReportDescription(session,subjectId,murid.id);
+      if(!catatan?.text||catatan.text!==dibuat.text){
+        saveReportDescription(session,subjectId,murid.id,{text:dibuat.text});
+        deskripsi.diperbarui+=1;
+      }
+    }catch(error){deskripsi.gagal.push({subjectId,studentId:murid.id,name:murid.name,alasan:error.message});}
+  }
+  return {hasilSimpan,deskripsi};
+}
+
+export function simpanNilaiManualDenganDeskripsi(session,entries){
+  const daftar=(Array.isArray(entries)?entries:[]).filter(item=>item&&item.subjectId&&item.studentId);
+  return selaraskanDeskripsiSetelahSimpan(session,daftar.map(item=>item.subjectId),
+    ()=>saveManualReportScoresBulk(session,daftar));
+}
+
+export function simpanImportNilaiDenganDeskripsi(session,preview){
+  return selaraskanDeskripsiSetelahSimpan(session,[preview?.subjectId].filter(Boolean),
+    ()=>commitReportImport(session,preview));
+}
+
+export function simpanOtomatisMapelDenganDeskripsi(session,subjectId){
+  return selaraskanDeskripsiSetelahSimpan(session,[subjectId],()=>saveAutomaticReportScores(session,subjectId));
+}
+
+/* Kalimat ringkas untuk pesan setelah menyimpan. */
+export function ringkasanDeskripsi(deskripsi){
+  const bagian=[];
+  if(deskripsi.diperbarui)bagian.push(`${deskripsi.diperbarui} deskripsi otomatis menyesuaikan nilai`);
+  if(deskripsi.perluDiperiksa.length){
+    const nama=deskripsi.perluDiperiksa.slice(0,5).map(item=>item.name).join(', ');
+    const lebih=deskripsi.perluDiperiksa.length>5?` dan ${deskripsi.perluDiperiksa.length-5} lainnya`:'';
+    bagian.push(`Periksa deskripsi ${nama}${lebih}: kategori nilainya berubah, tetapi deskripsinya diedit/dikunci guru sehingga tidak diubah`);
+  }
+  if(deskripsi.gagal.length){
+    const alasan=[...new Set(deskripsi.gagal.map(item=>item.alasan))][0];
+    bagian.push(`${deskripsi.gagal.length} deskripsi belum dapat dibuat: ${alasan}`);
+  }
+  return bagian;
 }
