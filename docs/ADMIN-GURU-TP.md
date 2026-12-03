@@ -16,10 +16,11 @@ Buka **Status Penilaian** sebagai Admin. Di sana ada checklist enam butir:
 3. Tahun pelajaran dan semester aktif
 4. Rombel dan wali kelas
 5. Mapping mata pelajaran
-6. Bobot penilaian dan KKTP
+6. Bobot penilaian dan KKTP — mapel yang belum diatur guru otomatis memakai bawaan
+   (bobot 30/20/20/15/15, KKTP 75) dan sudah dianggap siap
 
 Setelah keenamnya lengkap, tombol **Aktifkan e-Rapor untuk Guru** dapat ditekan. Sebelum itu,
-Guru hanya dapat membuka Dashboard, Profil, Pengaturan Akun, Backup, dan Tujuan Pembelajaran.
+Guru hanya dapat membuka Dashboard, Profil, Pengaturan Akun, Backup, Capaian Pembelajaran, dan KKTP.
 
 **Perangkat yang sudah dipakai sebelumnya tidak ikut terkunci.** Bila pada periode itu sudah ada
 nilai, rapor, absensi, atau sikap yang tersimpan, menu Guru tetap terbuka seperti sebelumnya

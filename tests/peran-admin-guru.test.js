@@ -187,8 +187,10 @@ test('8. Kesiapan Guru menyebut penyebab yang konkret, bukan checklist tetap',as
     'penyebab belum siap tersedia sebagai daftar');
   /* Penyebabnya menyebut mata pelajaran dan rombel yang benar-benar kurang. */
   const teks=kesiapan.blockers.join(' | ');
-  assert.ok(kesiapan.blockers.some(item=>/^KKTP .+ 5B$/.test(item)),
-    'menyebut KKTP mapel dan rombelnya');
+  assert.ok(kesiapan.blockers.includes('Data siswa 5B'),'menyebut data siswa rombel yang kosong');
+  /* Bobot dan KKTP bawaan (KKTP 75) sudah memenuhi kesiapan, jadi tidak disebut penyebab. */
+  assert.ok(!kesiapan.blockers.some(item=>/^(KKTP|Bobot) /.test(item)),
+    'KKTP bawaan tidak lagi disebut belum siap');
   assert.ok(teks.length>0);
 
   /* Butir Capaian Pembelajaran sudah terpenuhi sejak mata pelajaran diaktifkan: Butir CP

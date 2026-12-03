@@ -1,0 +1,21 @@
+# Aturan kerja repository e-Rapor
+
+## Setiap perubahan WAJIB menaikkan versi aplikasi
+
+Pemilik aplikasi meminta setiap perbaikan/perubahan menaikkan nomor versi, supaya dari aplikasi
+yang terpasang langsung terlihat apakah perbaikan sudah masuk. Naikkan versi patch (mis. 1.4.2
+-> 1.4.3) dan versionCode (+1) dalam commit yang sama dengan perubahannya, di semua tempat ini:
+
+- `package.json` dan `package-lock.json` (dua kolom `"version"` teratas)
+- `src/data/version.js`: `APP_VERSION`, `VERSION_CODE`, `BUILD_TAG` (`<versi>-<RINGKASAN>`),
+  dan `PREVIOUS_RELEASE` (diisi versi & versionCode sebelumnya)
+- `android/app/build.gradle`: bawaan `ERAPOR_VERSION_CODE` dan `ERAPOR_VERSION_NAME`
+- `sw.js`: `APP_CACHE_VERSION` (`<versi>-<versionCode>`)
+- `tests/migrations.test.js`: test "release v... uses versionCode ..." beserta `BUILD_TAG`
+  dan `PREVIOUS_RELEASE`
+
+`APP_SCHEMA_VERSION` hanya dinaikkan bila bentuk database memang berubah.
+
+## Pull request
+
+Jangan membuat pull request ke `main` sebelum pemilik selesai menguji build-nya dan memintanya.

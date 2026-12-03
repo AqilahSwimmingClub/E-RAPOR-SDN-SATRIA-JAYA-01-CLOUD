@@ -6,7 +6,7 @@ import { getAdminReadiness, activateTeacherUsage, deactivateTeacherUsage, isTeac
   READINESS_ITEMS, teacherUsageScopeKey } from '../src/services/admin-readiness.js';
 import { saveSchoolIdentitySetup, saveTeacherProfile } from '../src/services/master.js';
 import { setTeacherActive } from '../src/services/auth.js';
-import { invalidateDbCache, loadDb } from '../src/services/storage.js';
+import { invalidateDbCache, loadDb, updateDb } from '../src/services/storage.js';
 import { saveSubjectMapping } from './helpers/penugasan.js';
 import { saveAssessmentScores, saveAssessmentSettings } from '../src/services/assessment.js';
 import { createStudent } from '../src/services/students.js';
@@ -198,4 +198,25 @@ test('Periode berikutnya tidak ikut terbuka oleh data periode sebelumnya',()=>{
   const sesi=nilaiTersimpan();
   assert.equal(isTeacherUsageActive(sesi),true);
   assert.equal(isTeacherUsageActive({...sesi,semester:`Genap ${ACADEMIC_YEAR}`}),false,'semester baru tetap menunggu Admin');
+});
+
+test('Menu KKTP tetap terbuka bagi Guru sebelum aktivasi agar butir Bobot dan KKTP dapat dipenuhi',()=>{
+  const app=read('src/app.js');
+  const daftar=app.match(/TEACHER_ALWAYS_OPEN_ROUTES=new Set\(\[([^\]]*)\]/);
+  assert.ok(daftar,'daftar route terbuka ditemukan');
+  assert.match(daftar[1],/'weights'/,'menu KKTP tidak boleh dikunci gerbang kesiapan');
+  assert.match(app,/route!=='weights'/,'menu KKTP tetap mengikuti gerbang penugasan');
+});
+
+test('Bobot dan KKTP bawaan sudah memenuhi butir kesiapan; yang tersimpan tidak sah tetap ditolak',async()=>{
+  useMemoryStorage();
+  await lengkapiChecklist();
+  const butir=()=>getAdminReadiness(admin).items.find(item=>item.id==='assessment-settings');
+  updateDb(db=>{db.assessmentSettings={};return db;});
+  assert.equal(butir().done,true,'tanpa pengaturan tersimpan, bawaan (KKTP 75) dianggap siap');
+  assert.equal(getAdminReadiness(admin).ready,true,'Admin dapat mengaktifkan tanpa guru menekan Simpan');
+  const key=`${ACADEMIC_YEAR}|Ganjil ${ACADEMIC_YEAR}|5B|agama`;
+  updateDb(db=>{db.assessmentSettings[key]={formative:30,daily:20,practice:20,scopeSummative:15,semesterSummative:15,kktp:0};return db;});
+  assert.equal(butir().done,false,'KKTP tersimpan 0 tetap belum siap');
+  assert.match(butir().reason,/KKTP .* 5B/);
 });
