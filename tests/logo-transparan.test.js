@@ -83,3 +83,30 @@ test('7. Kedua tempat upload logo memakai penghapus latar dan menyediakan gambar
   const layanan=readFileSync(new URL('../src/services/logo-transparan.js',import.meta.url),'utf8');
   assert.match(layanan,/toDataURL\('image\/png'\)/,'hasil selalu PNG agar transparansi terjaga');
 });
+
+/* ---------------------------------------- Penyimpanan Android penuh (v1.4.12) */
+
+test('8. Penyimpanan penuh menghasilkan pesan Indonesia dan data lama tetap utuh',async()=>{
+  const { invalidateDbCache, loadDb, updateDb } = await import('../src/services/storage.js');
+  const isi=new Map();let penuh=false;
+  globalThis.localStorage={getItem:k=>isi.has(k)?isi.get(k):null,removeItem:k=>isi.delete(k),clear:()=>isi.clear(),
+    setItem:(k,v)=>{if(penuh){const e=new Error("Failed to execute 'setItem' on 'Storage': Setting the value of 'x' exceeded the quota.");e.name='QuotaExceededError';throw e;}isi.set(k,String(v));}};
+  invalidateDbCache();
+  updateDb(db=>{db.masterData.school.name='SDN Asli';return db;});
+  penuh=true;
+  assert.throws(()=>updateDb(db=>{db.masterData.school.name='SDN Baru';return db;}),
+    /Penyimpanan perangkat penuh, perubahan ini BELUM tersimpan \(data lama tetap aman\)/);
+  invalidateDbCache();
+  assert.equal(loadDb().masterData.school.name,'SDN Asli');
+});
+
+test('9. Logo dan foto diperkecil sebelum disimpan',()=>{
+  const baca=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+  const layanan=baca('src/services/logo-transparan.js');
+  assert.match(layanan,/export const MAKS_LOGO=480;/);
+  assert.match(layanan,/export const MAKS_FOTO=400;/);
+  assert.match(baca('src/pages/references.js'),/logos\[key\]=await ringkasLogoBesar\(logos\[key\]\)/,
+    'logo lama yang besar diperkecil saat disimpan');
+  for(const p of ['src/pages/students.js','src/pages/users.js','src/pages/profile.js'])
+    assert.match(baca(p),/photoData=await ringkasFoto\(String\(reader\.result\)\)/,`${p} memperkecil foto`);
+});

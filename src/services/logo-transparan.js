@@ -88,24 +88,82 @@ export function hapusLatarPiksel(data,width,height){
   return {changed:true,removedRatio:terhapus/total};
 }
 
-/* Browser: dataURL gambar -> {dataUrl, changed}. Gambar besar diperkecil (sisi terpanjang
-   1000 px) supaya tetap muat di penyimpanan lokal; hasilnya selalu PNG agar transparansinya
-   terjaga. Bila canvas tidak tersedia atau gagal, gambar asli dikembalikan tanpa diubah. */
-export async function hapusLatarLogo(dataUrl,{maks=1000}={}){
+/* ---------------------------------------------------------------- Browser (canvas) */
+
+/* UKURAN GAMBAR DIJAGA KECIL. Di Android seluruh database aplikasi tinggal di penyimpanan
+   browser yang batasnya sekitar 5 MB. Logo PNG berukuran besar (lebih dari 1 MB per logo)
+   pernah membuat penyimpanan penuh sehingga logo gagal disimpan. Logo dicetak di cover dengan
+   lebar sekitar 5 cm, jadi 480 piksel sudah tajam; foto siswa/guru tampil lebih kecil lagi. */
+export const MAKS_LOGO=480;
+export const MAKS_FOTO=400;
+const BATAS_LOGO_BESAR=300000;
+
+function muatGambar(dataUrl){
+  return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=dataUrl;});
+}
+function kanvasDari(gambar,maks){
+  const skala=Math.min(1,maks/Math.max(gambar.naturalWidth||1,gambar.naturalHeight||1));
+  const width=Math.max(1,Math.round(gambar.naturalWidth*skala)),height=Math.max(1,Math.round(gambar.naturalHeight*skala));
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(gambar,0,0,width,height);
+  return {canvas,ctx,width,height,diperkecil:skala<1};
+}
+function adaTransparansi(data){for(let i=3;i<data.length;i+=4)if(data[i]<250)return true;return false;}
+const terkecil=(...daftar)=>daftar.filter(Boolean).sort((a,b)=>a.length-b.length)[0];
+/* WebP menjaga transparansi dan biasanya jauh lebih kecil dari PNG. Peramban yang tidak dapat
+   membuatnya mengembalikan PNG; hasil seperti itu diabaikan. */
+function webp(canvas){
+  try{const hasil=canvas.toDataURL('image/webp',0.92);return hasil.startsWith('data:image/webp')?hasil:null;}
+  catch{return null;}
+}
+
+/* Logo: hapus latar palsu bila ada, perkecil, lalu simpan dalam format TERHEMAT yang tetap
+   menjaga transparansi. Bila canvas tidak tersedia atau gagal, gambar asli dikembalikan. */
+export async function hapusLatarLogo(dataUrl,{maks=MAKS_LOGO}={}){
   const asli={dataUrl,changed:false};
   try{
     if(typeof document==='undefined'||!String(dataUrl).startsWith('data:image/'))return asli;
     if(/^data:image\/svg/i.test(dataUrl))return asli;
-    const gambar=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=dataUrl;});
-    const skala=Math.min(1,maks/Math.max(gambar.naturalWidth,gambar.naturalHeight));
-    const width=Math.max(1,Math.round(gambar.naturalWidth*skala)),height=Math.max(1,Math.round(gambar.naturalHeight*skala));
-    const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-    const ctx=canvas.getContext('2d',{willReadFrequently:true});
-    ctx.drawImage(gambar,0,0,width,height);
+    const {canvas,ctx,width,height,diperkecil}=kanvasDari(await muatGambar(dataUrl),maks);
     const piksel=ctx.getImageData(0,0,width,height);
     const hasil=hapusLatarPiksel(piksel.data,width,height);
-    if(!hasil.changed)return {...asli,reason:hasil.reason};
-    ctx.putImageData(piksel,0,0);
-    return {dataUrl:canvas.toDataURL('image/png'),changed:true,removedRatio:hasil.removedRatio};
+    if(hasil.changed)ctx.putImageData(piksel,0,0);
+    const transparan=hasil.changed||adaTransparansi(piksel.data);
+    const png=canvas.toDataURL('image/png');
+    /* JPG hanya untuk logo tanpa transparansi sama sekali; latar JPG yang putih tidak masalah
+       di kertas putih dan ukurannya jauh lebih kecil. */
+    const jpg=transparan?null:canvas.toDataURL('image/jpeg',0.92);
+    const ringkas=terkecil(png,jpg,webp(canvas));
+    /* Gambar asli dipertahankan bila memang sudah kecil dan tidak ada yang perlu dihapus. */
+    const dataBaru=!hasil.changed&&!diperkecil&&dataUrl.length<=ringkas.length?dataUrl:ringkas;
+    return {dataUrl:dataBaru,changed:hasil.changed,removedRatio:hasil.removedRatio,reason:hasil.reason};
   }catch{return asli;}
+}
+
+/* Logo yang sudah tersimpan sebelum rilis ini bisa berukuran sangat besar. Diperkecil (tanpa
+   menghapus latar) sebelum disimpan ulang supaya tidak memenuhi penyimpanan perangkat. */
+export async function ringkasLogoBesar(dataUrl){
+  const teks=String(dataUrl||'');
+  if(teks.length<=BATAS_LOGO_BESAR||typeof document==='undefined')return teks;
+  try{
+    const {canvas,ctx,width,height}=kanvasDari(await muatGambar(teks),MAKS_LOGO);
+    const transparan=adaTransparansi(ctx.getImageData(0,0,width,height).data);
+    const baru=terkecil(canvas.toDataURL('image/png'),transparan?null:canvas.toDataURL('image/jpeg',0.92),webp(canvas));
+    return baru.length<teks.length?baru:teks;
+  }catch{return teks;}
+}
+
+/* Foto siswa/guru/admin: diperkecil dan disimpan sebagai JPG. */
+export async function ringkasFoto(dataUrl,{maks=MAKS_FOTO,kualitas=0.85}={}){
+  const teks=String(dataUrl||'');
+  try{
+    if(typeof document==='undefined'||!teks.startsWith('data:image/')||/^data:image\/svg/i.test(teks))return teks;
+    const {canvas,ctx,width,height}=kanvasDari(await muatGambar(teks),maks);
+    /* Foto ber-latar transparan diberi latar putih agar tidak menjadi hitam di JPG. */
+    ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);
+    const jpg=canvas.toDataURL('image/jpeg',kualitas);
+    return jpg.length<teks.length?jpg:teks;
+  }catch{return teks;}
 }

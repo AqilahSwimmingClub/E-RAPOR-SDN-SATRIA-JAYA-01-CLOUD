@@ -544,8 +544,8 @@ test('D4. Android tidak ikut dipindahkan pada rilis ini',()=>{
      memiliki localStorage sendiri yang tidak boleh sampai dipakai menggantikan data sekolah. */
   assert.match(t,/if\(modeLanAktif\(\)\)return bacaRawLan\(\);\s*\n\s*if\(penyimpananServerAktif\(\)\)return bacaRawServer\(DB_KEY\);\s*\n\s*return localStorage\.getItem\(DB_KEY\);/,
     'LAN diperiksa lebih dulu, dan localStorage tetap menjadi jalur terakhir');
-  assert.match(t,/if\(modeLanAktif\(\)\)return tulisRawLan\(raw\);\s*\n\s*if\(penyimpananServerAktif\(\)\)return tulisRawServer\(DB_KEY,raw\);\s*\n\s*localStorage\.setItem\(DB_KEY,raw\);/,
-    'penulisan mengikuti urutan yang sama');
+  assert.match(t,/if\(modeLanAktif\(\)\)return tulisRawLan\(raw\);\s*\n\s*if\(penyimpananServerAktif\(\)\)return tulisRawServer\(DB_KEY,raw\);\s*\n\s*try\{localStorage\.setItem\(DB_KEY,raw\);\}/,
+    'penulisan mengikuti urutan yang sama (localStorage kini dibungkus pesan penyimpanan penuh)');
   const lan=baca('src/services/lan-client.js');
   assert.match(lan,/metaKonten\('erapor-desktop-db'\)==='lan'/,
     'mode LAN hanya aktif bila server yang menyatakannya lewat penanda halaman');

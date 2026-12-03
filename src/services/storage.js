@@ -120,7 +120,16 @@ function bacaRaw(){
 function tulisRaw(raw){
   if(modeLanAktif())return tulisRawLan(raw);
   if(penyimpananServerAktif())return tulisRawServer(DB_KEY,raw);
-  localStorage.setItem(DB_KEY,raw);
+  try{localStorage.setItem(DB_KEY,raw);}
+  catch(error){
+    /* Pesan bawaan browser ("exceeded the quota") tidak dimengerti guru. Data lama tetap utuh
+       karena penulisan yang gagal tidak mengubah apa pun. */
+    if(error?.name==='QuotaExceededError'||/quota/i.test(String(error?.message||''))){
+      const mb=(raw.length*2/1048576).toFixed(1);
+      throw new Error(`Penyimpanan perangkat penuh, perubahan ini BELUM tersimpan (data lama tetap aman). Ukuran data e-Rapor sekitar ${mb} MB. Perkecil logo/foto (unggah ulang), lalu coba simpan lagi.`);
+    }
+    throw error;
+  }
   return raw;
 }
 

@@ -1,5 +1,5 @@
 import { getSchoolMaster, getTeacherProfile, saveSchoolMaster } from '../services/master.js';
-import { hapusLatarLogo } from '../services/logo-transparan.js';
+import { hapusLatarLogo, ringkasLogoBesar } from '../services/logo-transparan.js';
 import { getReportDateDefault, saveReportDateDefault } from '../services/print-settings.js';
 import { getSubjectMapping } from '../services/storage.js';
 import { getTeacherAssignment } from '../services/teacher-assignments.js';
@@ -42,8 +42,11 @@ export function renderReferences(session,section='school'){
     view.innerHTML=`<form class="card reference-school-form" data-branding><div class="section-head"><div><h3>Logo dan Tanda Tangan</h3><p>Logo dan nama penanda tangan dipakai pada cover, rapor, transkrip, dan leger.</p></div><span class="badge badge-active">Master Aktif</span></div><div class="school-logo-grid">${logoField('schoolLogo','Logo Sekolah',school.schoolLogo)}${logoField('ministryLogo','Logo Tut Wuri Handayani',school.ministryLogo)}${logoField('regionLogo','Logo Kabupaten/Kota/Provinsi',school.regionLogo)}</div><div class="form-grid"><div class="field"><label>Nama Kepala Sekolah</label><input class="input" name="principalName" value="${escapeHtml(school.principalName||'')}" required/></div><div class="field"><label>NIP Kepala Sekolah</label><input class="input" name="principalNip" value="${escapeHtml(school.principalNip||'')}" required/></div></div><div class="actions"><button class="btn btn-primary" type="submit">${icon('save',16)} Simpan Logo dan Tanda Tangan</button></div></form>`;
     const logos={ministryLogo:school.ministryLogo||'',regionLogo:school.regionLogo||'',schoolLogo:school.schoolLogo||''};
     bindLogoFields(logos);
-    view.querySelector('[data-branding]').onsubmit=event=>{
+    view.querySelector('[data-branding]').onsubmit=async event=>{
       event.preventDefault();const fields=event.currentTarget.elements;
+      /* Logo besar yang tersimpan sebelum v1.4.12 diperkecil dulu supaya tidak memenuhi
+         penyimpanan perangkat (Android: sekitar 5 MB untuk seluruh data). */
+      for(const key of Object.keys(logos))logos[key]=await ringkasLogoBesar(logos[key]);
       try{saveSchoolMaster(session,{...school,principalName:fields.principalName.value,principalNip:fields.principalNip.value,...logos});drawBranding();toast('Logo dan tanda tangan berhasil disimpan.');}
       catch(error){toast(error.message,'error');}
     };
