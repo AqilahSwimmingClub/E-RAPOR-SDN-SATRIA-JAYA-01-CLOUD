@@ -75,7 +75,10 @@ test('Batch dan simpan satuan menghasilkan nilai akhir yang sama',()=>{
 
 test('UI simpan nilai memakai satu commit dan memberi status selesai',()=>{
   const page=read('src/pages/reports.js');
-  assert.match(page,/saveManualReportScoresBulk\(session,values\.map/,'tidak lagi menyimpan per sel');
+  /* Halaman memanggil pembungkus yang juga menyelaraskan deskripsi; pembungkus itu tetap
+     menyimpan seluruh nilai lewat SATU commit saveManualReportScoresBulk. */
+  assert.match(page,/simpanNilaiManualDenganDeskripsi\(session,values\.map/,'tidak lagi menyimpan per sel');
+  assert.match(read('src/services/report-bulk.js'),/\(\)=>saveManualReportScoresBulk\(session,daftar\)/);
   assert.match(page,/nilai berhasil disimpan sekaligus/,'status selesai ditampilkan');
   assert.match(page,/requestAnimationFrame/,'UI sempat menggambar sebelum proses berat');
   assert.match(read('src/services/report.js'),/export function saveManualReportScoresBulk/);

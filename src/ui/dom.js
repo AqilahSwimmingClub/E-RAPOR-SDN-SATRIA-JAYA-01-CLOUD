@@ -4,7 +4,7 @@ export function qsa(sel, root=document){ return [...root.querySelectorAll(sel)];
 export function escapeHtml(v=''){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
 export function toast(message,type='success'){
   let host=document.querySelector('.toast-host');if(!host){host=document.createElement('div');host.className='toast-host';document.body.append(host)}
-  const node=el(`<div class="toast toast-${type}">${escapeHtml(message)}</div>`);host.append(node);setTimeout(()=>node.remove(),3200);
+  const node=el(`<div class="toast toast-${type}">${escapeHtml(message)}</div>`);host.append(node);setTimeout(()=>node.remove(),Math.min(10000,Math.max(3200,String(message).length*55)));
 }
 /* Jendela (modal) dipasang pada <body>, bukan di dalam halaman, sehingga ia TIDAK ikut hilang
    ketika halaman berganti. Tanpa pembersihan ini jendela halaman lama tetap menutupi halaman

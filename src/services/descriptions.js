@@ -1,4 +1,4 @@
-import { composeReportButirDescription, cpAcuanFor } from './cp-descriptions.js';
+import { composeReportButirDescription, cpAcuanFor, kategoriRapor } from './cp-descriptions.js';
 import { getAssessmentSettings } from './assessment.js';
 import { listCpButirForSemester } from './cp-butir.js';
 import { calculateReportScore, getReportScore } from './report.js';
@@ -32,6 +32,16 @@ function finalScoreOf(session,subjectId,studentId){
     return {finalScore:tersimpan.finalScore,kktp:tersimpan.kktp??pengaturan?.kktp??null,rubric};
   const dihitung=calculateReportScore(session,subjectId,studentId);
   return {finalScore:dihitung.finalScore,kktp:dihitung.kktp??pengaturan?.kktp??null,rubric};
+}
+
+/* Nilai Akhir dan kategori capaian yang menjadi dasar kalimat deskripsi seorang murid. Dipakai
+   penyelaras deskripsi untuk mengetahui apakah perubahan nilai memindahkan kategorinya. */
+export function kategoriNilaiRapor(session,subjectId,studentId){
+  try{
+    const {finalScore,rubric}=finalScoreOf(session,subjectId,studentId);
+    const ada=finalScore!==null&&finalScore!==undefined;
+    return {finalScore:ada?finalScore:null,kategori:ada?kategoriRapor(finalScore,rubric):null};
+  }catch{return {finalScore:null,kategori:null};}
 }
 
 /* ------------------------------------------------------------- SUMBER TUNGGAL: BUTIR CP AKTIF
