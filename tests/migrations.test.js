@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.1 uses versionCode 40 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.1');
-  assert.equal(VERSION_CODE,40);
+test('release v1.4.2 uses versionCode 41 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.2');
+  assert.equal(VERSION_CODE,41);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.2 hanya memperbaiki Kesiapan Guru: menu KKTP terbuka sebelum aktivasi dan
+     bobot/KKTP bawaan dianggap siap. Tidak ada koleksi atau kolom database yang berubah.
 
      Rilis 1.4.1 memperbaiki SIAPA yang dianggap sebuah instalasi berlisensi, bukan bentuk
      data. Tiga perubahannya semuanya di luar database akademik:
@@ -69,10 +72,10 @@ test('release v1.4.1 uses versionCode 40 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.1-LISENSI-PER-PEMBELI');
-  /* Rilis sebelumnya bergeser ke 1.4.0 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.2-KESIAPAN-KKTP');
+  /* Rilis sebelumnya bergeser ke 1.4.1 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.0',versionCode:39});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.1',versionCode:40});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
