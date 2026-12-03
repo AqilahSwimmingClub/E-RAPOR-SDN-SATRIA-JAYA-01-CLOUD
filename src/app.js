@@ -41,7 +41,7 @@ import { renderDapodik } from './pages/dapodik.js';
 import { renderSubjectMapping, renderBackupRestore, renderAccountSettings } from './pages/settings.js';
 import { renderLanServer } from './pages/lan-server.js';
 import { renderLayout } from './ui/layout.js';
-import { el, escapeHtml } from './ui/dom.js';
+import { closeOpenDialogs, el, escapeHtml } from './ui/dom.js';
 import { icon } from './ui/icons.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects } from './services/seed.js';
@@ -125,6 +125,8 @@ function scheduleSessionExpiry(activeSession){
 }
 
 function mount(requestedRoute){
+  /* Jendela milik halaman sebelumnya tidak boleh menutupi halaman yang baru dibuka. */
+  closeOpenDialogs();
   session=getSession();
   refreshLicenseState();
   scheduleSessionExpiry(session);
