@@ -220,3 +220,14 @@ test('Bobot dan KKTP bawaan sudah memenuhi butir kesiapan; yang tersimpan tidak 
   assert.equal(butir().done,false,'KKTP tersimpan 0 tetap belum siap');
   assert.match(butir().reason,/KKTP .* 5B/);
 });
+
+test('Butir Akun Guru dan Penugasan menyebut rombel yang belum siap',async()=>{
+  useMemoryStorage();
+  await lengkapiChecklist();
+  saveTeacherProfile(admin,'3C',{name:'Wali Kelas 3C',nip:'198502022010012003',phone:'',email:'',photo:''});
+  const items=getAdminReadiness(admin).items;
+  const akun=items.find(item=>item.id==='teacher-accounts');
+  const tugas=items.find(item=>item.id==='teacher-assignments');
+  assert.equal(akun.done,false);assert.deepEqual(akun.detail,['Akun Guru 3C']);assert.match(akun.reason,/Akun Guru 3C/);
+  assert.equal(tugas.done,false);assert.deepEqual(tugas.detail,['Penugasan 3C']);assert.match(tugas.reason,/Penugasan 3C/);
+});

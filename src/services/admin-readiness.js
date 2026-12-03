@@ -163,6 +163,10 @@ export function getAdminReadiness(session){
       if(!(bobot>0))rincianBobot.push(`Bobot ${namaMapel(mapel.id)} ${classId}`);
     }
   }
+  /* Akun dan penugasan juga menyebut rombelnya. Dengan puluhan rombel, "Akun Guru belum
+     siap" saja memaksa Admin memeriksa satu per satu. */
+  const rincianAkun=rombel.filter(classId=>!cekAkun.includes(classId)).map(classId=>`Akun Guru ${classId}`);
+  const rincianPenugasan=rombel.filter(classId=>!cekPenugasan.includes(classId)).map(classId=>`Penugasan ${classId}`);
   const sebab=(daftar,batas=4)=>daftar.length
     ? ` Belum siap: ${daftar.slice(0,batas).join(', ')}${daftar.length>batas?`, dan ${daftar.length-batas} lainnya`:''}.`
     : '';
@@ -188,9 +192,11 @@ export function getAdminReadiness(session){
       reason:`Setiap mata pelajaran aktif harus punya Butir CP aktif; CP-nya mengikuti fase rombel.${sebab(rincianTP)}`,
       detail:rincianTP},
     {id:'teacher-accounts',label:'Akun Guru',done:rombel.length>0&&cekAkun.length===rombel.length,
-      reason:'Akun Guru untuk rombel yang dipakai harus dalam keadaan aktif pada Akun Guru & Penugasan.'},
+      reason:`Akun Guru untuk rombel yang dipakai harus dalam keadaan aktif pada Akun Guru & Penugasan.${sebab(rincianAkun)}`,
+      detail:rincianAkun},
     {id:'teacher-assignments',label:'Penugasan Guru',done:rombel.length>0&&cekPenugasan.length===rombel.length,
-      reason:'Tentukan mata pelajaran yang ditugaskan untuk setiap rombel pada Akun Guru & Penugasan.'},
+      reason:`Tentukan mata pelajaran yang ditugaskan untuk setiap rombel pada Akun Guru & Penugasan.${sebab(rincianPenugasan)}`,
+      detail:rincianPenugasan},
   ];
 
   const missing=items.filter(item=>!item.done).map(item=>item.label);

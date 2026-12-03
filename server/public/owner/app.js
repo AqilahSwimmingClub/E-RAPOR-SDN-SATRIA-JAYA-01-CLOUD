@@ -59,7 +59,7 @@ async function render(){
     </div>
     <div class="tabs">${[['dashboard','Dashboard'],['aktif','Lisensi Aktif'],['unused','Belum Digunakan'],
       ['suspended','Ditangguhkan'],['revoked','Lisensi Dicabut'],['developer','Lisensi Developer'],
-      ['orders','Pesanan Lisensi'],['customers','Sekolah/Pembeli'],
+      ['orders','Pesanan Lisensi'],['customers','Sekolah/Pembeli'],['admin-reset','Reset Admin Pembeli'],
       ['downloads','Tautan Unduhan'],['versions','Versi Aplikasi'],['events','Riwayat']]
       .map(([id,label])=>`<button class="tab ${tab===id?'active':''}" data-tab="${id}">${label}</button>`).join('')}</div>
     ${pesan?`<div class="msg ${pesan.jenis}">${esc(pesan.teks)}</div>`:''}
@@ -86,6 +86,7 @@ async function render(){
     else if(tab==='downloads')await gambarUnduhan(isi);
     else if(tab==='customers')await gambarPelanggan(isi);
     else if(tab==='versions')await gambarVersi(isi);
+    else if(tab==='admin-reset')gambarResetAdmin(isi);
     else await gambarRiwayat(isi);
   }catch(error){isi.innerHTML=`<div class="msg err">${esc(error.message)}</div>`;}
 }
@@ -450,6 +451,42 @@ async function muatTabel(host,{status='',type=''}={}){
       }else lapor('Tindakan berhasil dijalankan.','ok');
     }catch(error){btn.disabled=false;lapor(error.message,'err');}
   });
+}
+
+/* ---------------------------------------------------------------- Reset Admin pembeli
+
+   Untuk pembeli yang lupa password Admin DAN kode recovery-nya. Pembeli mengirim Kode Perangkat
+   dari layar "Lupa kode recovery juga?" di aplikasinya. Server mencari sendiri lisensi yang
+   mengikat perangkat itu, lalu menerbitkan kode bertanda tangan: hanya untuk perangkat itu,
+   24 jam, sekali pakai. Setiap penerbitan tercatat di Riwayat. */
+function gambarResetAdmin(host){
+  host.innerHTML=`<section class="card"><h2>Reset Admin Pembeli</h2>
+      <p class="sub">Dipakai bila pembeli lupa password Admin <strong>dan</strong> kode recovery. Pastikan dulu yang meminta memang pembeli/Admin sekolah tersebut (misalnya dari nomor WhatsApp yang terdaftar). Data sekolah tidak tersentuh.</p>
+      <form data-reset style="margin-top:12px;display:grid;gap:10px;max-width:640px">
+        <div><label>Kode Perangkat dari pembeli</label><input name="installation_id" required placeholder="inst_…" autocomplete="off" spellcheck="false"/></div>
+        <div><label>Alasan / catatan (masuk Riwayat)</label><input name="reason" placeholder="mis. Admin SDN ... lupa password, permintaan via WA"/></div>
+        <div><button class="btn" type="submit">Buat Kode Reset Admin</button></div>
+      </form>
+      <div data-hasil style="margin-top:16px"></div></section>`;
+  const form=host.querySelector('[data-reset]');
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const tombol=form.querySelector('button');tombol.disabled=true;
+    const hasilBox=host.querySelector('[data-hasil]');
+    try{
+      const hasil=await api('/owner/admin-reset',{method:'POST',body:{installation_id:form.installation_id.value,reason:form.reason.value}});
+      const pesanWa=`Kode Reset Admin e-Rapor${hasil.school_name?` untuk ${hasil.school_name}`:''}:\n\n${hasil.code}\n\nCara memakai: buka aplikasi, pilih Admin, tekan Lupa Password? lalu "Lupa kode recovery juga?", tempel kode ini, dan buat password baru. Kode berlaku sampai ${waktu(hasil.expires_at)} dan hanya sekali pakai.`;
+      hasilBox.innerHTML=`<div class="msg ok">Kode dibuat untuk <strong>${esc(hasil.school_name||hasil.buyer_name||hasil.license_hint)}</strong> (${esc(hasil.slot||'perangkat')}) · berlaku sampai ${esc(waktu(hasil.expires_at))}.</div>
+        <label>Pesan untuk dikirim ke pembeli</label><textarea readonly rows="8" style="width:100%;font-family:monospace" data-pesan>${esc(pesanWa)}</textarea>
+        <div style="margin-top:8px"><button class="btn" type="button" data-salin>Salin Pesan</button></div>`;
+      hasilBox.querySelector('[data-salin]').onclick=async()=>{
+        const area=hasilBox.querySelector('[data-pesan]');
+        try{await navigator.clipboard.writeText(area.value);}catch{area.select();document.execCommand('copy');}
+        hasilBox.querySelector('[data-salin]').textContent='Tersalin ✓';
+      };
+    }catch(error){hasilBox.innerHTML=`<div class="msg err">${esc(error.message)}</div>`;}
+    finally{tombol.disabled=false;}
+  };
 }
 
 /* ------------------------------------------------------------- Sekolah dan riwayat */

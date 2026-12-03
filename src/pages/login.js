@@ -1,9 +1,10 @@
 import { SCHOOL_PLACEHOLDER } from '../data/constants.js';
 import { APP_VERSION } from '../data/version.js';
-import { COPYRIGHT, DEVELOPER_CREDIT_LEAD, DEVELOPER_NAME, DEVELOPER_ROLE } from '../data/app-identity.js';
+import { CONTACT_WHATSAPP_DISPLAY, COPYRIGHT, DEVELOPER_CREDIT_LEAD, DEVELOPER_NAME, DEVELOPER_ROLE, whatsappUrl } from '../data/app-identity.js';
 import { getSchoolMaster } from '../services/master.js';
 import { listLoginSemesters } from '../services/references.js';
-import { authenticate, ensureSecurityBootstrap, getSecurityStatus, recoverAdmin, saveSession } from '../services/auth.js';
+import { authenticate, ensureSecurityBootstrap, getSecurityStatus, recoverAdmin, resetAdminWithOwnerCode, saveSession } from '../services/auth.js';
+import { getInstallationId } from '../services/installation.js';
 import { refreshLicenseForLogin } from '../services/license.js';
 import { icon } from '../ui/icons.js';
 import { el, escapeHtml, qs, toast } from '../ui/dom.js';
@@ -124,7 +125,36 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
   async function refreshStatus(){try{await ensureSecurityBootstrap();const status=await getSecurityStatus();adminActivated=status.adminActivated;if(!adminActivated){onActivate?.();return;}help();}catch(error){const box=qs('#loginError',root);box.textContent=error.message;box.classList.remove('hidden');}}
   function showRecoveryCode(code,title){const modal=el(`<div class="modal-backdrop"><div class="modal-card"><h3>${escapeHtml(title)}</h3><p>Simpan kode ini di tempat aman. Kode tidak disimpan dalam bentuk plaintext dan hanya ditampilkan sekali.</p><div class="recovery-code">${escapeHtml(code)}</div><div class="modal-actions"><button class="btn btn-primary" data-close>Saya Sudah Menyimpan</button></div></div></div>`);document.body.append(modal);modal.querySelector('[data-close]').onclick=()=>modal.remove();}
   function passwordFields(){return `<div class="field"><label>Password Baru</label><input class="input" type="password" name="newPassword" autocomplete="new-password" required/></div><div class="field"><label>Ulangi Password</label><input class="input" type="password" name="confirmPassword" autocomplete="new-password" required/></div>`;}
-  function openAdminRecovery(){const modal=el(`<div class="modal-backdrop"><form class="modal-card"><div class="modal-head"><div><h3>Recovery Admin Lokal</h3><p>Masukkan kode recovery yang disimpan saat pembuatan Admin atau recovery sebelumnya.</p></div><button type="button" class="btn btn-light btn-icon" data-close>${icon('x',17)}</button></div><div class="field"><label>Kode Recovery</label><input class="input" name="recovery" autocomplete="off" required/></div>${passwordFields()}<div class="login-error hidden" data-error></div><div class="modal-actions"><button type="button" class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" type="submit">Pulihkan Admin</button></div></form></div>`);document.body.append(modal);const form=modal.querySelector('form');const close=()=>modal.remove();modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;form.onsubmit=async event=>{event.preventDefault();if(form.elements.newPassword.value!==form.elements.confirmPassword.value){const box=modal.querySelector('[data-error]');box.textContent='Konfirmasi password tidak sama.';box.classList.remove('hidden');return;}try{const result=await recoverAdmin(form.elements.recovery.value,form.elements.newPassword.value);close();showRecoveryCode(result.recoveryCode,'Kode Recovery Baru');toast('Password Admin berhasil dipulihkan.');}catch(error){const box=modal.querySelector('[data-error]');box.textContent=error.message;box.classList.remove('hidden');}};}
+  function openAdminRecovery(){const modal=el(`<div class="modal-backdrop"><form class="modal-card"><div class="modal-head"><div><h3>Recovery Admin Lokal</h3><p>Masukkan kode recovery yang disimpan saat pembuatan Admin atau recovery sebelumnya.</p></div><button type="button" class="btn btn-light btn-icon" data-close>${icon('x',17)}</button></div><div class="field"><label>Kode Recovery</label><input class="input" name="recovery" autocomplete="off" required/></div>${passwordFields()}<div class="login-error hidden" data-error></div><button class="login-link" type="button" data-lupa-recovery>Lupa kode recovery juga? Minta Kode Reset ke pemilik aplikasi</button><div class="modal-actions"><button type="button" class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" type="submit">Pulihkan Admin</button></div></form></div>`);document.body.append(modal);const form=modal.querySelector('form');const close=()=>modal.remove();modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;modal.querySelector('[data-lupa-recovery]').onclick=()=>{close();openOwnerReset();};form.onsubmit=async event=>{event.preventDefault();if(form.elements.newPassword.value!==form.elements.confirmPassword.value){const box=modal.querySelector('[data-error]');box.textContent='Konfirmasi password tidak sama.';box.classList.remove('hidden');return;}try{const result=await recoverAdmin(form.elements.recovery.value,form.elements.newPassword.value);close();showRecoveryCode(result.recoveryCode,'Kode Recovery Baru');toast('Password Admin berhasil dipulihkan.');}catch(error){const box=modal.querySelector('[data-error]');box.textContent=error.message;box.classList.remove('hidden');}};}
+
+  /* LUPA PASSWORD DAN KODE RECOVERY SEKALIGUS.
+
+     Pembeli mengirim Kode Perangkat kepada pemilik aplikasi, pemilik membuat Kode Reset Admin di
+     panel pemilik, lalu kode itu ditempel di sini. Kodenya hanya berlaku untuk perangkat ini, 24 jam,
+     dan sekali pakai. Seluruh data sekolah tetap utuh. */
+  function openOwnerReset(){
+    const kodePerangkat=getInstallationId();
+    const sekolah=getSchoolMaster().name||'';
+    const pesan=`Halo, saya Admin e-Rapor${sekolah?` ${sekolah}`:''}. Saya lupa password Admin dan kode recovery. Mohon dibuatkan Kode Reset Admin.\n\nKode Perangkat: ${kodePerangkat}`;
+    const modal=el(`<div class="modal-backdrop"><form class="modal-card modal-wide"><div class="modal-head"><div><h3>Reset Admin dengan Bantuan Pemilik Aplikasi</h3><p>Untuk Admin yang lupa password <strong>dan</strong> kode recovery. Seluruh data sekolah tetap utuh.</p></div><button type="button" class="btn btn-light btn-icon" data-close>${icon('x',17)}</button></div>
+      <div class="field"><label>Langkah 1 · Kirim Kode Perangkat ini kepada pemilik aplikasi</label><div class="recovery-code" data-kode-perangkat style="user-select:all;word-break:break-all">${escapeHtml(kodePerangkat)}</div>
+        <div class="modal-actions" style="justify-content:flex-start"><button type="button" class="btn btn-light" data-salin>Salin Kode Perangkat</button><a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="${escapeHtml(whatsappUrl(pesan))}">Kirim lewat WhatsApp (${escapeHtml(CONTACT_WHATSAPP_DISPLAY)})</a></div></div>
+      <div class="field"><label>Langkah 2 · Tempel Kode Reset Admin yang Anda terima</label><textarea class="input" name="kodeReset" rows="3" autocomplete="off" spellcheck="false" required placeholder="Tempel seluruh kode dari pemilik aplikasi di sini"></textarea><p class="muted" style="font-size:12px">Kode hanya berlaku untuk perangkat ini, selama 24 jam, dan sekali pakai.</p></div>
+      ${passwordFields()}<div class="login-error hidden" data-error></div><div class="modal-actions"><button type="button" class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" type="submit">Reset Password Admin</button></div></form></div>`);
+    document.body.append(modal);const form=modal.querySelector('form');const close=()=>modal.remove();
+    const galat=teks=>{const box=modal.querySelector('[data-error]');box.textContent=teks;box.classList.remove('hidden');};
+    modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;
+    modal.querySelector('[data-salin]').onclick=async()=>{
+      try{await navigator.clipboard.writeText(kodePerangkat);toast('Kode Perangkat disalin.');}
+      catch{const sel=window.getSelection();const range=document.createRange();range.selectNodeContents(modal.querySelector('[data-kode-perangkat]'));sel.removeAllRanges();sel.addRange(range);toast('Kode Perangkat sudah ditandai. Salin secara manual.','warning');}
+    };
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(form.elements.newPassword.value!==form.elements.confirmPassword.value){galat('Konfirmasi password tidak sama.');return;}
+      try{const result=await resetAdminWithOwnerCode(form.elements.kodeReset.value,form.elements.newPassword.value);close();showRecoveryCode(result.recoveryCode,'Kode Recovery Baru');toast('Password Admin berhasil direset.');}
+      catch(error){galat(error.message);}
+    };
+  }
 
   /* Peralihan Admin dan Guru hanya menukar kelas serta isian, tanpa membangun ulang panel,
      sehingga tidak ada lompatan tata letak saat guru sedang mengisi. */

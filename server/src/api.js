@@ -221,6 +221,12 @@ export function createApi({store,secrets,logger=()=>{},publicDir=null}){
       const owner=await wajibOwner(req);
       return {customer:await lisensi.upsertCustomer(store,{...body,actor:owner.username})};
     },
+    /* Kode Reset Admin untuk pembeli yang lupa password Admin dan kode recovery-nya. Owner cukup
+       menempelkan Kode Perangkat; server mencari sendiri lisensi yang mengikat perangkat itu. */
+    'POST /api/v1/owner/admin-reset':async(req,res,body)=>{
+      const owner=await wajibOwner(req);
+      return lisensi.issueAdminResetCode(store,{installationId:body?.installation_id,actor:owner.username,reason:body?.reason},secrets);
+    },
     'POST /api/v1/owner/licenses':async(req,res,body)=>{
       const owner=await wajibOwner(req);
       const dibuat=await lisensi.createLicenses(store,{...body,actor:owner.username,recoverySecret:secrets});

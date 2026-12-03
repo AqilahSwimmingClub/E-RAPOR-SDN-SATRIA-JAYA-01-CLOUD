@@ -1,7 +1,8 @@
 import { CLASSES, SEMESTERS } from '../data/constants.js';
 import { getAdminProfile, getSchoolMaster, getTeacherProfile } from './master.js';
 import { listLoginSemesters, resolveSemesterAcademicYear } from './references.js';
-import { assertLicenseAllowsLogin } from './license.js';
+import { assertLicenseAllowsLogin, verifyActivationToken } from './license.js';
+import { getInstallationId } from './installation.js';
 import { invalidateDbCache, loadDb, updateDb } from './storage.js';
 import { keluarLan, masukLan, modeLanAktif } from './lan-client.js';
 
@@ -137,6 +138,56 @@ export async function setTeacherActive(session,classId,active){
 
 export async function recoverAdmin(recoveryValue,newPassword){
   await ensureSecurityBootstrap();const account=loadDb().userAccounts.admin;if(account?.requiresActivation||!account?.recoveryHash)throw new Error('Recovery Admin belum tersedia.');if(!await verifyPassword(String(recoveryValue||'').trim().toUpperCase(),account.recoveryHash))throw new Error('Kode recovery Admin tidak sesuai.');const validated=validatePasswordPolicy(newPassword),code=recoveryCode();const [passwordHash,recoveryHash]=await Promise.all([createPasswordHash(validated),createPasswordHash(code)]);updateDb(db=>{db.userAccounts.admin={...db.userAccounts.admin,passwordHash,recoveryHash,updatedAt:new Date().toISOString()};return db;});return {recoveryCode:code};
+}
+
+/* RESET ADMIN DENGAN KODE DARI PEMILIK APLIKASI.
+
+   Jalan terakhir bila Admin lupa password DAN kode recovery-nya. Kodenya diterbitkan Owner
+   Panel dan ditandatangani kunci privat server lisensi; aplikasi memeriksanya dengan kunci
+   PUBLIK yang sudah tertanam, jadi tidak perlu internet. Kode ditolak bila:
+     - tanda tangannya tidak sah atau jenisnya bukan kode reset Admin,
+     - dibuat untuk perangkat lain (installation_id tidak cocok),
+     - sudah kedaluwarsa, atau
+     - sudah pernah dipakai di perangkat ini.
+   Yang berubah hanya password dan kode recovery Admin. Akun Guru dan seluruh data sekolah
+   tidak disentuh sama sekali. */
+export const ADMIN_RESET_SCHEMA='erapor-admin-reset-v1';
+export function bersihkanKodeReset(value){return String(value||'').replace(/\s+/g,'');}
+export async function resetAdminWithOwnerCode(codeValue,newPassword,{now=Date.now(),publicJwk}={}){
+  await ensureSecurityBootstrap();
+  const account=loadDb().userAccounts.admin;
+  if(!account||account.requiresActivation)throw new Error('Admin belum pernah dibuat pada perangkat ini. Lakukan aktivasi Admin seperti biasa.');
+  const kode=bersihkanKodeReset(codeValue);
+  if(!kode)throw new Error('Tempelkan Kode Reset Admin dari pemilik aplikasi.');
+  const klaim=await verifyActivationToken(kode,...(publicJwk?[publicJwk]:[]));
+  if(!klaim||klaim.schema!==ADMIN_RESET_SCHEMA)throw new Error('Kode Reset Admin tidak sah. Pastikan kode disalin utuh dari pesan pemilik aplikasi.');
+  if(klaim.installation_id!==getInstallationId())throw new Error('Kode Reset Admin ini dibuat untuk perangkat lain. Kirim Kode Perangkat yang tampil di layar ini kepada pemilik aplikasi.');
+  const kedaluwarsa=new Date(klaim.expires_at).getTime();
+  if(!Number.isFinite(kedaluwarsa)||now>kedaluwarsa)throw new Error('Kode Reset Admin sudah kedaluwarsa. Minta kode baru kepada pemilik aplikasi.');
+  const terpakai=loadDb().security?.adminResetNonces||[];
+  if(!klaim.nonce||terpakai.some(item=>item.nonce===klaim.nonce))throw new Error('Kode Reset Admin ini sudah pernah dipakai. Minta kode baru kepada pemilik aplikasi.');
+  const validated=validatePasswordPolicy(newPassword),code=recoveryCode();
+  const [passwordHash,recoveryHash]=await Promise.all([createPasswordHash(validated),createPasswordHash(code)]);
+  updateDb(db=>{
+    db.userAccounts.admin={...db.userAccounts.admin,passwordHash,recoveryHash,mustChangePassword:false,updatedAt:new Date(now).toISOString()};
+    const riwayat=[...(db.security?.adminResetNonces||[]),{nonce:klaim.nonce,at:new Date(now).toISOString(),license_id:klaim.license_id||null}];
+    db.security={...db.security,adminResetNonces:riwayat.slice(-50)};
+    return db;
+  });
+  return {recoveryCode:code};
+}
+
+/* Admin yang masih dapat masuk boleh membuat kode recovery baru kapan saja - misalnya karena
+   kertas catatannya hilang. Password saat ini wajib dimasukkan supaya orang yang kebetulan
+   memegang perangkat yang sedang terbuka tidak dapat mengambil alih Admin. */
+export async function regenerateAdminRecoveryCode(session,currentPassword){
+  if(session?.role!=='admin')throw new Error('Hanya Admin yang dapat membuat kode recovery Admin.');
+  await ensureSecurityBootstrap();
+  const account=loadDb().userAccounts.admin;
+  if(!account?.passwordHash||!await verifyPassword(currentPassword,account.passwordHash))throw new Error('Password saat ini tidak sesuai.');
+  const code=recoveryCode();const recoveryHash=await createPasswordHash(code);
+  updateDb(db=>{db.userAccounts.admin={...db.userAccounts.admin,recoveryHash,updatedAt:new Date().toISOString()};return db;});
+  return {recoveryCode:code};
 }
 
 export async function listUserAccounts(session){if(session?.role!=='admin')throw new Error('Hanya Admin yang dapat melihat Data Pengguna.');await ensureSecurityBootstrap();const db=loadDb();return CLASSES.map(classId=>safeAccount(db.userAccounts[teacherKey(classId)]));}

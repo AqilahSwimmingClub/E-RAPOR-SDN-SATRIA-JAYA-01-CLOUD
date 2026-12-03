@@ -34,10 +34,16 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.3 uses versionCode 42 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.3');
-  assert.equal(VERSION_CODE,42);
+test('release v1.4.5 uses versionCode 44 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.5');
+  assert.equal(VERSION_CODE,44);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.5 menambah Reset Admin dengan kode dari pemilik aplikasi. Satu kolom opsional
+     (security.adminResetNonces) hanya ditulis saat kode dipakai; tidak ada migrasi.
+
+     Rilis 1.4.4 memperbaiki tombol halaman kegiatan, memperinci Kesiapan Guru, dan menutup
+     celah keamanan Capacitor Android. Tidak ada perubahan database.
 
      Rilis 1.4.3 hanya menutup jendela (modal) yang tertinggal saat pindah halaman. Tidak ada
      perubahan database.
@@ -75,10 +81,10 @@ test('release v1.4.3 uses versionCode 42 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.3-JENDELA-PINDAH-HALAMAN');
-  /* Rilis sebelumnya bergeser ke 1.4.2 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.5-RESET-ADMIN-PEMILIK');
+  /* Rilis sebelumnya bergeser ke 1.4.4 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.2',versionCode:41});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.4',versionCode:43});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
