@@ -5,6 +5,7 @@ import { commitReportImport, previewReportImport, reportTemplateCsv } from '../s
 import { calculateReportSheet, getCompletionSummary, getReportScore, getStoredReportRows, saveAutomaticReportScores, saveManualReportScore, saveManualReportScoresBulk, visibleStoredReportRows } from '../services/report.js';
 import { cancelManualReportOverrides, saveAllAutomaticReports } from '../services/report-bulk.js';
 import { getReportStatistics } from '../services/analytics.js';
+import { pickFile, saveFile } from '../services/file-io.js';
 import { listStudents } from '../services/students.js';
 import { listActiveSubjects } from '../services/subjects.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
@@ -22,8 +23,8 @@ const REPORT_INPUT_MODES=Object.freeze({
 export function renderReportInput(session,mode='input'){
   const halaman=REPORT_INPUT_MODES[Object.hasOwn(REPORT_INPUT_MODES,mode)?mode:'input'];
   const subjects=listActiveSubjects(session);let subjectId=subjects[0]?.id||'';let tab=halaman.tab;
-  const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div><div class="actions" data-actions></div></div>${halaman.tab==='import'?'':'<div class="report-tabs"><button class="tab active" data-tab="automatic">Nilai Otomatis</button><button class="tab" data-tab="manual">Input Manual</button></div>'}<section class="card module-filter"><div class="field compact-field"><label for="reportSubject">Mata Pelajaran Aktif</label><select class="input" id="reportSubject" data-subject>${subjectOptions(subjects,subjectId)}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-view></div><input class="hidden" type="file" accept=".csv,text/csv" data-import-file/></div>`);
-  const view=root.querySelector('[data-view]');const actions=root.querySelector('[data-actions]');const fileInput=root.querySelector('[data-import-file]');
+  const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div><div class="actions" data-actions></div></div>${halaman.tab==='import'?'':'<div class="report-tabs"><button class="tab active" data-tab="automatic">Nilai Otomatis</button><button class="tab" data-tab="manual">Input Manual</button></div>'}<section class="card module-filter"><div class="field compact-field"><label for="reportSubject">Mata Pelajaran Aktif</label><select class="input" id="reportSubject" data-subject>${subjectOptions(subjects,subjectId)}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-view></div></div>`);
+  const view=root.querySelector('[data-view]');const actions=root.querySelector('[data-actions]');
   if(!subjects.length){root.querySelector('[data-subject]').disabled=true;root.querySelectorAll('[data-tab]').forEach(button=>button.disabled=true);view.innerHTML='<section class="card empty-state"><h3>Tidak ada mata pelajaran aktif</h3><p>Aktifkan mapel melalui Mapping Mata Pelajaran.</p></section>';return root;}
 
   function draw(){
@@ -169,10 +170,21 @@ export function renderReportInput(session,mode='input'){
   function bindMirroredInputs(selector){view.querySelectorAll(selector).forEach(input=>input.oninput=()=>view.querySelectorAll(`${selector}[data-id="${CSS.escape(input.dataset.id)}"]`).forEach(other=>{if(other!==input)other.value=input.value;}));}
   function drawImport(){
     actions.innerHTML='';const students=listStudents(session,{classId:session.classId});view.innerHTML=`<section class="card import-report-card"><div class="placeholder-icon">${icon('upload',26)}</div><h2>Import Nilai Rapor Manual</h2><p>Unduh template berisi siswa mapel terpilih, isi Nilai Manual 0–100, lalu upload untuk Preview dan Validasi. Data belum disimpan saat upload.</p><div class="actions"><button class="btn btn-light" data-template>${icon('download',17)} Download Template</button><button class="btn btn-primary" data-upload ${students.length?'':'disabled'}>${icon('upload',17)} Upload CSV</button></div></section>`;
-    view.querySelector('[data-template]').onclick=downloadTemplate;view.querySelector('[data-upload]').onclick=()=>{fileInput.value='';fileInput.click();};
+    view.querySelector('[data-template]').onclick=downloadTemplate;view.querySelector('[data-upload]').onclick=uploadCsv;
   }
-  function downloadTemplate(){const blob=new Blob([reportTemplateCsv(session,subjectId)],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`TEMPLATE-NILAI-RAPOR-${session.classId}-${subjectId}-${session.semester.split(' ')[0].toUpperCase()}-${session.academicYear.replace('/','-')}.csv`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-  fileInput.onchange=async()=>{const file=fileInput.files?.[0];if(!file)return;try{openImportPreview(previewReportImport(session,subjectId,await file.text()),file.name);}catch(error){toast(error.message,'error');}};
+  /* UNDUH TEMPLATE LEWAT saveFile. Tautan blob + atribut download tidak berfungsi di WebView
+     Android maupun Electron Windows, sehingga tombol ini dulu tidak melakukan apa pun di
+     aplikasi terpasang. saveFile memilih jalur bawaan tiap platform. */
+  async function downloadTemplate(){
+    try{
+      await saveFile({name:`TEMPLATE-NILAI-RAPOR-${session.classId}-${subjectId}-${session.semester.split(' ')[0].toUpperCase()}-${session.academicYear.replace('/','-')}.csv`,mime:'text/csv',data:reportTemplateCsv(session,subjectId)});
+      toast('Template Nilai Rapor berhasil disimpan.');
+    }catch(error){toast(error.message,'error');}
+  }
+  async function uploadCsv(){
+    try{const file=await pickFile({accept:'.csv,text/csv'});if(!file)return;openImportPreview(previewReportImport(session,subjectId,file.text),file.name);}
+    catch(error){toast(error.message,'error');}
+  }
   function openImportPreview(preview,fileName){
     const modal=el(`<div class="modal-backdrop"><div class="modal-card modal-extra-wide"><div class="modal-head"><div><h3>Preview Import Nilai Rapor</h3><p>${escapeHtml(fileName)} · ${preview.validCount} valid · ${preview.invalidCount} bermasalah</p></div><button class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div><div class="table-scroll import-preview-table"><table class="data-table"><thead><tr><th>Baris</th><th>NIS</th><th>NISN</th><th>Siswa</th><th>Nilai</th><th>Validasi</th></tr></thead><tbody>${preview.rows.map(row=>`<tr><td>${row.rowNumber}</td><td>${escapeHtml(row.nis)}</td><td>${escapeHtml(row.nisn)}</td><td>${escapeHtml(row.studentName)}</td><td>${row.score??'—'}</td><td>${row.valid?'<span class="status-ok">Valid</span>':`<span class="status-error">${escapeHtml(row.errors.join(' '))}</span>`}</td></tr>`).join('')}</tbody></table></div><div class="modal-actions"><button class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" data-commit ${preview.canCommit?'':'disabled'}>Simpan ${preview.validCount} Nilai</button></div></div></div>`);
     document.body.append(modal);const close=()=>modal.remove();modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;modal.querySelector('[data-commit]').onclick=async()=>{if(!preview.canCommit||!await confirmDialog({title:'Konfirmasi Import Nilai',message:`Simpan ${preview.validCount} nilai sebagai override manual?`,confirmText:'Simpan Import'}))return;try{const saved=commitReportImport(session,preview);close();toast(`${saved.length} nilai berhasil diimport.`);}catch(error){toast(error.message,'error');}};

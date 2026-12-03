@@ -1,6 +1,7 @@
 import { CLASSES, SUBJECTS_DEFAULT } from '../data/constants.js';
 import { ACCEPTED_BACKUP_APP_NAMES, APP_NAME } from '../data/app-identity.js';
 import { getSchoolMaster } from './master.js';
+import { saveFile } from './file-io.js';
 import { APP_SCHEMA_VERSION, APP_VERSION } from '../data/version.js';
 import { exportDb, invalidateDbCache, replaceDb, scopeKey, updateDb } from './storage.js';
 import { runAppMigrations } from './migrations.js';
@@ -236,11 +237,8 @@ export function backupFilename(session){
 
 export function downloadBackup(session){
   const payload=buildBackup(session);
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url;a.download=backupFilename(session);a.hidden=true;document.body.append(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  /* Lewat saveFile supaya berfungsi juga di aplikasi Android dan Windows. */
+  saveFile({name:backupFilename(session),mime:'application/json',data:JSON.stringify(payload,null,2)});
   return payload;
 }
 
