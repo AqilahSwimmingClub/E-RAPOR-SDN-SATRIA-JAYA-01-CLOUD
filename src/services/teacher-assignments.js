@@ -69,9 +69,28 @@ export function assignableSubjects(session,classId){
     .map(item=>({id:item.id,name:item.name,group:item.group,order:item.order}));
 }
 
+/* SEMESTER GENAP MEWARISI PENUGASAN GANJIL TAHUN PELAJARAN YANG SAMA.
+
+   Penugasan tetap disimpan per semester. Namun selama Admin BELUM menyimpan penugasan khusus
+   Genap untuk sebuah rombel, yang berlaku adalah penugasan Ganjil tahun pelajaran yang sama -
+   dalam satu tahun pelajaran wali kelas dan mapelnya hampir selalu tetap, dan dulu seluruh
+   menu Guru terkunci di awal Genap hanya karena penugasan belum diulang. Begitu Admin menyimpan
+   (atau mencabut) penugasan Genap, catatan Genap itulah yang berlaku. Tahun pelajaran baru
+   tidak pernah mewarisi apa pun. */
+export function semesterGanjilPasangan(session){
+  const semester=String(session?.semester||'').trim();
+  return /^Genap\b/.test(semester)?semester.replace(/^Genap/,'Ganjil'):null;
+}
 export function getTeacherAssignment(session,classId){
   assertClass(classId);
-  const record=loadDb()[COLLECTION]?.[assignmentScopeKey(session,classId)]||null;
+  const koleksi=loadDb()[COLLECTION]||{};
+  let record=koleksi[assignmentScopeKey(session,classId)]||null;
+  if(!record){
+    const ganjil=semesterGanjilPasangan(session);
+    const warisan=ganjil?koleksi[assignmentScopeKey({...session,semester:ganjil},classId)]:null;
+    if(warisan)record={...warisan,scope:assignmentScopeKey(session,classId),semester:session.semester,
+      inheritedFrom:ganjil};
+  }
   if(!record)return null;
   return {...record,subjectIds:Array.isArray(record.subjectIds)?[...record.subjectIds]:[]};
 }
@@ -95,6 +114,7 @@ export function listTeacherAssignments(session){
       academicYear:session.academicYear,
       semester:session.semester,
       updatedAt:record?.updatedAt||null,
+      inheritedFrom:record?.inheritedFrom||null,
     };
   });
 }

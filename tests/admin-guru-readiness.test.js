@@ -84,7 +84,15 @@ test('Status kesiapan terscope per tahun pelajaran dan semester',async()=>{
   activateTeacherUsage(admin);
   assert.equal(isTeacherUsageActive(guru()),true);
   const semesterLain={...guru(),semester:`Genap ${ACADEMIC_YEAR}`};
-  assert.equal(isTeacherUsageActive(semesterLain),false,'semester berikutnya diaktifkan tersendiri');
+  /* Sejak v1.4.9 Genap mewarisi aktivasi Ganjil tahun pelajaran yang sama, kecuali Admin
+     memutuskan lain khusus untuk Genap. Tahun pelajaran baru tetap diaktifkan tersendiri. */
+  assert.equal(isTeacherUsageActive(semesterLain),true,'Genap mewarisi aktivasi Ganjil');
+  deactivateTeacherUsage({...admin,semester:`Genap ${ACADEMIC_YEAR}`});
+  assert.equal(isTeacherUsageActive(semesterLain),false,'keputusan khusus Genap menang');
+  assert.equal(isTeacherUsageActive(guru()),true,'Ganjil tidak ikut berubah');
+  const [a,b]=ACADEMIC_YEAR.split('/').map(Number);const tahunBaru=`${a+1}/${b+1}`;
+  assert.equal(isTeacherUsageActive({...guru(),academicYear:tahunBaru,semester:`Genap ${tahunBaru}`}),false,
+    'tahun pelajaran baru tidak mewarisi');
   assert.notEqual(teacherUsageScopeKey(admin),teacherUsageScopeKey(semesterLain));
 });
 

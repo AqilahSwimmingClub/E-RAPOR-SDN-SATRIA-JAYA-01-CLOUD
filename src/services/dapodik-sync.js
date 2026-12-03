@@ -1,6 +1,7 @@
 import { CLASSES } from '../data/constants.js';
 import { validateSchoolContext } from './dapodik-adapter.js';
 import { exportDb, loadDb, replaceDb, updateDb } from './storage.js';
+import { pastikanSiswaGenap } from './students.js';
 import { validateMigratedDatabase } from './migrations.js';
 import { APP_SCHEMA_VERSION } from '../data/version.js';
 
@@ -60,6 +61,8 @@ function row(value){return Object.freeze({id:`aksi-${++actionCounter}-${Math.ran
 export function buildDapodikPreview(session,dataset,expectedContext){
   assertAdmin(session);
   validateSchoolContext(dataset?.school,expectedContext);
+  /* Siswa Ganjil dibawa ke Genap lebih dulu supaya Dapodik mencocokkan siswa yang sama. */
+  pastikanSiswaGenap(session,'ALL');
   const locals=periodStudents(session);
   const rombel=classMap(dataset);
   const students=[];

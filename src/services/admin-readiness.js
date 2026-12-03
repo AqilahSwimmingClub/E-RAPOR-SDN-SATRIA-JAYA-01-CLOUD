@@ -253,7 +253,15 @@ export function deactivateTeacherUsage(session,options={}){
 }
 
 export function isTeacherUsageActive(session){
-  const record=loadDb()[COLLECTION]?.[teacherUsageScopeKey(session)];
+  const koleksi=loadDb()[COLLECTION]||{};
+  const record=koleksi[teacherUsageScopeKey(session)];
   if(record)return Boolean(record.active);
+  /* Genap mewarisi keputusan Ganjil tahun pelajaran yang sama selama Admin belum memutuskan
+     khusus untuk Genap; Admin tidak perlu menekan "Aktifkan" ulang di awal Genap. */
+  const semester=String(session?.semester||'').trim();
+  if(/^Genap\b/.test(semester)){
+    const ganjil=koleksi[teacherUsageScopeKey({...session,semester:semester.replace(/^Genap/,'Ganjil')})];
+    if(ganjil)return Boolean(ganjil.active);
+  }
   return adaJejakPemakaian(session);
 }

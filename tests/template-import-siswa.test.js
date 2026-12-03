@@ -209,6 +209,10 @@ test('11. Template hanya membawa siswa rombel aktif pada scope yang benar',()=>{
   assert.equal(rows5b.length,2);
   assert.equal(rows5b[1][2],'Siswa 5B','template 5B tidak membawa siswa rombel lain');
 
+  /* Sejak v1.4.9 siswa Ganjil terbawa ke Genap pada tahun pelajaran yang sama, tetapi tetap
+     hanya siswa rombelnya sendiri. Tahun pelajaran lain tetap kosong. */
   const semesterLain={...guru('5B'),semester:`Genap ${ACADEMIC_YEAR}`};
-  assert.equal(templateRows(semesterLain,'5B').length,1,'scope semester lain masih kosong');
+  const rowsGenap=templateRows(semesterLain,'5B');
+  assert.equal(rowsGenap.length,2,'siswa Ganjil terbawa ke Genap');
+  assert.equal(rowsGenap[1][2],'Siswa 5B','Genap 5B tidak membawa siswa rombel lain');
 });
