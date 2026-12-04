@@ -134,3 +134,18 @@ test('11. Template yang disimpan sebagai Excel (.xlsx) di WPS/Excel tetap dapat 
   commitReportImport(session,preview);
   assert.deepEqual(siswa.map(s=>nilai(session,s.id)),[91,82,73]);
 });
+
+test('12. PATEN: kolom Nama Siswa selalu ada di kolom B, di samping Nilai Manual, terisi nama setiap siswa',async()=>{
+  const { REPORT_CSV_HEADERS, reportTemplateFileName } = await import('../src/services/report-import.js');
+  assert.equal(REPORT_CSV_HEADERS[1],'Nama Siswa');
+  assert.equal(REPORT_CSV_HEADERS.indexOf('Nilai Manual'),4);
+  const {session,siswa}=siapkan();
+  const baris=reportTemplateCsv(session,'mtk').replace(/^﻿/,'').trim().split('\r\n');
+  assert.equal(baris[0].split(',')[1],'Nama Siswa');
+  siswa.forEach((s,i)=>assert.equal(baris[i+1].split(',')[1],s.name,`baris ${i+2} memuat nama ${s.name}`));
+  /* Nama berkas berbeda dari template lama, sehingga tidak tertukar saat dibuka. */
+  const nama=reportTemplateFileName(session,'mtk',new Date(2026,11,4,9,5));
+  assert.equal(nama,`TEMPLATE-NILAI-RAPOR-NAMA-SISWA-5B-mtk-GANJIL-${ACADEMIC_YEAR.replace('/','-')}-20261204-0905.csv`);
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../CLAUDE.md',import.meta.url),'utf8'),/kolom Nama Siswa wajib tetap ada/);
+});
