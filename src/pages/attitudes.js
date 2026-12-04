@@ -38,8 +38,11 @@ export function renderAttitudes(session){
       /* Deskripsi otomatis hanya menimpa dirinya sendiri. Kalimat yang sudah disunting guru
          dibiarkan utuh saat pilihan berubah, dan tombol Generate tetap menjadi jalan sadar
          untuk menyusun ulang. */
-      let otomatis=description.value;
       const susun=()=>{if(!level.value)return '';try{return generateAttitudeDescription(student.name,row.dataset.dimension,level.value,evidence.value);}catch{return '';}};
+      /* Pembanding adalah kalimat OTOMATIS untuk pilihan yang tersimpan, bukan isi kotak. Dulu
+         isi kotak yang dipakai, sehingga kalimat yang sudah disunting guru ikut tertimpa begitu
+         tingkat perkembangan diganti (v1.4.15). */
+      let otomatis=susun();
       const segarkan=()=>{const baru=susun();if(!baru)return;if(!description.value.trim()||description.value.trim()===otomatis.trim()){description.value=baru;otomatis=baru;}};
       level.onchange=segarkan;evidence.onchange=segarkan;
       row.querySelector('[data-generate]').onclick=()=>{

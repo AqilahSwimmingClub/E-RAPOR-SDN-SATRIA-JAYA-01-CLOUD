@@ -964,7 +964,8 @@ test('29c. Rubrik tersimpan pada scope tahun | semester | kelas | subjectId',()=
      mapel tidak menular ke mapel, semester, maupun rombel lain. */
   const bawaan=getAssessmentSettings(ganjil,kedua.id).rubric;
   assert.equal(bawaan[2].min,75,'bawaan berimpit dengan KKTP 75');
-  assert.deepEqual(getAssessmentSettings(genap,pertama.id).rubric,bawaan,'semester lain tidak ikut');
+  /* Sejak v1.4.9 Genap tahun pelajaran yang sama MEWARISI rubrik Ganjil sampai diatur sendiri. */
+  assert.equal(getAssessmentSettings(genap,pertama.id).rubric[0].min,85,'Genap mewarisi rubrik Ganjil');
   assert.deepEqual(getAssessmentSettings(lain,pertama.id).rubric,bawaan,'rombel lain tidak ikut');
   assert.equal(getAssessmentSettings(ganjil,pertama.id).rubric[0].min,85);
   /* Kuncinya memang memuat empat bagian itu. */

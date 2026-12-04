@@ -1,3 +1,4 @@
+import { ringkasFoto } from '../services/logo-transparan.js';
 import { CLASSES, RELIGIONS } from '../data/constants.js';
 import { commitStudentImport, createStudent, deactivateStudent, deleteStudent, filterStudents, getStudent, listStudents, previewStudentImport, previewStudentWorkbookImport, studentOriginLabel, studentTemplateWorkbook, updateStudent } from '../services/students.js';
 import { pickFile, saveFile } from '../services/file-io.js';
@@ -94,7 +95,7 @@ export function renderStudents(session){
     modal.querySelector('[data-photo]').onchange=event=>{
       const file=event.target.files?.[0];if(!file)return;
       if(!file.type.startsWith('image/') || file.size>1024*1024){toast('Foto harus berupa gambar maksimal 1 MB.','error');event.target.value='';return;}
-      const reader=new FileReader();reader.onload=()=>{photoData=String(reader.result);modal.querySelector('[data-photo-preview]').innerHTML=`<img class="student-photo student-photo-form" src="${escapeHtml(photoData)}" alt="Preview foto"/>`;};reader.readAsDataURL(file);
+      const reader=new FileReader();reader.onload=async()=>{photoData=await ringkasFoto(String(reader.result));modal.querySelector('[data-photo-preview]').innerHTML=`<img class="student-photo student-photo-form" src="${escapeHtml(photoData)}" alt="Preview foto"/>`;};reader.readAsDataURL(file);
     };
     form.onsubmit=event=>{
       event.preventDefault();const errorBox=modal.querySelector('[data-error]');errorBox.classList.add('hidden');

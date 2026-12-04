@@ -1,6 +1,6 @@
 import { ASSESSMENT_DEFAULT } from '../data/constants.js';
 import { listStudents } from './students.js';
-import { loadDb, scopeKey, updateDb } from './storage.js';
+import { bacaDenganWarisanGenap, kunciGanjilPasangan, loadDb, scopeKey, updateDb } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
 import { listCpButir } from './cp-butir.js';
 import { cpEvidenceKomponen, cpEvidenceLain, hapusCpEvidence, pindahkanEvidenceLama,
@@ -136,7 +136,7 @@ export function assessmentRubricConsistency(session,subjectId){
 
 export function getAssessmentSettings(session,subjectId){
   requireActiveSubject(session,subjectId);
-  const record=loadDb().assessmentSettings[settingsKey(session,subjectId)];
+  const record=bacaDenganWarisanGenap(loadDb().assessmentSettings,settingsKey(session,subjectId));
   if(!record)return defaultAssessmentSettings();
   return {...clone(record),useWeights:bacaPemakaianBobot(record),rubric:rubrikCatatan(record)};
 }
@@ -151,7 +151,7 @@ export function saveAssessmentSettings(session,subjectId,input){
   let saved;
   updateDb(db=>{
     const key=settingsKey(session,subjectId);
-    const sebelum=db.assessmentSettings[key];
+    const sebelum=bacaDenganWarisanGenap(db.assessmentSettings,key);
     const rubric=input?.rubric===undefined||input?.rubric===null
       ? rubrikCatatan(sebelum)
       : normalizeReportRubric(input.rubric);
@@ -188,8 +188,9 @@ export function saveAllAssessmentSettings(session,entries){
       const key=settingsKey(session,item.subjectId);
       /* Sama seperti penyimpanan satu mapel: rubrik dan pilihan pemakaian bobot yang tidak
          dikirim tetap dipertahankan. */
-      const rubric=item.rubric||rubrikCatatan(db.assessmentSettings[key]);
-      const useWeights=item.useWeights===null?bacaPemakaianBobot(db.assessmentSettings[key]):item.useWeights;
+      const lama=bacaDenganWarisanGenap(db.assessmentSettings,key);
+      const rubric=item.rubric||rubrikCatatan(lama);
+      const useWeights=item.useWeights===null?bacaPemakaianBobot(lama):item.useWeights;
       const record={...item.weights,kktp:item.kktp,useWeights,rubric,subjectId:item.subjectId,classId:session.classId,semester:session.semester,academicYear:session.academicYear,updatedAt:now};
       db.assessmentSettings[key]=record;saved.push(record);
     });
@@ -200,7 +201,17 @@ export function saveAllAssessmentSettings(session,entries){
 
 export function resetAssessmentSettings(session,subjectId){
   requireActiveSubject(session,subjectId);
-  updateDb(db=>{delete db.assessmentSettings[settingsKey(session,subjectId)];return db;});
+  updateDb(db=>{
+    const key=settingsKey(session,subjectId);
+    const ganjil=kunciGanjilPasangan(key);
+    /* Di Genap, menghapus catatan saja akan memunculkan kembali pengaturan Ganjil. Reset berarti
+       kembali ke BAWAAN, jadi bawaan itu disimpan eksplisit untuk Genap. */
+    if(ganjil&&Object.hasOwn(db.assessmentSettings,ganjil))
+      db.assessmentSettings[key]={...defaultAssessmentSettings(),subjectId,classId:session.classId,
+        semester:session.semester,academicYear:session.academicYear,updatedAt:new Date().toISOString()};
+    else delete db.assessmentSettings[key];
+    return db;
+  });
   return defaultAssessmentSettings();
 }
 

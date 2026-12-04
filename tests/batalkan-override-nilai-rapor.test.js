@@ -14,7 +14,7 @@ import { calculateReportScore, clearManualReportOverrides, getReportScore, getSt
   saveAttendanceConversion, saveAutomaticReportScores, saveDailyAttendanceMode,
   saveManualReportScore, saveManualReportScoresBulk, visibleStoredReportRows } from '../src/services/report.js';
 import { cancelManualReportOverrides, saveAllAutomaticReports } from '../src/services/report-bulk.js';
-import { commitReportImport, previewReportImport, REPORT_CSV_HEADERS } from '../src/services/report-import.js';
+import { commitReportImport, previewReportImport } from '../src/services/report-import.js';
 import { getLeger, getReportDocument } from '../src/services/documents.js';
 
 /* BATALKAN OVERRIDE MANUAL PADA NILAI RAPOR.
@@ -110,7 +110,8 @@ function isiImportPenilaian(scope,subjectId,ids,nilai=NILAI){
 function importNilaiRapor(scope,subjectId,ids,nilai=OVERRIDE){
   const daftar=listStudents(scope,{classId:scope.classId}).filter(student=>ids.includes(student.id));
   const baris=daftar.map(student=>[scope.classId,student.nis,student.nisn,subjectId,nilai].join(','));
-  const csv=`${REPORT_CSV_HEADERS.join(',')}\r\n${baris.join('\r\n')}\r\n`;
+  /* Format template lama (sebelum v1.4.14) sengaja dipakai: file lama harus tetap dapat diimpor. */
+  const csv=`Rombel,NIS,NISN,Mapel ID,Nilai Manual\r\n${baris.join('\r\n')}\r\n`;
   const preview=previewReportImport(scope,subjectId,csv);
   assert.equal(preview.invalidCount,0,`${subjectId}: ${JSON.stringify(preview.rows.flatMap(r=>r.errors))}`);
   return commitReportImport(scope,preview);

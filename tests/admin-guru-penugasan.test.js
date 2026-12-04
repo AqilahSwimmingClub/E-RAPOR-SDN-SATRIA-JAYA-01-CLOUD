@@ -12,7 +12,7 @@ import { saveSubjectMapping } from '../src/services/storage.js';
 import { listActiveSubjects, requireActiveSubject } from '../src/services/subjects.js';
 import { assignedSubjectIds, assignableSubjects, assignmentScopeKey, currentTeacherScope,
   getTeacherAssignment, isSubjectAssigned, listTeacherAssignments,
-  setTeacherAssignment } from '../src/services/teacher-assignments.js';
+  clearTeacherAssignment, setTeacherAssignment } from '../src/services/teacher-assignments.js';
 import { getAssessmentSheet, saveAssessmentScores } from '../src/services/assessment.js';
 
 /* Admin adalah pusat kendali akun Guru.
@@ -99,9 +99,20 @@ test('2. Admin menentukan rombel dan mata pelajaran; penugasan tersimpan per tah
   assert.equal(assignmentScopeKey(sesi,'5B'),`${ACADEMIC_YEAR}|Ganjil ${ACADEMIC_YEAR}|5B`);
   assert.ok(loadDb().teacherAssignments[assignmentScopeKey(sesi,'5B')]);
 
-  /* Semester berbeda adalah penugasan yang berbeda. */
+  /* Penyimpanannya tetap per semester, tetapi sejak v1.4.9 Genap MEWARISI penugasan Ganjil
+     tahun pelajaran yang sama selama Admin belum menyimpan penugasan khusus Genap. */
   const genap=admin(ACADEMIC_YEAR,`Genap ${ACADEMIC_YEAR}`);
-  assert.equal(getTeacherAssignment(genap,'5B'),null,'semester lain belum ditugaskan');
+  const warisan=getTeacherAssignment(genap,'5B');
+  assert.deepEqual(warisan.subjectIds,MAPEL.slice(0,3),'Genap memakai penugasan Ganjil');
+  assert.equal(warisan.inheritedFrom,`Ganjil ${ACADEMIC_YEAR}`);
+  assert.equal(loadDb().teacherAssignments[assignmentScopeKey(genap,'5B')],undefined,'warisan tidak ditulis');
+  /* Penugasan khusus Genap menggantikan warisan, dan Ganjil tidak ikut berubah. */
+  setTeacherAssignment(genap,'5B',{subjectIds:MAPEL.slice(0,1),active:true});
+  assert.deepEqual(getTeacherAssignment(genap,'5B').subjectIds,MAPEL.slice(0,1));
+  assert.deepEqual(getTeacherAssignment(sesi,'5B').subjectIds,MAPEL.slice(0,3));
+  /* Dicabut di Genap berarti dicabut - tidak jatuh kembali ke warisan Ganjil. */
+  clearTeacherAssignment(genap,'5B');
+  assert.equal(getTeacherAssignment(genap,'5B').active,false);
 
   const daftar=listTeacherAssignments(sesi);
   const baris=daftar.find(item=>item.classId==='5B');

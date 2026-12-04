@@ -10,7 +10,7 @@ import { modeLanAktif } from './services/lan-client.js';
 import { ensureInstallationId } from './services/installation.js';
 import { getAdminReadiness, isTeacherUsageActive } from './services/admin-readiness.js';
 import { hasTeacherAssignment, PESAN_BELUM_DITUGASKAN } from './services/teacher-assignments.js';
-import { isSchoolIdentityReady } from './services/master.js';
+import { getSchoolMaster, isSchoolIdentityReady } from './services/master.js';
 import { renderDashboard } from './pages/dashboard.js';
 import { renderProfile } from './pages/profile.js';
 import { renderStudents } from './pages/students.js';
@@ -41,7 +41,9 @@ import { renderDapodik } from './pages/dapodik.js';
 import { renderSubjectMapping, renderBackupRestore, renderAccountSettings } from './pages/settings.js';
 import { renderLanServer } from './pages/lan-server.js';
 import { renderLayout } from './ui/layout.js';
-import { closeOpenDialogs, el, escapeHtml } from './ui/dom.js';
+import { closeOpenDialogs, el, escapeHtml, toast } from './ui/dom.js';
+import { ringkasanDeskripsi, selaraskanRaporTersimpan } from './services/report-bulk.js';
+import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects } from './services/seed.js';
@@ -192,6 +194,18 @@ function mount(requestedRoute){
      fungsi akademik. Status akun dan status penugasan adalah dua hal yang berbeda. */
   const terkunciPenugasan=!terkunciLisensi&&!terkunciAdmin&&session?.role==='teacher'
     &&!TEACHER_ROUTES_TANPA_PENUGASAN.has(route)&&!hasTeacherAssignment(session);
+  /* Rapor selalu mengikuti penilaian terbaru: sebelum halaman rapor digambar, nilai rapor
+     otomatis dan deskripsi otomatis yang sudah tersimpan disamakan dengan Penilaian, Bobot,
+     dan KKTP saat ini. Kegagalannya tidak pernah menutup halaman. */
+  if(!terkunciLisensi&&!terkunciAdmin&&!terkunciPenugasan&&session?.role==='teacher'&&RUTE_RAPOR.has(route)){
+    try{
+      const hasil=selaraskanRaporTersimpan(session);
+      const pesan=[];
+      if(hasil.nilaiDiperbarui)pesan.push(`${hasil.nilaiDiperbarui} nilai rapor disesuaikan dengan penilaian terbaru`);
+      const ringkas=ringkasanDeskripsi(hasil.deskripsi).filter(teks=>!/belum dapat dibuat/.test(teks));
+      if(pesan.length||ringkas.length)setTimeout(()=>toast([...pesan,...ringkas].join(' · '),hasil.deskripsi.perluDiperiksa.length?'warning':undefined),0);
+    }catch(error){console.warn('Penyelarasan rapor dilewati:',error?.message||error);}
+  }
   const content=terkunciLisensi?limitedNotice()
     :terkunciAdmin?readinessNotice(session)
     :terkunciPenugasan?assignmentNotice():pageFor(route,session);
@@ -211,6 +225,7 @@ function mount(requestedRoute){
    kesiapan "Bobot penilaian dan KKTP" menuntut bobot dan KKTP yang TERSIMPAN, dan satu-satunya
    halaman untuk menyimpannya adalah menu KKTP milik Guru. Menutupnya sebelum aktivasi membuat
    Admin tidak pernah bisa menekan Aktifkan - butir itu tertahan selamanya. */
+const RUTE_RAPOR=new Set(['report-input','report-import','homeroom-note','promotion-input','print-report','print-ledger','print-supplement']);
 const TEACHER_ALWAYS_OPEN_ROUTES=new Set(['dashboard','profile','account-settings','backup','objectives','weights','about-updates']);
 
 /* Gerbang penugasan memakai daftar yang LEBIH SEMPIT. Capaian Pembelajaran dibiarkan terbuka
@@ -326,6 +341,17 @@ if(startupError){
   initRouter(session?'dashboard':'login');
   /* Status lisensi disegarkan sekali setelah tampilan pertama berdiri. */
   segarkanLisensiDariServer();
+  /* Logo lama bermargin lebar dirapikan di latar belakang. Halaman masuk digambar ulang bila
+     logonya berubah; halaman lain memakai logo baru pada kunjungan berikutnya. */
+  if(!klienLan)rapikanLogoTersimpan().then(berubah=>{
+    if(!berubah)return;
+    /* Hanya gambarnya yang diganti, supaya isian yang sedang diketik di halaman masuk tetap. */
+    const sekolah=getSchoolMaster();
+    for(const [slot,kunci] of [['ministry','ministryLogo'],['region','regionLogo'],['school','schoolLogo']]){
+      const gambar=document.querySelector(`[data-crest="${slot}"]`);
+      if(gambar&&sekolah[kunci])gambar.src=sekolah[kunci];
+    }
+  }).catch(()=>{});
 }
 
 /* Setelah APK diperbarui, service worker versi baru tidak boleh menunggu tab lama ditutup.

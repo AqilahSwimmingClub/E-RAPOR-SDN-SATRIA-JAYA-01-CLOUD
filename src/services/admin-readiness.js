@@ -7,7 +7,7 @@ import { listCpButirForSemester } from './cp-butir.js';
 import { hasCpButir } from '../data/cp-butir-defaults.js';
 import { getSchoolMaster, getTeacherProfile } from './master.js';
 import { listStudents } from './students.js';
-import { getSubjectMapping, loadDb, scopeKey, updateDb } from './storage.js';
+import { bacaDenganWarisanGenap, getSubjectMapping, loadDb, scopeKey, updateDb } from './storage.js';
 import { getTeacherAssignment } from './teacher-assignments.js';
 
 /* Kesiapan penggunaan e-Rapor oleh Guru, dikendalikan Admin lokal per tahun pelajaran dan
@@ -108,7 +108,7 @@ export function getAdminReadiness(session){
   const db=loadDb();
   const bawaan=defaultAssessmentSettings();
   const simpanan=db.assessmentSettings||{};
-  const pengaturan=key=>Object.hasOwn(simpanan,key)?simpanan[key]:bawaan;
+  const pengaturan=key=>bacaDenganWarisanGenap(simpanan,key)??bawaan;
   const cekPenilaian=rombel.filter(classId=>{
     const prefix=`${scopeKey({...scope,role:'teacher',classId,adminContext:true})}|`;
     const mapping=getSubjectMapping({...scope,role:'teacher',classId,adminContext:true});
@@ -253,7 +253,15 @@ export function deactivateTeacherUsage(session,options={}){
 }
 
 export function isTeacherUsageActive(session){
-  const record=loadDb()[COLLECTION]?.[teacherUsageScopeKey(session)];
+  const koleksi=loadDb()[COLLECTION]||{};
+  const record=koleksi[teacherUsageScopeKey(session)];
   if(record)return Boolean(record.active);
+  /* Genap mewarisi keputusan Ganjil tahun pelajaran yang sama selama Admin belum memutuskan
+     khusus untuk Genap; Admin tidak perlu menekan "Aktifkan" ulang di awal Genap. */
+  const semester=String(session?.semester||'').trim();
+  /* Keputusan Ganjil dibaca LENGKAP - baik yang tercatat lewat tombol Aktifkan maupun yang
+     tersirat dari jejak pemakaian (sekolah yang sudah menilai sebelum tombol itu ada). */
+  if(/^Genap\b/.test(semester)&&isTeacherUsageActive({...session,semester:semester.replace(/^Genap/,'Ganjil')}))
+    return true;
   return adaJejakPemakaian(session);
 }

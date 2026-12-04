@@ -4,7 +4,16 @@ const SNAPSHOT_KEY='erapor_satria_recovery_snapshots_v1';
 const MAX_SNAPSHOTS=5;
 function clone(value){return JSON.parse(JSON.stringify(value));}
 function all(){try{const parsed=JSON.parse(localStorage.getItem(SNAPSHOT_KEY)||'[]');return Array.isArray(parsed)?parsed:[];}catch{return [];}}
-function save(items){localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(items.slice(0,MAX_SNAPSHOTS)));}
+/* Snapshot pemulihan tinggal di localStorage yang terbatas ~5 MB. Bila tidak muat, snapshot
+   tertua dibuang; snapshot terbaru (yang baru dibuat) selalu diusahakan tersimpan. */
+function save(items){
+  let terakhir=null;
+  for(let n=Math.min(MAX_SNAPSHOTS,items.length);n>=1;n-=1){
+    try{localStorage.setItem(SNAPSHOT_KEY,JSON.stringify(items.slice(0,n)));return;}catch(error){terakhir=error;}
+  }
+  if(!items.length){localStorage.setItem(SNAPSHOT_KEY,'[]');return;}
+  throw new Error(`Snapshot pemulihan tidak muat di penyimpanan perangkat (data e-Rapor tidak berubah). ${terakhir?.message||''}`.trim());
+}
 function scopeMatches(record,session){return record.scope.role===session.role&&(session.role==='admin'||(record.scope.classId===session.classId&&record.scope.semester===session.semester&&record.scope.academicYear===session.academicYear));}
 function id(){return globalThis.crypto?.randomUUID?.()||`snapshot-${Date.now()}-${Math.random().toString(36).slice(2,9)}`;}
 

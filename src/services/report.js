@@ -267,6 +267,51 @@ export function clearManualReportOverrides(session,{subjectId=null,studentId=nul
     scope:{academicYear:session.academicYear,semester:session.semester,classId:session.classId}};
 }
 
+/* NILAI RAPOR TERSIMPAN SELALU MENGIKUTI PENILAIAN (v1.4.15).
+
+   Nilai rapor otomatis disimpan sebagai catatan ketika guru menekan Simpan Otomatis. Dulu,
+   bila sesudah itu guru membetulkan nilai Formatif/Harian/Praktik/Sumatif, mengubah Bobot,
+   KKTP, atau sumber Penilaian Harian, catatan itu tetap berisi angka lama - dan angka lama
+   itulah yang tercetak di rapor, leger, dan dasar deskripsinya.
+
+   Fungsi ini menghitung ulang catatan OTOMATIS yang sudah ada memakai mesin yang sama persis
+   dengan Simpan Otomatis, dan hanya menulis yang benar-benar berbeda. Override manual guru
+   tidak pernah diubah angkanya; hanya KKTP dan status ketuntasannya yang disesuaikan bila KKTP
+   mapel berubah. Siswa yang belum pernah disimpan tidak dibuatkan catatan. */
+function tandaNilai(record){
+  const angka=value=>value===null||value===undefined?null:Math.round(Number(value)*1e6)/1e6;
+  return JSON.stringify([angka(record.rawScore),record.finalScore??null,record.kktp??null,record.masteryStatus??null,
+    record.completionStatus??null,record.useWeights!==false,Boolean(record.dailyFromAttendance),
+    (record.components||[]).map(item=>[item.id,angka(item.score),angka(item.weight)])]);
+}
+export function segarkanNilaiRaporTersimpan(session){
+  assertTeacher(session);
+  const db=loadDb();const prefix=`${scopeKey(session)}|`;
+  const kunciAda=Object.keys(db.reportScores||{}).filter(kunci=>kunci.startsWith(prefix));
+  if(!kunciAda.length)return [];
+  const perubahan=[];const now=new Date().toISOString();
+  for(const subject of listActiveSubjects(session)){
+    if(!kunciAda.some(kunci=>kunci.startsWith(`${prefix}${subject.id}|`)))continue;
+    let ctx;try{ctx=reportContext(session,subject.id);}catch{continue;}
+    for(const student of ctx.studentById.values()){
+      const key=reportKey(session,subject.id,student.id);const lama=db.reportScores[key];
+      if(!lama)continue;
+      const hitung=calculateReportScore(session,subject.id,student.id,ctx);
+      if(lama.isManualOverride){
+        const tuntas=Number(lama.finalScore)>=hitung.kktp?'TUNTAS':'BELUM TUNTAS';
+        if(lama.kktp!==hitung.kktp||lama.masteryStatus!==tuntas)
+          perubahan.push({key,subjectId:subject.id,studentId:student.id,sebelum:lama.finalScore,
+            record:{...lama,kktp:hitung.kktp,masteryStatus:tuntas,updatedAt:now}});
+        continue;
+      }
+      if(tandaNilai(lama)===tandaNilai(hitung))continue;
+      perubahan.push({key,subjectId:subject.id,studentId:student.id,sebelum:lama.finalScore??null,record:automaticRecord(hitung,lama)});
+    }
+  }
+  if(perubahan.length)updateDb(current=>{for(const item of perubahan)current.reportScores[item.key]=item.record;return current;});
+  return perubahan.map(item=>({subjectId:item.subjectId,studentId:item.studentId,sebelum:item.sebelum,sesudah:item.record.finalScore??null}));
+}
+
 export function saveManualReportScore(session,subjectId,studentId,value,{source='MANUAL'}={}){
   requireActiveSubject(session,subjectId);const manualScore=scoreValue(value,'Nilai rapor manual');const automatic=calculateReportScore(session,subjectId,studentId);let saved;
   updateDb(db=>{

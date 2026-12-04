@@ -144,15 +144,28 @@ export function renderCocurricularInput(session){
       dimensi='';
       draw();
     };
+    /* PREDIKAT/DIMENSI BERUBAH, DESKRIPSI IKUT BERUBAH (v1.4.15). Dulu deskripsi lama tetap
+       terpampang sehingga murid berpredikat "Belum Berkembang" bisa tersimpan dengan kalimat
+       "Sangat Berkembang". Kalimat otomatis kini disusun ulang; kalimat yang ditulis guru sendiri
+       tidak diubah, dan guru diingatkan untuk menyesuaikannya. */
+    const ikutiPilihan=(predikatLama,dimensiLama)=>{
+      const teks=view.querySelector('[data-description]').value.trim();
+      const otomatisLama=generateCocurricularDescription({studentName:student.name,activity:kegiatan,
+        predicate:predikatLama,classId:session.classId,dimension:dimensiLama});
+      if(!teks||teks===otomatisLama)catatDraf(susun(student));
+      else{catatDraf(teks);toast('Pilihan diubah. Deskripsi yang Anda tulis sendiri tidak diubah — sesuaikan atau tekan Generate Deskripsi Otomatis.','warning');}
+    };
     view.querySelector('[data-dimension]').onchange=event=>{
+      const dimensiLama=dimensi;
       dimensi=event.target.value;
       dimensiPilihan.set(kegiatan,dimensi);
-      if(isian.has(selectedStudentId))catatDraf(view.querySelector('[data-description]').value);
+      ikutiPilihan(predicate,dimensiLama);
       draw();
     };
     view.querySelector('[data-predicate]').onchange=event=>{
+      const predikatLama=predicate;
       predicate=event.target.value;
-      if(isian.has(selectedStudentId))catatDraf(view.querySelector('[data-description]').value);
+      ikutiPilihan(predikatLama,dimensi);
       draw();
     };
     view.querySelector('[data-fill-all]').onclick=()=>{

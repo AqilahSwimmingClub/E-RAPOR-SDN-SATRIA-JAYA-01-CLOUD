@@ -99,7 +99,70 @@ function activePeriodRecords(db,session){
     && student.semester===session.semester && student.isActive!==false);
 }
 
+
+/* SISWA SEMESTER GENAP DIBAWA DARI SEMESTER GANJIL.
+
+   Data siswa disimpan per tahun pelajaran + semester + rombel. Dulu semester Genap selalu
+   dimulai kosong sehingga guru harus mengunggah ulang siswa yang sama persis dengan Ganjil,
+   padahal dalam satu tahun pelajaran anggota rombel hampir selalu tetap.
+
+   Sekarang setiap kali data siswa semester Genap dibaca, siswa AKTIF semester Ganjil pada
+   TAHUN PELAJARAN YANG SAMA dan rombel yang sama ikut terbawa ke Genap bila belum ada di sana.
+   ID siswanya dipertahankan sehingga riwayat Ganjil-Genap (transkrip, leger) tetap tersambung.
+
+   - Tahun pelajaran baru TIDAK dibawa otomatis: anggota rombelnya memang berganti, dan untuk
+     itu sudah ada Serah Terima / Kenaikan Kelas.
+   - Siswa dianggap sudah ada bila ID, NIS, atau NISN-nya sudah dipakai di Genap, sehingga
+     sekolah yang dulu sudah mengunggah ulang siswa Genap tidak mendapat data ganda.
+   - Siswa yang DIHAPUS guru di Genap dicatat di settings.siswaGenapDihapus dan tidak dibawa
+     kembali.
+   - Data Ganjil tidak diubah sedikit pun; perubahan di Genap hanya berlaku untuk Genap. */
+function semesterGenap(session){return /^Genap\b/.test(String(session?.semester||''));}
+function kunciGenap(session,classId){return `${session.academicYear}|${classId}`;}
+export function pastikanSiswaGenap(session,classId='ALL'){
+  if(!session||!semesterGenap(session)||!session.academicYear)return 0;
+  let targets;
+  try{
+    const target=resolveStudentClass(session,classId,{allowAll:true});
+    targets=target==='ALL'?CLASSES:[target];
+  }catch{return 0;}
+  const semesterGanjil=String(session.semester).replace(/^Genap/,'Ganjil');
+  const prefixGenap=kelas=>`${session.academicYear}|${session.semester}|${kelas}|`;
+  const prefixGanjil=kelas=>`${session.academicYear}|${semesterGanjil}|${kelas}|`;
+  const belumAda=db=>{
+    const dihapus=db.settings?.siswaGenapDihapus||{};
+    const entri=Object.entries(db.students||{});
+    /* Pembanding dipakai lintas rombel: siswa yang di Genap dipindah ke rombel lain tidak
+       boleh muncul lagi di rombel asalnya. */
+    const genap=entri.filter(([key])=>key.startsWith(`${session.academicYear}|${session.semester}|`)).map(([,r])=>r);
+    const id=new Set(genap.map(r=>r.id)),nis=new Set(genap.map(r=>r.nis).filter(Boolean)),nisn=new Set(genap.map(r=>r.nisn).filter(Boolean));
+    const hasil=[];
+    for(const kelas of targets){
+      const terhapus=new Set(dihapus[kunciGenap(session,kelas)]||[]);
+      for(const [key,record] of entri){
+        if(!key.startsWith(prefixGanjil(kelas))||record.isActive===false)continue;
+        if(id.has(record.id)||terhapus.has(record.id)||(record.nis&&nis.has(record.nis))||(record.nisn&&nisn.has(record.nisn)))continue;
+        hasil.push([kelas,record]);
+      }
+    }
+    return hasil;
+  };
+  if(!belumAda(loadDb()).length)return 0;
+  let jumlah=0;
+  updateDb(db=>{
+    const now=new Date().toISOString();
+    for(const [kelas,record] of belumAda(db)){
+      db.students[`${prefixGenap(kelas)}${record.id}`]={...record,semester:session.semester,
+        copiedFromSemester:semesterGanjil,createdAt:now,updatedAt:now,syncState:'local'};
+      jumlah+=1;
+    }
+    return db;
+  });
+  return jumlah;
+}
+
 export function listStudents(session,{classId='ALL'}={}){
+  pastikanSiswaGenap(session,classId);
   return studentEntries(loadDb(),session,classId)
     .filter(([,student])=>student.isActive!==false)
     .map(([,student])=>clone(student))
@@ -107,6 +170,7 @@ export function listStudents(session,{classId='ALL'}={}){
 }
 
 export function getStudent(session,id,{classId='ALL'}={}){
+  pastikanSiswaGenap(session,classId);
   const match=studentEntries(loadDb(),session,classId).find(([,student])=>student.id===id);
   return match?clone(match[1]):null;
 }
@@ -184,6 +248,7 @@ export function createStudent(session,input){
 }
 
 export function updateStudent(session,id,input){
+  pastikanSiswaGenap(session,'ALL');
   let updated;
   updateDb(db=>{
     const existingEntry=studentEntries(db,session,'ALL').find(([,record])=>record.id===id);
@@ -207,7 +272,15 @@ export function deleteStudent(session,id,{classId='ALL'}={}){
   updateDb(db=>{
     const entry=studentEntries(db,session,classId).find(([,record])=>record.id===id);
     if(!entry) throw new Error('Data siswa tidak ditemukan dalam scope aktif.');
-    delete db.students[entry[0]];removed=true;return db;
+    delete db.students[entry[0]];removed=true;
+    /* Siswa yang dihapus di Genap tidak boleh dibawa kembali dari Ganjil. */
+    if(semesterGenap(session)){
+      db.settings=db.settings||{};
+      const daftar={...(db.settings.siswaGenapDihapus||{})};const kunci=kunciGenap(session,entry[1].classId);
+      daftar[kunci]=[...new Set([...(daftar[kunci]||[]),id])];
+      db.settings.siswaGenapDihapus=daftar;
+    }
+    return db;
   });
   return removed;
 }
@@ -302,6 +375,7 @@ function importClass(session,rowClass,selectedClass){
 
 export function previewStudentImport(session,text,{classId='ALL'}={}){
   assertSession(session);
+  pastikanSiswaGenap(session,classId);
   const csvRows=parseCsv(text);
   if(csvRows.length<1) throw new Error('File CSV kosong.');
   /* Berkas asli sering diawali baris judul, mis. "Data Siswa Kelas 5B", sehingga baris header

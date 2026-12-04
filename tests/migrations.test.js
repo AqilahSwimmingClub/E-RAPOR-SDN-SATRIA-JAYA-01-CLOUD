@@ -34,10 +34,32 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.8 uses versionCode 47 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.8');
-  assert.equal(VERSION_CODE,47);
+test('release v1.4.15 uses versionCode 54 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.15');
+  assert.equal(VERSION_CODE,54);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.15 menyelaraskan nilai dan deskripsi rapor tersimpan dengan penilaian terbaru.
+     Bentuk database tidak berubah.
+
+     Rilis 1.4.14 memperbaiki template Nilai Rapor Manual (nama siswa, semester) dan pengaman
+     import. Bentuk database tidak berubah.
+
+     Rilis 1.4.13 memindahkan database Android ke berkas milik aplikasi dan merapikan ruang
+     kosong di sekitar logo. Bentuk database tidak berubah.
+
+     Rilis 1.4.12 memperkecil logo dan foto sebelum disimpan dan memperjelas pesan penyimpanan
+     penuh. Tidak ada perubahan database.
+
+     Rilis 1.4.11 menghapus latar putih/kotak-kotak logo saat diunggah. Tidak ada perubahan
+     database.
+
+     Rilis 1.4.10 membuat Mapping Mapel, Bobot/KKTP, dan aktivasi tersirat Ganjil ikut berlaku
+     di Genap. Hanya cara membaca yang berubah; tidak ada migrasi.
+
+     Rilis 1.4.9 membawa siswa, penugasan, dan aktivasi Ganjil ke Genap tahun pelajaran yang
+     sama. Hanya menambah catatan siswa Genap dan settings.siswaGenapDihapus (opsional); tidak
+     ada migrasi.
 
      Rilis 1.4.8 membuat deskripsi rapor ikut berubah saat nilai rapor disimpan. Deskripsi
      memakai kolom yang sudah ada; tidak ada perubahan database.
@@ -90,10 +112,10 @@ test('release v1.4.8 uses versionCode 47 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.8-DESKRIPSI-IKUT-NILAI');
-  /* Rilis sebelumnya bergeser ke 1.4.7 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.15-RAPOR-SINKRON');
+  /* Rilis sebelumnya bergeser ke 1.4.14 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.7',versionCode:46});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.14',versionCode:53});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
