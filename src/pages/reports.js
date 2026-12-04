@@ -1,7 +1,7 @@
 import { getAssessmentSettings } from '../services/assessment.js';
 import { generateAllReportDescriptions, generateReportDescription, getReportDescription, lockReportDescription, saveReportDescription } from '../services/descriptions.js';
 import { listCpButirForSemester } from '../services/cp-butir.js';
-import { previewReportImport, reportTemplateCsv } from '../services/report-import.js';
+import { previewReportImport, reportImportText, reportTemplateCsv, reportTemplateFileName } from '../services/report-import.js';
 import { calculateReportSheet, getCompletionSummary, getReportScore, getStoredReportRows, saveManualReportScore, visibleStoredReportRows } from '../services/report.js';
 import { cancelManualReportOverrides, ringkasanDeskripsi, saveAllAutomaticReports, simpanImportNilaiDenganDeskripsi, simpanNilaiManualDenganDeskripsi, simpanOtomatisMapelDenganDeskripsi } from '../services/report-bulk.js';
 import { getReportStatistics } from '../services/analytics.js';
@@ -170,7 +170,7 @@ export function renderReportInput(session,mode='input'){
   }
   function bindMirroredInputs(selector){view.querySelectorAll(selector).forEach(input=>input.oninput=()=>view.querySelectorAll(`${selector}[data-id="${CSS.escape(input.dataset.id)}"]`).forEach(other=>{if(other!==input)other.value=input.value;}));}
   function drawImport(){
-    actions.innerHTML='';const students=listStudents(session,{classId:session.classId});view.innerHTML=`<section class="card import-report-card"><div class="placeholder-icon">${icon('upload',26)}</div><h2>Import Nilai Rapor Manual</h2><p>Unduh template berisi siswa mapel terpilih, isi kolom Nilai Manual 0–100 di samping nama siswa, lalu upload untuk Preview dan Validasi. Nilai yang dikosongkan dilewati (nilai lama tetap). Data belum disimpan saat upload.</p><div class="actions"><button class="btn btn-light" data-template>${icon('download',17)} Download Template</button><button class="btn btn-primary" data-upload ${students.length?'':'disabled'}>${icon('upload',17)} Upload CSV</button></div></section>`;
+    actions.innerHTML='';const students=listStudents(session,{classId:session.classId});view.innerHTML=`<section class="card import-report-card"><div class="placeholder-icon">${icon('upload',26)}</div><h2>Import Nilai Rapor Manual</h2><p>Unduh template berisi siswa mapel terpilih, isi kolom Nilai Manual 0–100 di samping nama siswa, lalu upload kembali — boleh tetap CSV atau disimpan sebagai Excel (.xlsx) dari WPS/Excel — untuk Preview dan Validasi. Nilai yang dikosongkan dilewati (nilai lama tetap). Data belum disimpan saat upload.</p><p class="muted" data-template-columns>Kolom template: <strong>No · Nama Siswa · NIS · NISN · Nilai Manual</strong> · Mata Pelajaran · Mapel ID · Rombel · Semester. Bila berkas yang Anda buka tidak memiliki kolom Nama Siswa, itu template lama — unduh ulang.</p><div class="actions"><button class="btn btn-light" data-template>${icon('download',17)} Download Template</button><button class="btn btn-primary" data-upload ${students.length?'':'disabled'}>${icon('upload',17)} Upload File (CSV/Excel)</button></div></section>`;
     view.querySelector('[data-template]').onclick=downloadTemplate;view.querySelector('[data-upload]').onclick=uploadCsv;
   }
   /* UNDUH TEMPLATE LEWAT saveFile. Tautan blob + atribut download tidak berfungsi di WebView
@@ -178,12 +178,13 @@ export function renderReportInput(session,mode='input'){
      aplikasi terpasang. saveFile memilih jalur bawaan tiap platform. */
   async function downloadTemplate(){
     try{
-      await saveFile({name:`TEMPLATE-NILAI-RAPOR-${session.classId}-${subjectId}-${session.semester.split(' ')[0].toUpperCase()}-${session.academicYear.replace('/','-')}.csv`,mime:'text/csv',data:reportTemplateCsv(session,subjectId)});
-      toast('Template Nilai Rapor berhasil disimpan.');
+      const nama=reportTemplateFileName(session,subjectId);
+      await saveFile({name:nama,mime:'text/csv',data:reportTemplateCsv(session,subjectId)});
+      toast(`Template Nilai Rapor (berisi Nama Siswa) disimpan sebagai ${nama}. Buka berkas dengan nama ini.`);
     }catch(error){toast(error.message,'error');}
   }
   async function uploadCsv(){
-    try{const file=await pickFile({accept:'.csv,text/csv'});if(!file)return;openImportPreview(previewReportImport(session,subjectId,file.text),file.name);}
+    try{const file=await pickFile({accept:'.csv,.xlsx,.xls,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(!file)return;openImportPreview(previewReportImport(session,subjectId,reportImportText(file)),file.name);}
     catch(error){toast(error.message,'error');}
   }
   function openImportPreview(preview,fileName){

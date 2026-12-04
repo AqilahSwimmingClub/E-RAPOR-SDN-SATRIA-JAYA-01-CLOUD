@@ -19,3 +19,10 @@ yang terpasang langsung terlihat apakah perbaikan sudah masuk. Naikkan versi pat
 ## Pull request
 
 Jangan membuat pull request ke `main` sebelum pemilik selesai menguji build-nya dan memintanya.
+
+## Template Nilai Rapor Manual: kolom Nama Siswa wajib tetap ada
+
+Permintaan pemilik: template Import Nilai Rapor Manual (`reportTemplateCsv` di
+`src/services/report-import.js`) WAJIB memuat kolom `Nama Siswa` di kolom B, bersebelahan
+dengan `Nilai Manual`. Jangan menghapus atau memindahkannya; test di
+`tests/template-nilai-rapor-manual.test.js` menjaganya.

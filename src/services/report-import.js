@@ -2,8 +2,13 @@ import { parseCsv } from './students.js';
 import { listStudents } from './students.js';
 import { saveManualReportScoresBulk } from './report.js';
 import { requireActiveSubject } from './subjects.js';
+import { cellText, isExcelFileName, readWorkbookRows } from './excel.js';
 
 /* TEMPLATE NILAI RAPOR MANUAL (diperbaiki v1.4.14).
+
+   KOLOM "Nama Siswa" BERSIFAT TETAP (permintaan pemilik aplikasi): wajib ada di template, tepat
+   di kolom B dan bersebelahan dengan kolom Nilai Manual. Dijaga test
+   tests/template-nilai-rapor-manual.test.js.
 
    Template lama hanya berisi Rombel, NIS, NISN, dan kode mapel - guru tidak dapat melihat baris
    mana milik siswa siapa. Kini template memuat nomor urut, nama siswa, nama mapel, dan semester,
@@ -30,6 +35,16 @@ export function reportTemplateCsv(session,subjectId){
   const rows=listStudents(session,{classId:session.classId}).map((student,index)=>
     [index+1,student.name,student.nis,student.nisn,'',subject.name||subjectId,subjectId,session.classId,session.semester].map(csvCell).join(','));
   return `\uFEFF${REPORT_CSV_HEADERS.join(',')}\r\n${rows.length?`${rows.join('\r\n')}\r\n`:''}`;
+}
+
+/* NAMA BERKAS TEMPLATE (v1.4.17). Memuat "NAMA-SISWA" dan waktu unduh, sehingga tidak pernah
+   sama dengan berkas template lama (yang belum berisi nama siswa). Dulu namanya selalu sama;
+   Android menyimpan unduhan baru sebagai "...(1).csv" dan guru tanpa sadar membuka berkas
+   lama dari daftar terakhir dibuka di WPS. */
+export function reportTemplateFileName(session,subjectId,waktu=new Date()){
+  const dua=n=>String(n).padStart(2,'0');
+  const cap=`${waktu.getFullYear()}${dua(waktu.getMonth()+1)}${dua(waktu.getDate())}-${dua(waktu.getHours())}${dua(waktu.getMinutes())}`;
+  return `TEMPLATE-NILAI-RAPOR-NAMA-SISWA-${session.classId}-${subjectId}-${String(session.semester).split(' ')[0].toUpperCase()}-${String(session.academicYear).replace('/','-')}-${cap}.csv`;
 }
 
 /* "-" dan sel kosong berarti tidak diisi; Excel sering membuang nol di depan NISN. */
@@ -69,6 +84,17 @@ export function previewReportImport(session,subjectId,text){
   const invalidCount=rows.filter(row=>!row.valid).length;const skippedCount=rows.filter(row=>row.skipped).length;
   const validCount=rows.length-invalidCount-skippedCount;
   return {sourceText:String(text),subjectId,rows,validCount,skippedCount,invalidCount,canCommit:validCount>0&&invalidCount===0};
+}
+
+/* File yang dipilih guru dapat berupa CSV atau Excel (v1.4.16). Di tablet, WPS/Excel sering
+   menyimpan template sebagai .xlsx; isinya diubah ke teks CSV yang sama sehingga seluruh
+   pemeriksaan di atas berlaku persis sama, dan Preview dapat dibaca ulang saat Simpan. */
+export function reportImportText(file){
+  if(isExcelFileName(file?.name)){
+    const rows=readWorkbookRows(file.arrayBuffer||file.bytes);
+    return rows.map(row=>row.map(value=>csvCell(cellText(value))).join(',')).join('\r\n');
+  }
+  return String(file?.text??'');
 }
 
 export function commitReportImport(session,preview){
