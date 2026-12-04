@@ -2,6 +2,7 @@ import { parseCsv } from './students.js';
 import { listStudents } from './students.js';
 import { saveManualReportScoresBulk } from './report.js';
 import { requireActiveSubject } from './subjects.js';
+import { cellText, isExcelFileName, readWorkbookRows } from './excel.js';
 
 /* TEMPLATE NILAI RAPOR MANUAL (diperbaiki v1.4.14).
 
@@ -69,6 +70,17 @@ export function previewReportImport(session,subjectId,text){
   const invalidCount=rows.filter(row=>!row.valid).length;const skippedCount=rows.filter(row=>row.skipped).length;
   const validCount=rows.length-invalidCount-skippedCount;
   return {sourceText:String(text),subjectId,rows,validCount,skippedCount,invalidCount,canCommit:validCount>0&&invalidCount===0};
+}
+
+/* File yang dipilih guru dapat berupa CSV atau Excel (v1.4.16). Di tablet, WPS/Excel sering
+   menyimpan template sebagai .xlsx; isinya diubah ke teks CSV yang sama sehingga seluruh
+   pemeriksaan di atas berlaku persis sama, dan Preview dapat dibaca ulang saat Simpan. */
+export function reportImportText(file){
+  if(isExcelFileName(file?.name)){
+    const rows=readWorkbookRows(file.arrayBuffer||file.bytes);
+    return rows.map(row=>row.map(value=>csvCell(cellText(value))).join(',')).join('\r\n');
+  }
+  return String(file?.text??'');
 }
 
 export function commitReportImport(session,preview){

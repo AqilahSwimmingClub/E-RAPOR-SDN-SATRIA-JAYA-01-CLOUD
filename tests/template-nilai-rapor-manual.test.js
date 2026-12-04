@@ -119,3 +119,18 @@ test('10. Seluruh nilai disimpan dalam satu kali penulisan',()=>{
   assert.equal(commitReportImport(session,preview).length,3);
   assert.equal(tulis-sebelum,1);
 });
+
+test('11. Template yang disimpan sebagai Excel (.xlsx) di WPS/Excel tetap dapat diimpor',async()=>{
+  const { createWorkbookBytes } = await import('../src/services/excel.js');
+  const { reportImportText } = await import('../src/services/report-import.js');
+  const {session,siswa}=siapkan();
+  const baris=reportTemplateCsv(session,'mtk').replace(/^﻿/,'').trim().split('\r\n').map(b=>b.split(','));
+  /* Seperti Excel: angka disimpan sebagai bilangan, nol di depan NISN hilang. */
+  const rows=baris.map((b,i)=>i===0?b:b.map((v,k)=>k===4?[91,82,73][i-1]:(/^\d+$/.test(v)?Number(v):v)));
+  const bytes=createWorkbookBytes('Nilai',rows);
+  const teks=reportImportText({name:'TEMPLATE.xlsx',arrayBuffer:bytes.buffer||bytes});
+  const preview=previewReportImport(session,'mtk',teks);
+  assert.equal(preview.invalidCount,0,JSON.stringify(preview.rows.map(r=>r.errors)));
+  commitReportImport(session,preview);
+  assert.deepEqual(siswa.map(s=>nilai(session,s.id)),[91,82,73]);
+});
