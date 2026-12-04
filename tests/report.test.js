@@ -110,6 +110,6 @@ test('Completion status counts saved report scores and descriptions',()=>{
 });
 
 test('Report import previews without committing and saves only after commit',()=>{
-  useMemoryStorage();siapkanPenugasan(teacher5b,teacher5c,teacher5bGenap);const student=addStudent(teacher5b);const template=reportTemplateCsv(teacher5b,'agama');const csv=template.replace(`${student.nisn},agama,`,`${student.nisn},agama,89`);const preview=previewReportImport(teacher5b,'agama',csv);
+  useMemoryStorage();siapkanPenugasan(teacher5b,teacher5c,teacher5bGenap);const student=addStudent(teacher5b);const template=reportTemplateCsv(teacher5b,'agama');const csv=template.replace(`${student.nisn},,`,`${student.nisn},89,`);const preview=previewReportImport(teacher5b,'agama',csv);
   assert.equal(preview.canCommit,true);assert.equal(getReportScore(teacher5b,'agama',student.id),null);commitReportImport(teacher5b,preview);assert.equal(getReportScore(teacher5b,'agama',student.id).finalScore,89);
 });

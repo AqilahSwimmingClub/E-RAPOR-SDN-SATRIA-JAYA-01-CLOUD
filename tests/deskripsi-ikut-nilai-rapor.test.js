@@ -33,7 +33,7 @@ function siapkan(){
 const teks=(s,id,mapel='mtk')=>getReportDescription(s,mapel,id)?.text||'';
 function importCsv(session,subjectId,nilaiPerBaris){
   const csv=reportTemplateCsv(session,subjectId).split(/\r?\n/)
-    .map((baris,i)=>i>0&&nilaiPerBaris[i-1]!==undefined?baris+nilaiPerBaris[i-1]:baris).join('\n');
+    .map((baris,i)=>{if(i===0||nilaiPerBaris[i-1]===undefined)return baris;const sel=baris.split(',');sel[4]=nilaiPerBaris[i-1];return sel.join(',');}).join('\n');
   return simpanImportNilaiDenganDeskripsi(session,previewReportImport(session,subjectId,csv));
 }
 
