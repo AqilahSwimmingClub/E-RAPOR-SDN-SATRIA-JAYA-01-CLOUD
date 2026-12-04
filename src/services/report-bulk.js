@@ -1,6 +1,13 @@
 import { generateAllReportDescriptions, generateReportDescription, getReportDescription,
   kategoriNilaiRapor, saveReportDescription } from './descriptions.js';
-import { clearManualReportOverrides, saveAutomaticReportScores, saveManualReportScoresBulk } from './report.js';
+import { clearManualReportOverrides, saveAutomaticReportScores, saveManualReportScoresBulk,
+  segarkanNilaiRaporTersimpan } from './report.js';
+import { getAssessmentSettings } from './assessment.js';
+import { composeReportButirDescription, kategoriRapor } from './cp-descriptions.js';
+import { listCpButirForSemester } from './cp-butir.js';
+import { loadDb, scopeKey } from './storage.js';
+import { generateAttitudeDescription, listStudentAttitudes, saveStudentAttitude } from './attitudes.js';
+import { segarkanIntrakurikulerOtomatis } from './intracurricular.js';
 import { commitReportImport } from './report-import.js';
 import { listStudents } from './students.js';
 import { listActiveSubjects } from './subjects.js';
@@ -171,6 +178,72 @@ export function simpanImportNilaiDenganDeskripsi(session,preview){
 
 export function simpanOtomatisMapelDenganDeskripsi(session,subjectId){
   return selaraskanDeskripsiSetelahSimpan(session,[subjectId],()=>saveAutomaticReportScores(session,subjectId));
+}
+
+/* RAPOR SELALU SINKRON SAAT DIBUKA (v1.4.15).
+
+   Dipanggil setiap kali guru membuka halaman rapor (input, import, cetak, leger, pelengkap,
+   catatan wali kelas, kenaikan kelas). Dua hal disamakan dengan keadaan penilaian terbaru:
+   1. Nilai rapor otomatis yang sudah tersimpan (segarkanNilaiRaporTersimpan).
+   2. Deskripsi OTOMATIS yang sudah tersimpan: disusun ulang dan diganti bila kalimatnya kini
+      berbeda (nilai, rubrik, atau Butir CP aktif berubah).
+   Deskripsi yang disunting atau dikunci guru tidak pernah diubah; bila kategori nilainya
+   berpindah, siswanya dilaporkan agar guru memeriksa. */
+export function selaraskanRaporTersimpan(session){
+  const nilai=segarkanNilaiRaporTersimpan(session);
+  const berubah=new Map(nilai.map(item=>[`${item.subjectId}|${item.studentId}`,item]));
+  const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[]};
+  const db=loadDb();const prefix=`${scopeKey(session)}|`;
+  const siswa=new Map(listStudents(session,{classId:session.classId}).map(murid=>[murid.id,murid]));
+  const aktif=new Set(listActiveSubjects(session).map(subject=>subject.id));
+  const bahanMapel=new Map();
+  for(const [kunci,catatan] of Object.entries(db.reportDescriptions||{})){
+    if(!kunci.startsWith(prefix)||!catatan?.text)continue;
+    const sisa=kunci.slice(prefix.length);const pemisah=sisa.indexOf('|');
+    const subjectId=sisa.slice(0,pemisah),studentId=sisa.slice(pemisah+1);
+    if(!aktif.has(subjectId)||!siswa.has(studentId))continue;
+    const ubah=berubah.get(`${subjectId}|${studentId}`);
+    if(catatan.locked||catatan.status==='EDITED'||catatan.status==='LOCKED'){
+      if(ubah&&ubah.sebelum!==null&&ubah.sesudah!==null){
+        const {rubric}=(()=>{try{return {rubric:getAssessmentSettings(session,subjectId).rubric};}catch{return {rubric:null};}})();
+        if(kategoriRapor(ubah.sebelum,rubric)!==kategoriRapor(ubah.sesudah,rubric))
+          deskripsi.perluDiperiksa.push({subjectId,studentId,name:siswa.get(studentId).name,
+            alasan:catatan.locked?'deskripsi terkunci':'deskripsi diedit guru'});
+      }
+      continue;
+    }
+    const skor=db.reportScores?.[kunci];
+    if(!skor||skor.finalScore===null||skor.finalScore===undefined)continue;
+    /* Jalur cepat: rubrik dan Butir CP aktif dibaca sekali per mapel, lalu kalimatnya disusun
+       dengan penyusun yang sama persis dengan generateReportDescription. Penyimpanan baru
+       dilakukan bila kalimatnya memang berbeda. */
+    if(!bahanMapel.has(subjectId)){
+      let bahan=null;
+      try{bahan={rubric:getAssessmentSettings(session,subjectId).rubric,butir:listCpButirForSemester(session,subjectId)};}catch{bahan=null;}
+      bahanMapel.set(subjectId,bahan);
+    }
+    const bahan=bahanMapel.get(subjectId);
+    if(!bahan?.butir?.length)continue;
+    const teks=composeReportButirDescription({studentName:siswa.get(studentId).name,butir:bahan.butir,finalScore:skor.finalScore,rubric:bahan.rubric});
+    if(!teks||teks===catatan.text)continue;
+    try{
+      const dibuat=generateReportDescription(session,subjectId,studentId);
+      if(dibuat.text!==catatan.text){saveReportDescription(session,subjectId,studentId,{text:dibuat.text});deskripsi.diperbarui+=1;}
+    }catch(error){deskripsi.gagal.push({subjectId,studentId,name:siswa.get(studentId).name,alasan:error.message});}
+  }
+  /* Kalimat otomatis Sikap dan Intrakurikuler menyebut nama murid. Bila nama dibetulkan
+     sesudah kalimatnya disimpan, kalimat OTOMATIS disusun ulang; yang disunting guru tidak. */
+  for(const murid of siswa.values()){
+    try{
+      for(const sikap of listStudentAttitudes(session,murid.id)){
+        if(sikap.status!=='AUTO'||!sikap.level)continue;
+        const baru=generateAttitudeDescription(murid.name,sikap.dimensionId,sikap.level,sikap.behaviorEvidence);
+        if(baru!==sikap.description){saveStudentAttitude(session,murid.id,sikap.dimensionId,{level:sikap.level,behaviorEvidence:sikap.behaviorEvidence});deskripsi.diperbarui+=1;}
+      }
+    }catch{/* catatan sikap yang tidak sah dibiarkan apa adanya */}
+    deskripsi.diperbarui+=segarkanIntrakurikulerOtomatis(session,murid,aktif);
+  }
+  return {nilaiDiperbarui:nilai.length,deskripsi};
 }
 
 /* Kalimat ringkas untuk pesan setelah menyimpan. */

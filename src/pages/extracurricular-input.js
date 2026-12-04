@@ -103,9 +103,16 @@ export function renderExtracurricularInput(session){
       toast('Deskripsi ekstrakurikuler dibuat otomatis dan menunggu Simpan Semua.');
     };
     view.querySelector('[data-activity]').onchange=event=>{kegiatan=event.target.value;draw();};
+    /* PREDIKAT BERUBAH, DESKRIPSI IKUT BERUBAH (v1.4.15). Dulu kalimat lama tetap terpampang -
+       dan untuk siswa yang sudah tersimpan pilihan predikatnya malah kembali seperti semula -
+       sehingga predikat "Perlu Bimbingan" bisa tersimpan dengan kalimat "sangat baik". Kalimat
+       otomatis kini disusun ulang; kalimat tulisan guru sendiri tidak diubah. */
     view.querySelector('[data-predicate]').onchange=event=>{
+      const predikatLama=predicate;
       predicate=event.target.value;
-      if(isian.has(selectedStudentId))catatDraf(view.querySelector('[data-description]').value);
+      const teks=view.querySelector('[data-description]').value.trim();
+      if(!teks||teks===susun(student,predikatLama))catatDraf(susun(student,predicate));
+      else{catatDraf(teks);toast('Predikat diubah. Deskripsi yang Anda tulis sendiri tidak diubah — sesuaikan atau tekan Generate Deskripsi Otomatis.','warning');}
       draw();
     };
     view.querySelector('[data-fill-all]').onclick=()=>{

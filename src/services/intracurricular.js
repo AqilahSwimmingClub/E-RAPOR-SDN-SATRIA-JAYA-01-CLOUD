@@ -4,7 +4,7 @@ import { composeIntracurricularButirDescription, cpAcuanFor,
   cpAlasanTidakTersedia, JENIS_INTRAKURIKULER, jenisIntrakurikuler,
   jenisIntrakurikulerValid } from './cp-descriptions.js';
 import { cpButirAvailable, listCpButirForSemester, semesterNumberOf } from './cp-butir.js';
-import { ACTIVITY_PREDICATES, getStudentIntracurricular, saveStudentIntracurricular, intracurricularIncludedInReport, setIntracurricularReportInclusion } from './completeness.js';
+import { ACTIVITY_PREDICATES, getStudentIntracurricular, listStudentIntracurricular, saveStudentIntracurricular, intracurricularIncludedInReport, setIntracurricularReportInclusion } from './completeness.js';
 import { predikatIntraDariCapaian } from './cp-attainment.js';
 import { listObjectivesForAssessment, resolveObjective } from './learning-objectives.js';
 import { ringkasObjectives } from './objective-summary.js';
@@ -435,4 +435,25 @@ export function fillAllIntracurricular(session,{subjectId,butirIds=[],
   hasil.terisi=disimpan.tersimpan;
   hasil.gagal=disimpan.gagal;
   return hasil;
+}
+
+/* Kalimat Intrakurikuler OTOMATIS menyebut nama murid. Bila nama dibetulkan sesudahnya,
+   kalimatnya disusun ulang dengan butir, jenis, dan predikat yang sama (v1.4.15). Catatan yang
+   disunting guru, atau yang butirnya sudah tidak aktif, dibiarkan. */
+export function segarkanIntrakurikulerOtomatis(session,murid,mapelAktif){
+  let jumlah=0;
+  for(const intra of listStudentIntracurricular(session,murid.id)){
+    if(intra.status!=='AUTO'||!intra.subjectId||!mapelAktif.has(intra.subjectId)
+      ||!Array.isArray(intra.butirIds)||!intra.butirIds.length)continue;
+    try{
+      const baru=susunDeskripsiIntra(session,{studentName:murid.name,subjectId:intra.subjectId,
+        butirIds:intra.butirIds,jenis:intra.jenis,predicate:intra.predicate});
+      if(!baru||baru===intra.description)continue;
+      saveStudentIntracurricularSelection(session,murid.id,{subjectId:intra.subjectId,butirIds:intra.butirIds,
+        jenis:intra.jenis,predicate:intra.predicate,includeInReport:intra.includeInReport===true,
+        objectiveIds:intra.objectiveIds||[]});
+      jumlah+=1;
+    }catch{/* dibiarkan apa adanya */}
+  }
+  return jumlah;
 }
