@@ -153,6 +153,9 @@ test('H. Nama siswa dibetulkan: semua kalimat otomatis memakai nama baru',()=>{
   assert.match(getReportDescription(s,'mtk',murid[0].id).text,/^Ananda Andi Pratama Putra /);
   assert.match(listStudentAttitudes(s,murid[0].id).find(x=>x.dimensionId==='independent').description,/Andi Pratama Putra/);
   assert.match(getStudentIntracurricularSelection(s,murid[0].id,'mtk').description,/Andi Pratama Putra/);
+  const ulang=selaraskanRaporTersimpan(s);
+  assert.equal(ulang.nilaiDiperbarui,0,'pemanggilan kedua: tidak ada nilai yang ditulis ulang');
+  assert.equal(ulang.deskripsi.diperbarui,0,'pemanggilan kedua: tidak ada deskripsi/sikap/intrakurikuler yang ditulis ulang');
 });
 
 test('I. Sikap: kalimat sesuai tingkat perkembangan dan dimensinya',()=>{
