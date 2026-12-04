@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.17 uses versionCode 56 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.17');
-  assert.equal(VERSION_CODE,56);
+test('release v1.4.18 uses versionCode 57 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.18');
+  assert.equal(VERSION_CODE,57);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.18 berisi audit menyeluruh: penyelarasan rapor dipastikan tidak menulis ulang data
+     saat dibuka berulang kali. Bentuk database tidak berubah.
 
      Rilis 1.4.17 mematenkan kolom Nama Siswa pada template dan membuat nama berkasnya unik.
      Bentuk database tidak berubah.
@@ -118,10 +121,10 @@ test('release v1.4.17 uses versionCode 56 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.17-TEMPLATE-NAMA-SISWA');
-  /* Rilis sebelumnya bergeser ke 1.4.16 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.18-AUDIT-SINKRON');
+  /* Rilis sebelumnya bergeser ke 1.4.17 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.16',versionCode:55});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.17',versionCode:56});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
