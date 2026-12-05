@@ -184,3 +184,17 @@ html[data-tema] .tema-pita{display:block;height:clamp(130px,26vh,280px);margin:0
   .gambar-sendiri-aksi .btn{flex:1}
 }
 @media print{.tombol-tema{display:none!important}}
+
+/* Leger (v1.4.29): kolom NO/NAMA yang menempel saat digulir harus PEKAT di setiap tema, juga
+   saat baris disentuh, supaya angka mapel tidak menembus nama siswa. Warna kartu tema yang
+   sedikit tembus pandang dilapis di atas warna isian tema yang pekat. */
+@media screen{
+html[data-tema] .leger-table td.leger-no,html[data-tema] .leger-table td.leger-name{background:linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian)}
+html[data-tema] .leger-table thead .leger-no,html[data-tema] .leger-table thead .leger-name{background:linear-gradient(var(--t-kartu2),var(--t-kartu2)),var(--t-isian)}
+html[data-tema] .leger-table tbody tr:hover td.leger-no,html[data-tema] .leger-table tbody tr:hover td.leger-name{background:linear-gradient(var(--t-rona),var(--t-rona)),linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian)}
+html[data-tema] .leger-table .leger-na{color:var(--t-redup)}
+/* Judul Leger di atas tabel berada langsung di atas gambar tema: diberi papan agar terbaca. */
+html[data-tema] .document-leger .leger-heading{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+html[data-tema] .document-leger .leger-heading strong{color:var(--t-teks-papan)}
+html[data-tema] .document-leger .leger-heading span{color:var(--t-teks-papan-redup)}
+}

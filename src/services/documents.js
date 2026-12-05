@@ -5,7 +5,8 @@ import { getPrintSettings } from './print-settings.js';
 import { getStoredReportRows } from './report.js';
 import { listStudents } from './students.js';
 import { isReportPublished } from './publications.js';
-import { hasStudentReligion, listActiveSubjects, listSubjectsForStudent } from './subjects.js';
+import { hasStudentReligion, listActiveSubjects, listSubjectsForStudent, religionOfSubject } from './subjects.js';
+import { religionMatches } from '../data/constants.js';
 import { getSchoolMaster, getTeacherProfile } from './master.js';
 import { createWorkbookBytes } from './excel.js';
 
@@ -18,13 +19,28 @@ function gradeOf(classId){return Number.parseInt(String(classId||''),10);}
    terbit tetap dapat dinilai, dicetak, dan masuk seluruh dokumen. */
 function identityComplete(student){return ['name','gender','birthPlace','birthDate','address'].every(field=>String(student[field]||'').trim())&&Boolean(String(student.nis||student.nisn||'').trim())&&Boolean(String(student.parentName||student.fatherName||student.motherName||'').trim());}
 
+/* Mapel agama hanya berlaku untuk siswa seagama (v1.4.29). "Simpan Semua Nilai Otomatis"
+   menulis nilai untuk seluruh mapel aktif x seluruh siswa, sehingga siswa Islam ikut memiliki
+   nilai PAK (biasanya 0) dan sebaliknya. Nilai itu TIDAK dihapus dari database, tetapi di Leger
+   ditandai "tidak berlaku" dan tidak ikut Total, Rata-rata, Rank, maupun rekap per mapel -
+   sama seperti rapor siswa yang hanya memuat mapel agamanya sendiri. Agama siswa yang masih
+   kosong tidak ditebak: semua mapel tetap dianggap berlaku seperti sebelumnya. */
+export function mapelBerlakuUntuk(subject,student){
+  const agamaMapel=religionOfSubject(subject);
+  if(!agamaMapel)return true;
+  const agamaSiswa=String(student?.religion||'').trim();
+  return agamaSiswa?religionMatches(agamaMapel,agamaSiswa):true;
+}
+
 export function getLeger(session){
   assertTeacher(session);const students=listStudents(session,{classId:session.classId});const subjects=listActiveSubjects(session);const reportRows=getStoredReportRows(session);const attendance=semesterAttendanceRecap(session,{classId:session.classId});
   const rows=students.map(student=>{
-    const scores=subjects.map(subject=>{const row=reportRows.find(item=>item.student.id===student.id&&item.subject.id===subject.id);return {subject,score:row?.scoreComplete?Number(row.score.finalScore):null};});
+    const scores=subjects.map(subject=>{
+      if(!mapelBerlakuUntuk(subject,student))return {subject,score:null,applicable:false};
+      const row=reportRows.find(item=>item.student.id===student.id&&item.subject.id===subject.id);return {subject,score:row?.scoreComplete?Number(row.score.finalScore):null,applicable:true};});
     const values=scores.map(item=>item.score).filter(Number.isFinite);const absence=attendance.students.find(item=>item.id===student.id);
     return {student,scores,average:average(scores.map(item=>item.score)),total:values.length?values.reduce((sum,value)=>sum+value,0):null,
-      attendance:{Sakit:absence?.Sakit||0,Izin:absence?.Izin||0,Alpa:absence?.Alpa||0},completeCount:values.length};
+      attendance:{Sakit:absence?.Sakit||0,Izin:absence?.Izin||0,Alpa:absence?.Alpa||0},completeCount:values.length,applicableCount:scores.filter(item=>item.applicable).length};
   });
   const ranked=rows.map(row=>row.total).filter(total=>total!==null).sort((a,b)=>b-a);
   rows.forEach(row=>{row.rank=row.total===null?null:ranked.indexOf(row.total)+1;});
@@ -37,7 +53,7 @@ export function getLeger(session){
 export function legerWorkbookRows(session){
   const data=getLeger(session);const subjectNames=data.subjects.map(subject=>subject.name);
   const header=['NO','NAMA SISWA','NISN','NIS',...subjectNames,'TOTAL','RATA-RATA','RANK','SAKIT','IZIN','ALPA'];
-  const body=data.students.map((row,index)=>[index+1,row.student.name,row.student.nisn,row.student.nis,...row.scores.map(item=>item.score??''),row.total??'',row.average??'',row.rank??'',row.attendance.Sakit,row.attendance.Izin,row.attendance.Alpa]);
+  const body=data.students.map((row,index)=>[index+1,row.student.name,row.student.nisn,row.student.nis,...row.scores.map(item=>item.applicable===false?'-':item.score??''),row.total??'',row.average??'',row.rank??'',row.attendance.Sakit,row.attendance.Izin,row.attendance.Alpa]);
   const pad=['','',''];
   return [
     [`LEGER NILAI RAPOR SISWA TAHUN PELAJARAN ${data.academicYear} ${String(data.semester).split(' ')[0].toUpperCase()}`],
