@@ -184,15 +184,16 @@ test('R. tema berlaku di aplikasi dan halaman Masuk; halaman sekali pakai tetap 
 });
 
 test('S. halaman Masuk memakai gambar & warna tema yang sama, kolom isian satu warna',()=>{
+  /* v1.4.36: papan & kotak Masuk berupa kaca (--kaca-*), papan pekat tema tetap jadi cadangan. */
   const css=read('src/styles/tema.css');const L='html\\[data-tema\\]\\[data-route="login"\\]';
   assert.match(css,new RegExp(`${L} \\.login-stage\\{\\s*background-color:var\\(--t-kartu2\\);background-image:var\\(--t-lapis\\),var\\(--t-gambar\\)`),'gambar tema / foto sendiri + kecerahan');
   assert.match(css,/background-position:center,var\(--t-posisi,center\)/);
   assert.match(css,new RegExp(`${L} \\.login-shell \\.role-btn\\.active\\{background:var\\(--t-utama\\);color:var\\(--t-teks-utama\\)`));
   assert.match(css,new RegExp(`${L} \\.login-submit\\{background:var\\(--t-utama\\);color:var\\(--t-teks-utama\\)`));
-  assert.match(css,new RegExp(`${L} \\.login-field\\{background:var\\(--t-isian\\)`));
-  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\]\[data-route="login"\] \.login-shell \.input,[\s\S]{0,200}\{background:transparent;border:0;box-shadow:none;color:var\(--t-tinta\)\}/,'tidak ada kotak putih di dalam kolom isian');
-  assert.match(css,new RegExp(`${L} \\.login-brand,${L} \\.login-credit\\{\\s*background:var\\(--t-papan\\)`),'tulisan di atas gambar diberi papan');
-  assert.match(css,new RegExp(`${L} \\.login-brand-text strong,${L} \\.login-credit-name\\{color:var\\(--t-teks-papan\\)`));
+  assert.match(css,new RegExp(`${L} \\.login-field\\{background:var\\(--kaca-isian,var\\(--t-isian\\)\\)`));
+  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\]\[data-route="login"\] \.login-shell \.input,[\s\S]{0,200}\{background:transparent;border:0;box-shadow:none;color:var\(--kaca-tinta,var\(--t-tinta\)\)\}/,'tidak ada kotak putih di dalam kolom isian');
+  assert.match(css,new RegExp(`${L} \\.login-brand,${L} \\.login-credit\\{\\s*background:var\\(--kaca,var\\(--t-papan\\)\\)`),'tulisan di atas gambar diberi papan');
+  assert.match(css,new RegExp(`${L} \\.login-brand-text strong,${L} \\.login-credit-name\\{color:var\\(--kaca-teks,var\\(--t-teks-papan\\)\\)`));
   assert.match(css,new RegExp(`${L} \\.login-veil\\{display:none\\}`));
   /* Semua aturan halaman Masuk hanya untuk layar. */
   const i=css.indexOf('Halaman Masuk ikut tema');assert.ok(css.slice(i).includes('@media screen{'));

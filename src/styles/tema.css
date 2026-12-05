@@ -219,42 +219,49 @@ html[data-tema][data-route="login"] .latar-gerak.siap{opacity:1}
 html[data-tema][data-route="login"] .latar-gerak>img,html[data-tema][data-route="login"] .latar-gerak>video{position:absolute;display:block;max-width:none;max-height:none;object-fit:fill;margin:0;border:0}
 html[data-tema][data-route="login"] .latar-gerak::after{content:"";position:absolute;inset:0;background-image:var(--t-lapis)}
 html[data-tema][data-route="login"] .login-brand,html[data-tema][data-route="login"] .login-credit{
-  background:var(--t-papan);border:1px solid var(--t-garis);border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.16);
+  background:var(--kaca,var(--t-papan));border:1px solid var(--t-garis);border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.16);
   padding:10px 14px;width:max-content;max-width:100%}
 html[data-tema][data-route="login"] .login-credit{padding-left:18px}
+/* Papan kaca (v1.4.36): tebal-tipisnya (--kaca, --kaca2, --kaca-isian) dihitung per papan dari
+   bagian gambar yang tepat di belakangnya (pasangKacaMasuk), jadi tiap gambar - bawaan, foto
+   sendiri, maupun yang bergerak - mendapat papan setipis yang masih jelas terbaca. Blur di
+   belakang kaca meratakan gambar sehingga huruf tidak bertabrakan dengan detail gambar. */
+html[data-tema][data-route="login"] .login-stage[data-kaca] .login-brand,
+html[data-tema][data-route="login"] .login-stage[data-kaca] .login-credit,
+html[data-tema][data-route="login"] .login-stage[data-kaca] .login-shell{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.28)}
 html[data-tema][data-route="login"] .login-credit::before{background:var(--t-aktif);left:8px;top:10px;bottom:10px}
-html[data-tema][data-route="login"] .login-brand-app,html[data-tema][data-route="login"] .login-credit-lead{color:var(--t-teks-papan-redup);text-shadow:none}
-html[data-tema][data-route="login"] .login-brand-text strong,html[data-tema][data-route="login"] .login-credit-name{color:var(--t-teks-papan);text-shadow:none}
+html[data-tema][data-route="login"] .login-brand-app,html[data-tema][data-route="login"] .login-credit-lead{color:var(--kaca-teks-redup,var(--t-teks-papan-redup));text-shadow:none}
+html[data-tema][data-route="login"] .login-brand-text strong,html[data-tema][data-route="login"] .login-credit-name{color:var(--kaca-teks,var(--t-teks-papan));text-shadow:none}
 html[data-tema][data-route="login"] .login-brand-tagline,html[data-tema][data-route="login"] .login-credit-role,
-html[data-tema][data-route="login"] .login-credit-copy{color:var(--t-teks-papan-redup);text-shadow:none}
+html[data-tema][data-route="login"] .login-credit-copy{color:var(--kaca-teks-redup,var(--t-teks-papan-redup));text-shadow:none}
 html[data-tema][data-route="login"] .login-logo-fallback{background:var(--t-papan-hover);border-color:var(--t-garis);color:var(--t-teks-papan)}
 
-html[data-tema][data-route="login"] .login-shell{background:var(--t-kartu);border-color:var(--t-garis);box-shadow:0 22px 46px rgba(0,0,0,.2)}
-html[data-tema][data-route="login"] .login-shell-head h2{color:var(--t-tinta)}
-html[data-tema][data-route="login"] .login-shell-head p{color:var(--t-redup)}
-html[data-tema][data-route="login"] .login-help{background:var(--t-kartu2);border-color:var(--t-garis);color:var(--t-redup)}
-html[data-tema][data-route="login"] .login-shell .role-switch{background:var(--t-kartu2);border-color:var(--t-garis)}
-html[data-tema][data-route="login"] .login-shell .role-btn{background:transparent;color:var(--t-redup)}
+html[data-tema][data-route="login"] .login-shell{background:var(--kaca,var(--t-kartu));border-color:var(--t-garis);box-shadow:0 22px 46px rgba(0,0,0,.2)}
+html[data-tema][data-route="login"] .login-shell-head h2{color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-route="login"] .login-shell-head p{color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-help{background:var(--kaca2,var(--t-kartu2));border-color:var(--t-garis);color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-shell .role-switch{background:var(--kaca2,var(--t-kartu2));border-color:var(--t-garis)}
+html[data-tema][data-route="login"] .login-shell .role-btn{background:transparent;color:var(--kaca-redup,var(--t-redup))}
 html[data-tema][data-route="login"] .login-shell .role-btn.active{background:var(--t-utama);color:var(--t-teks-utama);box-shadow:0 5px 14px rgba(0,0,0,.18)}
 /* Satu kolom isian = satu warna. Bingkai (.login-field) memegang warna isian tema; kotak input
    di dalamnya selalu bening, jadi tidak ada lagi kotak putih di dalam kolom. */
-html[data-tema][data-route="login"] .login-field{background:var(--t-isian);border-color:var(--t-garis)}
+html[data-tema][data-route="login"] .login-field{background:var(--kaca-isian,var(--t-isian));border-color:var(--t-garis)}
 html[data-tema][data-route="login"] .login-field:focus-within{background:var(--t-isian);border-color:var(--t-utama);box-shadow:0 0 0 3px var(--t-rona)}
-html[data-tema][data-route="login"] .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle{color:var(--t-redup)}
-html[data-tema][data-route="login"] .login-field:focus-within .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle:hover{color:var(--t-aksen)}
+html[data-tema][data-route="login"] .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle{color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-field:focus-within .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle:hover{color:var(--kaca-aksen,var(--t-aksen))}
 html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .input,
 html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .input:focus,
-html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{background:transparent;border:0;box-shadow:none;color:var(--t-tinta)}
-html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{color:var(--t-redup)}
-html[data-tema][data-route="login"] .login-shell .input::placeholder{color:var(--t-redup);opacity:1}
-html[data-tema][data-route="login"] .login-shell select.input option{background:var(--t-isian);color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{background:transparent;border:0;box-shadow:none;color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-shell .input::placeholder{color:var(--kaca-redup,var(--t-redup));opacity:1}
+html[data-tema][data-route="login"] .login-shell select.input option{background:var(--t-isian);color:var(--kaca-tinta,var(--t-tinta))}
 html[data-tema][data-route="login"] .login-submit{background:var(--t-utama);color:var(--t-teks-utama);box-shadow:0 12px 26px rgba(0,0,0,.2)}
 html[data-tema][data-route="login"] .login-submit:hover{background:var(--t-utama-hover);filter:none;box-shadow:0 14px 30px rgba(0,0,0,.24)}
-html[data-tema][data-route="login"] .login-link{color:var(--t-aksen)}
-html[data-tema][data-route="login"] .login-link:hover{color:var(--t-tinta)}
-html[data-tema][data-route="login"] .login-ghost{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema][data-route="login"] .login-link{color:var(--kaca-aksen,var(--t-aksen))}
+html[data-tema][data-route="login"] .login-link:hover{color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-route="login"] .login-ghost{background:var(--t-isian);border-color:var(--t-garis);color:var(--kaca-tinta,var(--t-tinta))}
 html[data-tema][data-route="login"] .login-ghost:hover{background:var(--t-kartu2)}
-html[data-tema][data-route="login"] .login-version{background:var(--t-kartu2);border-color:var(--t-garis);color:var(--t-aksen)}
+html[data-tema][data-route="login"] .login-version{background:var(--kaca2,var(--t-kartu2));border-color:var(--t-garis);color:var(--kaca-aksen,var(--t-aksen))}
 }
 
 /* ======================================================= Jendela Atur Potongan Gambar (v1.4.32)

@@ -45,7 +45,7 @@ import { closeOpenDialogs, el, escapeHtml, toast } from './ui/dom.js';
 import { ringkasanDeskripsi, selaraskanRaporTersimpan } from './services/report-bulk.js';
 import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
-import { muatTemaAwal, pasangLatarGerak } from './services/theme.js';
+import { muatTemaAwal, pasangKacaMasuk, pasangLatarGerak } from './services/theme.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects, hapusMapelSeniDanBudaya } from './services/seed.js';
 
@@ -189,6 +189,8 @@ function mount(requestedRoute){
       onLicenseBlocked:()=>{refreshLicenseState();navigate('login');}}));
     /* Tema Gambar Sendiri yang bergerak hanya diputar di halaman Masuk (v1.4.34). */
     pasangLatarGerak(app.querySelector('.login-stage')).catch(()=>{});
+    /* Papan & kotak Masuk tembus pandang, setipis yang masih terbaca di atas gambar itu (v1.4.36). */
+    pasangKacaMasuk(app.querySelector('.login-stage')).catch(()=>{});
     return;
   }
   if(route==='activation'){

@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.35 uses versionCode 74 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.35');
-  assert.equal(VERSION_CODE,74);
+test('release v1.4.36 uses versionCode 75 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.36');
+  assert.equal(VERSION_CODE,75);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.36: papan & kotak halaman Masuk menjadi kaca tembus pandang yang tebalnya
+     dihitung dari gambar tema. Hanya tampilan; database tetap.
 
      Rilis 1.4.35: video tema selalu tanpa suara dan pita hitam rekaman layar HP dibuang
      otomatis dari potongan awal. Database tetap.
@@ -175,10 +178,10 @@ test('release v1.4.35 uses versionCode 74 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.35-VIDEO-TANPA-SUARA');
-  /* Rilis sebelumnya bergeser ke 1.4.34 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.36-PAPAN-KACA-MASUK');
+  /* Rilis sebelumnya bergeser ke 1.4.35 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.34',versionCode:73});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.35',versionCode:74});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
