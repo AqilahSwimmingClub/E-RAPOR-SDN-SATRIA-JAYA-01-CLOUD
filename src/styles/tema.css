@@ -252,7 +252,7 @@ html[data-tema][data-route="login"] .login-version{background:var(--t-kartu2);bo
 /* ======================================================= Jendela Atur Potongan Gambar (v1.4.32)
    Berlaku dengan atau tanpa tema. Panggung menyesuaikan tinggi layar, jadi tombol Pasang tetap
    terjangkau di HP potret, HP mendatar, tablet, laptop, dan PC. */
-.pemotong-gambar{width:min(760px,100%);max-height:calc(100dvh - 24px);overflow:auto;background-color:#f3fbfb}
+.pemotong-gambar{width:min(760px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;background-color:#f3fbfb}
 .pilihan-rasio{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
 .pilihan-rasio .tab{min-height:36px;padding:7px 12px;font-size:12px}
 .pilihan-rasio .tab[aria-pressed="true"]{background:var(--maroon,#7d1d3f);border-color:var(--maroon,#7d1d3f);color:#fff}
@@ -283,7 +283,7 @@ html[data-tema][data-route="login"] .login-version{background:var(--t-kartu2);bo
   .pemotong-gambar{padding-top:12px;padding-bottom:12px}
   .pemotong-gambar>.modal-head{grid-area:kepala;margin-bottom:2px}.pemotong-gambar>.modal-head h3{font-size:16px}.pemotong-gambar>.modal-head p{display:none}
   .pemotong-gambar>.pilihan-rasio{grid-area:rasio;margin:0 0 8px}
-  .pemotong-gambar>.panggung-potong{grid-area:panggung;height:calc(100dvh - 140px);min-height:150px}
+  .pemotong-gambar>.panggung-potong{grid-area:panggung;height:calc(100vh - 140px);height:calc(100dvh - 140px);min-height:150px}
   .pemotong-gambar>.pratinjau-potong{grid-area:pratinjau;margin:0;align-content:start;align-items:flex-end;flex-wrap:nowrap;gap:6px}
   .pemotong-gambar .pratinjau-potong figure{zoom:.58}.pemotong-gambar .pratinjau-potong figcaption{font-size:15px}
   .pemotong-gambar>.modal-actions{grid-area:aksi;flex-direction:column;align-items:stretch;gap:6px;margin-top:8px}

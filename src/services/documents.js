@@ -5,8 +5,7 @@ import { getPrintSettings } from './print-settings.js';
 import { getStoredReportRows } from './report.js';
 import { listStudents } from './students.js';
 import { isReportPublished } from './publications.js';
-import { hasStudentReligion, listActiveSubjects, listSubjectsForStudent, religionOfSubject } from './subjects.js';
-import { religionMatches } from '../data/constants.js';
+import { hasStudentReligion, listActiveSubjects, listSubjectsForStudent } from './subjects.js';
 import { getSchoolMaster, getTeacherProfile } from './master.js';
 import { createWorkbookBytes } from './excel.js';
 
@@ -19,24 +18,24 @@ function gradeOf(classId){return Number.parseInt(String(classId||''),10);}
    terbit tetap dapat dinilai, dicetak, dan masuk seluruh dokumen. */
 function identityComplete(student){return ['name','gender','birthPlace','birthDate','address'].every(field=>String(student[field]||'').trim())&&Boolean(String(student.nis||student.nisn||'').trim())&&Boolean(String(student.parentName||student.fatherName||student.motherName||'').trim());}
 
-/* Mapel agama hanya berlaku untuk siswa seagama (v1.4.29). "Simpan Semua Nilai Otomatis"
-   menulis nilai untuk seluruh mapel aktif x seluruh siswa, sehingga siswa Islam ikut memiliki
-   nilai PAK (biasanya 0) dan sebaliknya. Nilai itu TIDAK dihapus dari database, tetapi di Leger
-   ditandai "tidak berlaku" dan tidak ikut Total, Rata-rata, Rank, maupun rekap per mapel -
-   sama seperti rapor siswa yang hanya memuat mapel agamanya sendiri. Agama siswa yang masih
-   kosong tidak ditebak: semua mapel tetap dianggap berlaku seperti sebelumnya. */
-export function mapelBerlakuUntuk(subject,student){
-  const agamaMapel=religionOfSubject(subject);
-  if(!agamaMapel)return true;
-  const agamaSiswa=String(student?.religion||'').trim();
-  return agamaSiswa?religionMatches(agamaMapel,agamaSiswa):true;
+/* Leger = rekap rapor (v1.4.29, diselaraskan v1.4.33). Sebuah kolom mapel hanya dihitung untuk
+   siswa yang rapornya memang memuat mapel itu - daftar yang SAMA dengan getReportDocument
+   (listSubjectsForStudent). "Simpan Semua Nilai Otomatis" menulis nilai untuk seluruh mapel
+   aktif x seluruh siswa, sehingga siswa Islam ikut memiliki nilai PAK (biasanya 0) dan
+   sebaliknya; nilai itu TIDAK dihapus dari database, hanya ditandai "tidak berlaku" (—) dan tidak
+   ikut Total, Rata-rata, Rank, maupun rekap per mapel. Siswa yang kolom Agamanya masih kosong
+   juga tidak dicetak mapel agamanya di rapor (Kelengkapan Rapor menandai "Agama belum diisi"),
+   jadi Leger pun tidak menghitungnya sampai agamanya diisi. */
+export function mapelBerlakuUntuk(session,student){
+  return new Set(listSubjectsForStudent(session,student).map(subject=>subject.id));
 }
 
 export function getLeger(session){
   assertTeacher(session);const students=listStudents(session,{classId:session.classId});const subjects=listActiveSubjects(session);const reportRows=getStoredReportRows(session);const attendance=semesterAttendanceRecap(session,{classId:session.classId});
   const rows=students.map(student=>{
+    const berlaku=mapelBerlakuUntuk(session,student);
     const scores=subjects.map(subject=>{
-      if(!mapelBerlakuUntuk(subject,student))return {subject,score:null,applicable:false};
+      if(!berlaku.has(subject.id))return {subject,score:null,applicable:false};
       const row=reportRows.find(item=>item.student.id===student.id&&item.subject.id===subject.id);return {subject,score:row?.scoreComplete?Number(row.score.finalScore):null,applicable:true};});
     const values=scores.map(item=>item.score).filter(Number.isFinite);const absence=attendance.students.find(item=>item.id===student.id);
     return {student,scores,average:average(scores.map(item=>item.score)),total:values.length?values.reduce((sum,value)=>sum+value,0):null,

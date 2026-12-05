@@ -14,6 +14,7 @@ import { createStudent } from '../src/services/students.js';
 import { invalidateDbCache } from '../src/services/storage.js';
 import { tataLetakCetakLeger, uraikanMargin, KERTAS_A4_LANDSCAPE } from '../src/services/leger-layout.js';
 import { saveSubjectMapping } from './helpers/penugasan.js';
+import { getReportDocument } from '../src/services/documents.js';
 
 const read=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 let simpanan=new Map();
@@ -33,13 +34,12 @@ function kelasCampuran(){
 const baris=(leger,student)=>leger.students.find(row=>row.student.id===student.id);
 const nilai=(row,id)=>row.scores.find(item=>item.subject.id===id);
 
-test('A. mapel agama hanya berlaku untuk siswa seagama; agama kosong tidak ditebak',()=>{
-  const pai=SUBJECTS_DEFAULT.find(x=>x.id==='agama'),pak=SUBJECTS_DEFAULT.find(x=>x.id==='agama_kristen'),mtk=SUBJECTS_DEFAULT.find(x=>x.id==='mtk');
-  assert.equal(mapelBerlakuUntuk(pai,{religion:'Islam'}),true);
-  assert.equal(mapelBerlakuUntuk(pak,{religion:'Islam'}),false);
-  assert.equal(mapelBerlakuUntuk(pai,{religion:'Kristen'}),false);
-  assert.equal(mapelBerlakuUntuk(mtk,{religion:'Kristen'}),true);
-  assert.equal(mapelBerlakuUntuk(pak,{religion:''}),true,'agama belum diisi: tetap seperti sebelumnya');
+test('A. kolom yang berlaku = mapel yang dicetak di rapor siswa; agama kosong tidak ditebak',()=>{
+  memori();const s=guru('5B');aktifkan(s,['agama','agama_kristen','mtk']);
+  const islam=siswa(s,'I','Islam'),kristen=siswa(s,'K','Kristen Protestan'),kosong=siswa(s,'X','');
+  assert.deepEqual([...mapelBerlakuUntuk(s,islam)].sort(),['agama','mtk']);
+  assert.deepEqual([...mapelBerlakuUntuk(s,kristen)].sort(),['agama_kristen','mtk'],'penulisan longgar tetap cocok');
+  assert.deepEqual([...mapelBerlakuUntuk(s,kosong)].sort(),['mtk'],'sama dengan rapor: agama kosong belum memuat mapel agama');
 });
 
 test('B. nilai PAK siswa Islam (dan PAI siswa Kristen) tidak ikut Total, Rata-rata, maupun rekap mapel',()=>{
