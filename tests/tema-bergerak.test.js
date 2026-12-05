@@ -67,3 +67,28 @@ test('H. pemilih tema menerima GIF & video dan memotong bingkai diamnya',()=>{
   assert.match(ui,/bukaPemotongGambar\(\{sumber:diam/);
   assert.match(ui,/bergerak:null\}\);/,'Hapus Gambar mematikan gerak');
 });
+
+/* v1.4.35: rekaman layar HP (video lanskap di dalam bingkai potret) punya pita hitam atas-bawah;
+   potongan awal langsung tanpa pita itu. Video selalu tanpa suara. */
+import { batasIsiGambar } from '../src/services/theme.js';
+function kanvas(w,h,isi){const d=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,v=isi(x,y)?180:3;d[i]=v;d[i+1]=v;d[i+2]=v;d[i+3]=255;}return d;}
+test('I. pita hitam atas-bawah dibuang dari potongan awal',()=>{
+  const w=90,h=160,p=batasIsiGambar(kanvas(w,h,(x,y)=>y>=57&&y<108),w,h);
+  assert.ok(Math.abs(p.y-57/160)<0.01&&Math.abs(p.y+p.h-108/160)<0.01,JSON.stringify(p));
+  assert.ok(p.x===0&&p.w===1);
+});
+test('J. pita kiri-kanan juga; gambar biasa, gambar gelap, dan gambar hitam total tidak diubah',()=>{
+  const p=batasIsiGambar(kanvas(160,90,x=>x>=20&&x<140),160,90);assert.ok(p.x>0.12&&p.x+p.w<0.88&&p.h===1);
+  assert.equal(batasIsiGambar(kanvas(100,100,()=>true),100,100),null);
+  assert.equal(batasIsiGambar(kanvas(100,100,()=>false),100,100),null,'malam gelap total bukan pita');
+  assert.equal(batasIsiGambar(kanvas(100,100,(x,y)=>y>=1),100,100),null,'pita setipis 1% diabaikan');
+  /* Objek gelap di tengah (bukan di tepi) tidak memotong apa pun. */
+  assert.equal(batasIsiGambar(kanvas(100,100,(x,y)=>!(y>40&&y<60)),100,100),null);
+});
+test('K. video selalu dibisukan, dan pemilih memakai potongan awal tanpa pita',()=>{
+  const svc=read('src/services/theme.js'),ui=read('src/ui/theme-picker.js');
+  assert.match(svc,/muted:true,defaultMuted:true,volume:0/);
+  assert.match(svc,/addEventListener\('volumechange'/);
+  assert.match(ui,/const awal=await deteksiPitaHitam\(diam\)\.catch\(\(\)=>null\);/);
+  assert.match(ui,/bukaPemotongGambar\(\{sumber:diam,potongan:awal/);
+});

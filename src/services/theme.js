@@ -407,6 +407,35 @@ export async function bingkaiVideo(file){
   video.removeAttribute('src');video.load();
   return keJpeg(kanvas,0.9);
 }
+/* Pita hitam (letterbox) di tepi gambar/video, misalnya rekaman layar HP: video lanskap di
+   dalam bingkai potret. Mengembalikan potongan awal tanpa pita itu, atau null bila tidak ada.
+   data = RGBA ImageData.data berukuran w x h (kecil, cukup untuk mendeteksi). */
+export function batasIsiGambar(data,w,h,ambang=28){
+  if(!data||!(w>0)||!(h>0))return null;
+  const gelap=i=>Math.max(data[i],data[i+1],data[i+2])<ambang;
+  const barisHitam=y=>{let n=0;for(let x=0;x<w;x++)if(gelap((y*w+x)*4))n++;return n>=w*0.98;};
+  const kolomHitam=(x,y0,y1)=>{let n=0;for(let y=y0;y<y1;y++)if(gelap((y*w+x)*4))n++;return n>=(y1-y0)*0.98;};
+  let atas=0,bawah=h,kiri=0,kanan=w;
+  while(atas<h&&barisHitam(atas))atas++;
+  while(bawah>atas&&barisHitam(bawah-1))bawah--;
+  while(kiri<w&&kolomHitam(kiri,atas,bawah))kiri++;
+  while(kanan>kiri&&kolomHitam(kanan-1,atas,bawah))kanan--;
+  const pw=(kanan-kiri)/w,ph=(bawah-atas)/h;
+  /* Tidak ada pita, pita terlalu tipis (<3%), atau gambarnya memang hampir hitam semua. */
+  if(pw*ph<0.15||(pw>0.97&&ph>0.97))return null;
+  /* Sedikit masuk ke dalam supaya tepi pita yang samar tidak ikut terlihat. */
+  const sisip=0.004;
+  return potonganAman({x:kiri/w+(kiri?sisip:0),y:atas/h+(atas?sisip:0),w:pw-(kiri?sisip:0)-(kanan<w?sisip:0),h:ph-(atas?sisip:0)-(bawah<h?sisip:0)});
+}
+export async function deteksiPitaHitam(file){
+  const bitmap=await bacaBitmap(file);
+  const lebar=bitmap.width||bitmap.naturalWidth,tinggi=bitmap.height||bitmap.naturalHeight;
+  const skala=Math.min(1,160/Math.max(lebar,tinggi));
+  const w=Math.max(1,Math.round(lebar*skala)),h=Math.max(1,Math.round(tinggi*skala));
+  const kanvas=document.createElement('canvas');kanvas.width=w;kanvas.height=h;
+  const ctx=kanvas.getContext('2d');ctx.drawImage(bitmap,0,0,w,h);bitmap.close?.();
+  return batasIsiGambar(ctx.getImageData(0,0,w,h).data,w,h);
+}
 export async function simpanGerakSendiri(file){
   if(!file){await transaksi('readwrite',store=>store.delete(KUNCI_GERAK));return null;}
   if(file.size>BATAS_GERAK_MB*1024*1024)throw new Error(`Berkas bergerak terlalu besar (maksimal ${BATAS_GERAK_MB} MB).`);
@@ -446,7 +475,12 @@ export async function pasangLatarGerak(panggung){
   wadah.className='latar-gerak';wadah.setAttribute('aria-hidden','true');wadah.dataset.jenis=pref.bergerak;
   const video=pref.bergerak==='video';
   const media=document.createElement(video?'video':'img');
-  if(video){Object.assign(media,{muted:true,loop:true,autoplay:true,playsInline:true});media.setAttribute('muted','');media.setAttribute('playsinline','');}
+  if(video){
+    /* Selalu tanpa suara, walau videonya bermusik: dibisukan dan volume 0. */
+    Object.assign(media,{muted:true,defaultMuted:true,volume:0,loop:true,autoplay:true,playsInline:true,disableRemotePlayback:true});
+    media.setAttribute('muted','');media.setAttribute('playsinline','');media.setAttribute('disablepictureinpicture','');
+    media.addEventListener('volumechange',()=>{if(!media.muted||media.volume)Object.assign(media,{muted:true,volume:0});});
+  }
   else{media.alt='';media.decoding='async';}
   const ukuran=()=>video?[media.videoWidth,media.videoHeight]:[media.naturalWidth,media.naturalHeight];
   const atur=()=>{

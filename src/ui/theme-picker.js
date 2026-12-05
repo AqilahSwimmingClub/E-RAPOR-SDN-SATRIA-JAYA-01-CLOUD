@@ -6,7 +6,7 @@ import { bukaPemotongGambar } from './image-cropper.js';
 import { icon } from './icons.js';
 import {
   BATAS_KECERAHAN, DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
-  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, hapusGambarSendiri, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
+  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
 
 function contohWarna(warna){
@@ -93,7 +93,9 @@ export function bukaPemilihTema(){
       /* Gambar bergerak: jendela potong & latar di dalam aplikasi memakai bingkai diamnya. */
       const bergerak=await periksaGambarGerak(file);
       const diam=bergerak==='video'?await bingkaiVideo(file):file;
-      const potong=await bukaPemotongGambar({sumber:diam,judul:bergerak?'Atur Potongan Gambar Bergerak':undefined});
+      /* Pita hitam di tepi (rekaman layar HP) langsung dibuang dari potongan awal. */
+      const awal=await deteksiPitaHitam(diam).catch(()=>null);
+      const potong=await bukaPemotongGambar({sumber:diam,potongan:awal,judul:bergerak?'Atur Potongan Gambar Bergerak':undefined});
       if(!potong)return;
       const hasil=await simpanGambarSendiri(diam,{potong});
       let gerak=null,catatan='';
