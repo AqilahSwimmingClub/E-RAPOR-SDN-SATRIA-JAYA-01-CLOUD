@@ -521,12 +521,17 @@ export async function bacaGerakSendiri(){return (await transaksi('readonly',stor
 /* Kotak (px) tempat gambar bergerak dipasang di layar W x H: sama persis dengan latar diam
    (potongan + geser kiri-kanan/atas-bawah, 'cover'), jadi bingkai yang terlihat tidak meloncat
    saat gambar mulai bergerak. */
-export function kotakLatarGerak(potong,lebar,tinggi,W,H,posisiX=50,posisiY=50){
+export function kotakLatarGerak(potong,lebar,tinggi,W,H,posisiX=50,posisiY=50,{utuh=false}={}){
   const p=potonganAman(potong||POTONGAN_PENUH);const cw=p.w*lebar,ch=p.h*tinggi;
-  const s=Math.max(W/cw,H/ch);
-  const kiri=(W-cw*s)*posisiAman(posisiX)/100-p.x*lebar*s,atas=(H-ch*s)*posisiAman(posisiY)/100-p.y*tinggi*s;
+  /* utuh (gaya Panel Gambar): bagian yang dipilih guru tampil seluruhnya di tengah kotak (contain);
+     selebihnya dipangkas dengan "potong", supaya pita hitam yang sudah dibuang tidak muncul lagi. */
+  const s=utuh?Math.min(W/cw,H/ch):Math.max(W/cw,H/ch);
+  const px=utuh?50:posisiAman(posisiX),py=utuh?50:posisiAman(posisiY);
+  const kiri=(W-cw*s)*px/100-p.x*lebar*s,atas=(H-ch*s)*py/100-p.y*tinggi*s;
   const r=n=>Math.round(n*100)/100+0;
-  return {kiri:r(kiri),atas:r(atas),lebar:r(lebar*s),tinggi:r(tinggi*s)};
+  const k={kiri:r(kiri),atas:r(atas),lebar:r(lebar*s),tinggi:r(tinggi*s)};
+  if(utuh)k.potong=`inset(${r(p.y*tinggi*s)}px ${r((1-p.x-p.w)*lebar*s)}px ${r((1-p.y-p.h)*tinggi*s)}px ${r(p.x*lebar*s)}px)`;
+  return k;
 }
 
 /* Dipanggil oleh halaman Masuk. Tidak melakukan apa-apa bila tema bukan Gambar Sendiri, gambar
@@ -544,7 +549,10 @@ export async function pasangLatarGerak(panggung){
   if(!blob)return null;
   const url=await keDataUrl(blob).catch(()=>null);
   if(!url||!panggung.isConnected||document.documentElement.dataset.tema!==TEMA_SENDIRI)return null;
-  panggung.querySelector('.latar-gerak')?.remove();
+  panggung.querySelectorAll('.latar-gerak').forEach(e=>e.remove());
+  /* Gaya Panel Gambar: video diputar di dalam jendela gambar kartu, tampil utuh. */
+  const utuh=pref.gayaMasuk==='panel';
+  const tempat=utuh&&panggung.querySelector('.login-layout')||panggung;
   const wadah=document.createElement('div');
   wadah.className='latar-gerak';wadah.setAttribute('aria-hidden','true');wadah.dataset.jenis=pref.bergerak;
   const video=pref.bergerak==='video';
@@ -560,14 +568,14 @@ export async function pasangLatarGerak(panggung){
   const atur=()=>{
     const [nw,nh]=ukuran(),W=wadah.clientWidth,H=wadah.clientHeight;
     if(!nw||!nh||!W||!H)return;
-    const k=kotakLatarGerak(pref.potongan,nw,nh,W,H,pref.posisiX,pref.posisiY);
-    Object.assign(media.style,{left:`${k.kiri}px`,top:`${k.atas}px`,width:`${k.lebar}px`,height:`${k.tinggi}px`});
+    const k=kotakLatarGerak(pref.potongan,nw,nh,W,H,pref.posisiX,pref.posisiY,{utuh});
+    Object.assign(media.style,{left:`${k.kiri}px`,top:`${k.atas}px`,width:`${k.lebar}px`,height:`${k.tinggi}px`,clipPath:k.potong||''});
     wadah.classList.add('siap');
   };
   media.addEventListener(video?'loadedmetadata':'load',atur);
   media.addEventListener('error',()=>wadah.remove());
   wadah.append(media);
-  panggung.prepend(wadah);
+  tempat.prepend(wadah);
   const pengamat=typeof ResizeObserver==='function'?new ResizeObserver(atur):null;
   pengamat?.observe(wadah);
   media.src=url;

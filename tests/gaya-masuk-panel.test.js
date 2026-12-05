@@ -32,7 +32,7 @@ test('B. semua aturan Panel hanya untuk halaman Masuk bertema dengan gaya panel'
 test('C. jendela gambar bening: warna kartu dari bayangan, sehingga foto/video tetap terlihat',()=>{
   const c=css();
   assert.ok(c.includes(`${P} .login-layout::before{content:"";position:absolute;z-index:-1;`));
-  assert.match(c,/box-shadow:0 0 0 3000px var\(--t-isian\)\}/);
+  assert.match(c,/box-shadow:0 0 0 3000px var\(--t-isian\);/);
   assert.ok(c.includes(`${P} .login-layout{position:relative;isolation:isolate;margin:auto;`));
   assert.match(c,/border-radius:34px;overflow:hidden;/);
 });
@@ -54,11 +54,39 @@ test('D. formulir di kertas pekat: teks tema lulus kontras; nama sekolah putih d
 });
 test('E. layar sempit: satu kolom, jendela gambar di atas, pengembang di kaki kartu',()=>{
   const c=css();
-  assert.match(c,/grid-template-rows:200px auto auto;grid-template-areas:"brand" "kartu" "kredit"/);
+  assert.match(c,/grid-template-rows:var\(--jendela\) auto auto;grid-template-areas:"brand" "kartu" "kredit"/);
   assert.ok(c.includes(`${P} .login-stage::before{display:none}`));
 });
 test('F. pemilih tema punya tombol "Panel Gambar"; Kaca tidak dihitung di gaya ini',()=>{
   const ui=read('src/ui/theme-picker.js');
   assert.match(ui,/data-pilih-gaya="panel" aria-pressed="false">Panel Gambar<\/button>/);
   assert.match(read('src/services/theme.js'),/if\(pref\.gayaMasuk!=='kaca'\)return false;/);
+});
+test('G. v1.4.39: nama sekolah di kiri atas; gambar tampil UTUH (contain) di atas isian buram',()=>{
+  const c=css();
+  assert.match(c,/\.login-brand\{grid-area:brand;align-self:start;justify-self:start;flex-direction:row;text-align:left;/);
+  assert.ok(c.includes(`${P} .login-layout::before{content:"";`));
+  assert.match(c,/background-size:cover,contain;background-position:center,center;/);
+  assert.ok(c.includes(`${P} .login-layout::after{content:"";position:absolute;z-index:-2;`));
+  assert.match(c,/filter:blur\(22px\) brightness\(\.82\)\}/);
+  assert.ok(c.includes(`${P} .login-layout>.latar-gerak{position:absolute;`));
+});
+test('H. video di gaya Panel: bagian pilihan guru tampil utuh di tengah, sisa video dipangkas',async()=>{
+  const { kotakLatarGerak }=await import('../src/services/theme.js');
+  /* Video 1000x500 utuh di kotak 500x500: diperkecil 0,5, di tengah tegak, tidak dipangkas. */
+  const a=kotakLatarGerak(null,1000,500,500,500,0,0,{utuh:true});
+  assert.deepEqual([a.kiri,a.atas,a.lebar,a.tinggi],[0,125,500,250]);
+  assert.equal(a.potong,'inset(0px 0px 0px 0px)');
+  /* Potongan tengah 50% lebar: bagian itu (500x500 asli) memenuhi kotak 400x400, sisi dipangkas. */
+  const b=kotakLatarGerak({x:.25,y:0,w:.5,h:1},1000,500,400,400,50,50,{utuh:true});
+  assert.deepEqual([b.kiri,b.atas,b.lebar,b.tinggi],[-200,0,800,400]);
+  assert.equal(b.potong,'inset(0px 200px 0px 200px)');
+  /* Mode biasa (gaya lain) tidak berubah dan tidak memangkas. */
+  assert.equal(kotakLatarGerak(null,1000,500,500,500).potong,undefined);
+});
+test('I. video Panel dipasang di dalam kartu, gaya lain tetap di panggung',()=>{
+  const svc=read('src/services/theme.js');
+  assert.match(svc,/const utuh=pref\.gayaMasuk==='panel';/);
+  assert.match(svc,/const tempat=utuh&&panggung\.querySelector\('\.login-layout'\)\|\|panggung;/);
+  assert.match(svc,/tempat\.prepend\(wadah\);/);
 });
