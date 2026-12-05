@@ -39,6 +39,12 @@ export function bukaPemilihTema(){
       <div class="field"><label for="kecerahan-tema">Kecerahan gambar latar</label>
         <input id="kecerahan-tema" type="range" min="${-BATAS_KECERAHAN}" max="${BATAS_KECERAHAN}" step="5" data-kecerahan-tema/>
         <span class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>Lebih gelap</span><span>Normal</span><span>Lebih terang</span></span></div>
+      <div class="field"><label>Gaya halaman Masuk</label>
+        <div class="pilihan-gaya-masuk" role="group" aria-label="Gaya halaman Masuk">
+          <button type="button" class="tab" data-pilih-gaya="kaca" aria-pressed="false">Kaca</button>
+          <button type="button" class="tab" data-pilih-gaya="bingkai" aria-pressed="false">Bingkai Sobek</button>
+        </div>
+        <span class="muted" style="font-size:11px;line-height:1.5">Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek.</span></div>
       <div class="field"><label>Gambar Sendiri</label>
         <div class="gambar-sendiri-aksi">
           <button class="btn btn-primary" type="button" data-pilih-gambar>${icon('image',17)} Pilih Gambar dari Galeri</button>
@@ -68,6 +74,7 @@ export function bukaPemilihTema(){
     overlay.querySelector('[data-atur-potongan]').disabled=!urlGambarSendiriSaatIni();
     overlay.querySelector('[data-geser-gambar]').hidden=pref.id!==TEMA_SENDIRI;
     overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
+    overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.pilihGaya===pref.gayaMasuk));b.disabled=pref.id===TEMA_BAWAAN;});
   };
   const terapkan=perubahan=>{pref=simpanPreferensiTema(perubahan);pasangTema(pref);gambar();};
 
@@ -81,6 +88,7 @@ export function bukaPemilihTema(){
   overlay.querySelectorAll('[data-posisi]').forEach(input=>input.addEventListener('input',()=>{
     pref=simpanPreferensiTema({[input.dataset.posisi]:+input.value});pasangTema(pref);
   }));
+  overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>b.addEventListener('click',()=>terapkan({gayaMasuk:b.dataset.pilihGaya})));
   overlay.querySelector('[data-pilih-gambar]').onclick=()=>berkas.click();
   /* Gambar baru: jendela Atur Potongan dibuka DULU. Batal = tidak ada yang berubah. */
   let sibuk=false;

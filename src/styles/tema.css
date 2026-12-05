@@ -262,15 +262,80 @@ html[data-tema][data-route="login"] .login-link:hover{color:var(--kaca-tinta,var
 html[data-tema][data-route="login"] .login-ghost{background:var(--t-isian);border-color:var(--t-garis);color:var(--kaca-tinta,var(--t-tinta))}
 html[data-tema][data-route="login"] .login-ghost:hover{background:var(--t-kartu2)}
 html[data-tema][data-route="login"] .login-version{background:var(--kaca2,var(--t-kartu2));border-color:var(--t-garis);color:var(--kaca-aksen,var(--t-aksen))}
+
+/* ======================================================= Gaya halaman Masuk "Bingkai Sobek" (v1.4.37)
+   Pilihan kedua selain Kaca. Gambar tema dibingkai di tengah layar (luar bingkai diredupkan),
+   formulir Masuk berdiri di atas kertas pekat bertepi sobek di kiri, dan nama sekolah tampil besar
+   di atas gambar pada papan gelap. Hanya penataan ulang dengan CSS: isi, urutan, dan fungsi
+   formulir Masuk tidak berubah. Warna kertas, kolom, dan teks memakai pasangan warna tema yang
+   sudah diuji kontrasnya (kartu, kartu2, tinta, redup, aksen). Gambar bergerak ikut terlihat
+   di dalam bingkai karena bingkai itu bening. */
+/* Flex + margin:auto = tengah yang aman: bila bingkai lebih tinggi dari layar (pesan galat
+   muncul, layar pendek), halaman menggulir dan bagian atas tidak pernah terpotong. */
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-stage{display:flex;padding:clamp(12px,3vw,40px)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{position:relative;isolation:isolate;width:min(1160px,100%);min-height:min(700px,calc(100dvh - 2*clamp(12px,3vw,40px)));
+  margin:auto;border-radius:22px;overflow:hidden;
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.38),0 30px 70px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.18);
+  --kertas:clamp(360px,40%,470px);
+  grid-template-columns:var(--kertas) minmax(0,1fr);grid-template-rows:1fr auto;
+  grid-template-areas:"kartu ." "kredit brand";gap:0 28px;padding:0 clamp(18px,3vw,40px) clamp(18px,3vw,34px) 0}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--kertas) + 74px);z-index:-1;
+  background:linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian);
+  clip-path:polygon(0 0,calc(100% - 35px) 0.0%,calc(100% - 25px) 0.6%,calc(100% - 43px) 1.8%,calc(100% - 37px) 2.7%,calc(100% - 45px) 3.6%,calc(100% - 39px) 4.2%,calc(100% - 51px) 5.4%,calc(100% - 52px) 7.1%,calc(100% - 41px) 8.4%,calc(100% - 57px) 8.9%,calc(100% - 43px) 9.5%,calc(100% - 61px) 10.7%,calc(100% - 55px) 11.3%,calc(100% - 56px) 12.5%,calc(100% - 51px) 14.3%,calc(100% - 50px) 16.1%,calc(100% - 41px) 16.7%,calc(100% - 43px) 17.9%,calc(100% - 32px) 18.7%,calc(100% - 40px) 19.6%,calc(100% - 39px) 21.4%,calc(100% - 27px) 22.5%,calc(100% - 37px) 23.2%,calc(100% - 38px) 25.0%,calc(100% - 42px) 26.8%,calc(100% - 28px) 27.4%,calc(100% - 42px) 28.6%,calc(100% - 40px) 30.4%,calc(100% - 35px) 31.4%,calc(100% - 45px) 32.1%,calc(100% - 49px) 33.9%,calc(100% - 37px) 34.9%,calc(100% - 47px) 35.7%,calc(100% - 34px) 36.9%,calc(100% - 43px) 37.5%,calc(100% - 35px) 39.3%,calc(100% - 33px) 41.1%,calc(100% - 31px) 42.9%,calc(100% - 23px) 43.9%,calc(100% - 20px) 44.6%,calc(100% - 14px) 45.3%,calc(100% - 13px) 46.4%,calc(100% - 8px) 48.2%,calc(100% - 0px) 49.4%,calc(100% - 4px) 50.0%,calc(100% - 0px) 51.2%,calc(100% - 9px) 51.8%,calc(100% - 8px) 53.6%,calc(100% - 0px) 54.7%,calc(100% - 15px) 55.4%,calc(100% - 9px) 56.1%,calc(100% - 14px) 57.1%,calc(100% - 4px) 57.9%,calc(100% - 13px) 58.9%,calc(100% - 5px) 59.9%,calc(100% - 23px) 60.7%,calc(100% - 25px) 62.5%,calc(100% - 28px) 64.3%,calc(100% - 15px) 65.4%,calc(100% - 32px) 66.1%,calc(100% - 28px) 67.9%,calc(100% - 22px) 68.8%,calc(100% - 23px) 69.6%,calc(100% - 16px) 70.3%,calc(100% - 21px) 71.4%,calc(100% - 16px) 72.1%,calc(100% - 18px) 73.2%,calc(100% - 12px) 74.4%,calc(100% - 20px) 75.0%,calc(100% - 13px) 75.8%,calc(100% - 20px) 76.8%,calc(100% - 7px) 78.0%,calc(100% - 22px) 78.6%,calc(100% - 16px) 79.2%,calc(100% - 24px) 80.4%,calc(100% - 11px) 81.0%,calc(100% - 24px) 82.1%,calc(100% - 32px) 83.9%,calc(100% - 22px) 84.5%,calc(100% - 39px) 85.7%,calc(100% - 48px) 87.5%,calc(100% - 50px) 89.3%,calc(100% - 43px) 90.4%,calc(100% - 54px) 91.1%,calc(100% - 55px) 92.9%,calc(100% - 43px) 94.1%,calc(100% - 60px) 94.6%,calc(100% - 61px) 96.4%,calc(100% - 54px) 98.2%,calc(100% - 46px) 98.8%,calc(100% - 47px) 100.0%,0 100%);filter:drop-shadow(0 0 0 transparent)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-card-slot{justify-self:stretch;align-self:center;width:auto;padding:clamp(18px,3vw,34px) clamp(20px,3vw,38px) 8px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;max-width:380px;margin:0 auto}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell-head{text-align:left}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-crest-row{justify-content:flex-start}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell-head h2{font-size:clamp(22px,2.2vw,28px);letter-spacing:.02em;color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell-head p,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .role-btn:not(.active),html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .password-toggle{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field:focus-within,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .role-switch,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-version{background:var(--t-kartu2)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field{border-color:transparent;border-radius:999px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field:focus-within{border-color:var(--t-utama)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .input,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .input:focus{color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .input::placeholder{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-link,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-version{color:var(--t-aksen)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-submit{border-radius:999px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit{align-self:end;justify-self:start;margin:0 0 0 clamp(20px,3vw,38px);background:none;border:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 0 14px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit::before{left:0}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-copy{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-name{color:var(--t-tinta)}
+/* Nama sekolah di atas gambar: papan gelap (hitam >= 62%) + blur, jadi teks putih selalu
+   >= 6 : 1 walau gambar di belakangnya putih bersih. */
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand{align-self:end;justify-self:end;text-align:right;flex-direction:row-reverse;gap:16px;
+  background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.16);border-radius:18px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 14px 34px rgba(0,0,0,.3);padding:14px 20px;max-width:min(100%,620px)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-app{color:rgba(255,255,255,.86)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-text strong{color:#fff;font-size:clamp(20px,2.6vw,36px);line-height:1.08;letter-spacing:.01em}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-tagline{color:rgba(255,255,255,.88)}
+/* Layar sempit (HP, tablet tegak): bingkai memenuhi layar, kertas menjadi kartu pekat di tengah,
+   nama sekolah di atas, pengembang di bawah pada kertas yang sama warnanya. */
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-stage{padding:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{min-height:calc(100dvh - 20px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;
+    grid-template-areas:"brand" "kartu" "kredit";gap:12px;padding:14px;border-radius:18px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout::before{display:none}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand{justify-self:center;width:min(460px,100%);flex-direction:row;text-align:left;padding:12px 14px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-text strong{font-size:clamp(17px,5vw,24px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-card-slot,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit{background:linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian);border-radius:18px;box-shadow:0 12px 28px rgba(0,0,0,.22)}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-card-slot{padding:18px 16px 12px;align-self:center;justify-self:center;width:min(460px,100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit{justify-self:center;width:min(460px,100%);margin:0;padding:10px 14px 10px 22px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit::before{left:10px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{min-height:0;grid-template-columns:var(--kertas) minmax(0,1fr);grid-template-rows:1fr auto;grid-template-areas:"kartu ." "kredit brand"}
+}
 }
 
 /* ======================================================= Jendela Atur Potongan Gambar (v1.4.32)
    Berlaku dengan atau tanpa tema. Panggung menyesuaikan tinggi layar, jadi tombol Pasang tetap
    terjangkau di HP potret, HP mendatar, tablet, laptop, dan PC. */
 .pemotong-gambar{width:min(760px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;background-color:#f3fbfb}
-.pilihan-rasio{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-.pilihan-rasio .tab{min-height:36px;padding:7px 12px;font-size:12px}
-.pilihan-rasio .tab[aria-pressed="true"]{background:var(--maroon,#7d1d3f);border-color:var(--maroon,#7d1d3f);color:#fff}
+.pilihan-rasio,.pilihan-gaya-masuk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.pilihan-rasio .tab,.pilihan-gaya-masuk .tab{min-height:36px;padding:7px 12px;font-size:12px}
+.pilihan-rasio .tab[aria-pressed="true"],.pilihan-gaya-masuk .tab[aria-pressed="true"]{background:var(--maroon,#7d1d3f);border-color:var(--maroon,#7d1d3f);color:#fff}
+/* Di dalam aplikasi bertema, aturan .tab tema lebih kuat; pilihan yang aktif tetap ditandai. */
+html[data-tema][data-di-aplikasi] .pilihan-rasio .tab[aria-pressed="true"],html[data-tema][data-di-aplikasi] .pilihan-gaya-masuk .tab[aria-pressed="true"]{background:var(--t-utama);border-color:var(--t-utama);color:var(--t-teks-utama)}
 .panggung-potong{position:relative;height:clamp(200px,48vh,440px);border-radius:14px;overflow:hidden;
   background:#1d232b repeating-conic-gradient(#232a33 0 25%,#1b2027 0 50%) 0 0/18px 18px;touch-action:none;user-select:none;-webkit-user-select:none}
 .panggung-potong img{position:absolute;display:block;max-width:none;pointer-events:none}

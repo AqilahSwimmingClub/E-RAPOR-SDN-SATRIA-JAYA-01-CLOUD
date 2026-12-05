@@ -22,6 +22,8 @@ const KUNCI_ASLI=`${TEMA_SENDIRI}-asli`;
 const KUNCI_GERAK=`${TEMA_SENDIRI}-gerak`;
 export const JENIS_GERAK=Object.freeze(['animasi','video']);
 export const BATAS_GERAK_MB=15;
+/* Gaya halaman Masuk saat tema aktif (v1.4.37): papan kaca, atau bingkai dengan kertas bertepi sobek. */
+export const GAYA_MASUK=Object.freeze(['kaca','bingkai']);
 
 /* ------------------------------------------------------------------ Hitungan warna (murni) */
 export function parseWarna(teks){
@@ -127,7 +129,7 @@ export function turunkanWarnaSendiri(rataRata){
 /* posisiX/posisiY (0-100) memilih bagian foto yang terlihat. Gambar selalu menutup layar
    penuh tanpa gepeng (cover), jadi foto potret di laptop atau foto mendatar di HP pasti
    terpotong; guru menggeser sendiri bagian yang ingin terlihat - misalnya wajah. */
-const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null,bergerak:null});
+const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null,bergerak:null,gayaMasuk:'kaca'});
 /* ------------------------------------------------------------------ Papan kaca halaman Masuk (v1.4.36)
    Papan identitas sekolah, papan pengembang, dan kotak Masuk dibuat tembus pandang (kaca buram).
    Seberapa tembus dihitung dari GAMBAR YANG TERPASANG: bagian tergelap dan terterang gambar
@@ -233,7 +235,8 @@ export function bacaPreferensiTema(){
     return {id:data.id,kecerahan,posisiX:posisiAman(data.posisiX),posisiY:posisiAman(data.posisiY),
       warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null,
       potongan:data.potongan?potonganAman(data.potongan):null,
-      bergerak:JENIS_GERAK.includes(data.bergerak)?data.bergerak:null};
+      bergerak:JENIS_GERAK.includes(data.bergerak)?data.bergerak:null,
+      gayaMasuk:GAYA_MASUK.includes(data.gayaMasuk)?data.gayaMasuk:'kaca'};
   }catch{return {...PREF_BAWAAN};}
 }
 export function simpanPreferensiTema(pref){
@@ -271,11 +274,12 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const warna=warnaUntuk(pref);
   const gambar=pref.id===TEMA_SENDIRI?gambarSendiri:tema?.gambar;
   if(!tema||!warna||!gambar){
-    delete root.dataset.tema;delete root.dataset.temaGelap;
+    delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;
     [...VARIABEL_TEMA,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
     return;
   }
   root.dataset.tema=tema.id;
+  root.dataset.gayaMasuk=GAYA_MASUK.includes(pref.gayaMasuk)?pref.gayaMasuk:'kaca';
   if(tema.gelap)root.dataset.temaGelap='1';else delete root.dataset.temaGelap;
   for(const [kunci,nilai] of Object.entries(warna))root.style.setProperty(`--t-${kebab(kunci)}`,nilai);
   /* Alamat gambar dijadikan alamat penuh. url() relatif di dalam variabel CSS dibaca relatif
@@ -586,6 +590,8 @@ export async function pasangKacaMasuk(panggung){
   const pref=bacaPreferensiTema();const warna=warnaUntuk(pref);
   const tema=temaById(pref.id);const gambar=pref.id===TEMA_SENDIRI?urlGambarSendiri:tema?.gambar;
   if(!warna||!gambar||!panggung.isConnected||!document.documentElement.dataset.tema)return false;
+  /* Gaya Bingkai memakai kertas pekat, bukan kaca. */
+  if(pref.gayaMasuk==='bingkai')return false;
   const alamat=/^data:/.test(gambar)?gambar:new URL(gambar,document.baseURI).href;
   const img=new Image();
   const dimuat=await new Promise(selesai=>{img.onload=()=>selesai(true);img.onerror=()=>selesai(false);img.src=alamat;});
