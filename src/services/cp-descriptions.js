@@ -465,8 +465,13 @@ const MAKS_KOMPETENSI_RAPOR=2;
    kompetensi mata pelajaran lain. */
 export function composeReportButirDescription({studentName='',butir=[],finalScore=null,
   rubric=null}={}){
-  const daftar=(Array.isArray(butir)?butir:[]).filter(Boolean);
-  if(!daftar.length)return null;
+  const semua=(Array.isArray(butir)?butir:[]).filter(Boolean);
+  if(!semua.length)return null;
+  /* BUTIR CP MANUAL DIDAHULUKAN (v1.4.20). Butir yang ditulis guru sendiri adalah pilihan sadar
+     untuk rombelnya. Dulu butir manual bernomor urut 900+ sehingga selalu berada di belakang
+     butir bawaan dan tidak pernah tersebut di rapor selama dua butir bawaan aktif. Urutan di
+     dalam masing-masing kelompok tetap. */
+  const daftar=[...semua.filter(item=>item.isDefault===false),...semua.filter(item=>item.isDefault!==false)];
   /* Rapor memakai rumusan PENGETAHUAN sebagai bahasa dasarnya - inilah bahasa capaian
      kompetensi satu semester - lalu meringkasnya. */
   const isi=daftar.slice(0,MAKS_KOMPETENSI_RAPOR)
