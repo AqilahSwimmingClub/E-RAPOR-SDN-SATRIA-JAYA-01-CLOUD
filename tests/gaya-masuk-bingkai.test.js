@@ -37,12 +37,10 @@ test('D. kertas pekat & kolom memakai pasangan warna tema yang lulus kontras (se
     for(const t of ['tinta','redup','aksen'])assert.ok(rasioKontras(parseWarna(w[t]),kertas)>=4.5,`${t} di kertas`);
     for(const t of ['tinta','redup'])assert.ok(rasioKontras(parseWarna(w[t]),kolom)>=4.5,`${t} di kolom`);
   }
-  /* Nama sekolah: putih di papan hitam 62% di atas gambar seputih apa pun. */
-  const papan=campur({...hitam,a:0.62},putih);
-  assert.ok(rasioKontras(putih,papan)>=4.5);
-  assert.ok(rasioKontras(campur({...putih,a:0.86},papan),papan)>=4.5,'teks kecil putih 86%');
+  /* Nama sekolah (v1.4.40): papan pekat warna utama tema -> utamaHover, teks putih. */
+  for(const w of daftar)for(const k of ['utama','utamaHover'])assert.ok(rasioKontras(putih,parseWarna(w[k]))>=4.5,`putih di ${k}`);
   const css=read('src/styles/tema.css');
-  assert.match(css,new RegExp(`${B.replace(/[[\]]/g,'\\$&')} \\.login-brand\\{[^}]*background:rgba\\(0,0,0,\\.62\\)`));
+  assert.match(css,new RegExp(`${B.replace(/[[\]]/g,'\\$&')} \\.login-brand\\{[^}]*background:linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)`));
 });
 test('E. tengah yang aman (bisa digulir) dan tombol peran aktif tidak ditimpa warna redup',()=>{
   const css=read('src/styles/tema.css');

@@ -36,7 +36,7 @@ test('C. jendela gambar bening: warna kartu dari bayangan, sehingga foto/video t
   assert.ok(c.includes(`${P} .login-layout{position:relative;isolation:isolate;margin:auto;`));
   assert.match(c,/border-radius:34px;overflow:hidden;/);
 });
-test('D. formulir di kertas pekat: teks tema lulus kontras; nama sekolah putih di papan hitam',()=>{
+test('D. formulir di kertas pekat: teks tema lulus kontras; nama sekolah putih di papan warna tema',()=>{
   const putih={r:255,g:255,b:255,a:1},hitam={r:0,g:0,b:0,a:1};
   const daftar=[...DAFTAR_TEMA.filter(t=>t.warna).map(t=>t.warna),...[[200,40,40],[30,30,30],[40,120,60]].map(([r,g,b])=>turunkanWarnaSendiri({r,g,b,a:1}))];
   for(const w of daftar){
@@ -45,11 +45,10 @@ test('D. formulir di kertas pekat: teks tema lulus kontras; nama sekolah putih d
     const kolom=campur(parseWarna(w.kartu2),kertas);
     for(const t of ['tinta','redup'])assert.ok(rasioKontras(parseWarna(w[t]),kolom)>=4.5,`${t} di kolom`);
   }
-  const papan=campur({...hitam,a:0.62},putih);
-  assert.ok(rasioKontras(campur({...putih,a:0.86},papan),papan)>=4.5);
+  for(const w of daftar)for(const k of ['utama','utamaHover'])assert.ok(rasioKontras(putih,parseWarna(w[k]))>=4.5,`putih di ${k}`);
   const c=css(),esc=P.replace(/[[\]]/g,'\\$&');
-  assert.match(c,new RegExp(`${esc} \\.login-brand\\{[^}]*background:rgba\\(0,0,0,\\.62\\)`));
-  assert.match(c,new RegExp(`${esc} \\.login-credit\\{[^}]*background:rgba\\(0,0,0,\\.62\\)`));
+  assert.match(c,new RegExp(`${esc} \\.login-brand\\{[^}]*background:linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)`));
+  assert.match(c,new RegExp(`${esc} \\.login-credit\\{[^}]*background:linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)`));
   assert.ok(c.includes(`${P} .login-shell .role-btn:not(.active),`),'tombol peran aktif tidak ditimpa warna redup');
 });
 test('E. layar sempit: satu kolom, jendela gambar di atas, pengembang di kaki kartu',()=>{
@@ -89,4 +88,15 @@ test('I. video Panel dipasang di dalam kartu, gaya lain tetap di panggung',()=>{
   assert.match(svc,/const utuh=pref\.gayaMasuk==='panel';/);
   assert.match(svc,/const tempat=utuh&&panggung\.querySelector\('\.login-layout'\)\|\|panggung;/);
   assert.match(svc,/tempat\.prepend\(wadah\);/);
+});
+test('J. v1.4.40: papan nama tidak hitam lagi dan tulisannya tidak terlalu besar (Panel & Bingkai)',()=>{
+  const c=css();
+  assert.ok(!c.includes('rgba(0,0,0,.62)'),'tidak ada papan hitam');
+  for(const g of ['panel','bingkai']){
+    const X=`html[data-tema][data-route="login"][data-gaya-masuk="${g}"]`;
+    const aturan=c.slice(c.indexOf(`${X} .login-brand-text strong{`)).split('}')[0];
+    const maks=Number(aturan.match(/font-size:clamp\(\d+px,[\d.]+vw,(\d+)px\)/)[1]);
+    assert.ok(maks<=19,`${g}: nama sekolah maksimal 19px (sebelumnya 24-36px)`);
+    assert.ok(!/opacity/.test(c.slice(c.indexOf(`${X} .login-brand-app{`)).split('}')[0]),'teks kecil putih penuh');
+  }
 });
