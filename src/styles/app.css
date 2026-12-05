@@ -1613,3 +1613,10 @@ select.input option{background:#fff;color:var(--light-ink)}
   .lan-aksi{flex-direction:column}
   .lan-aksi .btn{width:100%;justify-content:center}
 }
+
+/* Nilai Rapor dari Import/Input Manual di tab Nilai Otomatis (v1.4.23) */
+.nilai-rapor-dipakai{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#e6f6ee;border:1px solid #bfe5d0;color:#1f5a3d}
+.nilai-rapor-dipakai b{grid-column:1/-1;font-size:10px;color:#2d6148}
+.nilai-rapor-dipakai strong{font-size:24px;line-height:1.1}
+.nilai-rapor-dipakai span{font-size:11px;color:#2d6148}
+.nilai-manual-banner{margin-bottom:14px}

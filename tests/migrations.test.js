@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.22 uses versionCode 61 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.22');
-  assert.equal(VERSION_CODE,61);
+test('release v1.4.23 uses versionCode 62 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.23');
+  assert.equal(VERSION_CODE,62);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.23 menampilkan Nilai Rapor dari Import/Input Manual pada tab Nilai Otomatis.
+     Bentuk database tidak berubah.
 
      Rilis 1.4.22: deskripsi mencatat Butir CP dasarnya; penggantian Butir CP aktif menyusun ulang
      deskripsi otomatis dan menandai deskripsi yang diedit/dikunci. Bentuk database tidak berubah
@@ -135,10 +138,10 @@ test('release v1.4.22 uses versionCode 61 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.22-GANTI-CP-DESKRIPSI');
-  /* Rilis sebelumnya bergeser ke 1.4.21 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.23-NILAI-IMPORT-TERLIHAT');
+  /* Rilis sebelumnya bergeser ke 1.4.22 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.21',versionCode:60});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.22',versionCode:61});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
