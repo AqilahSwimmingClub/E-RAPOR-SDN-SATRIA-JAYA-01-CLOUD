@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.30 uses versionCode 69 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.30');
-  assert.equal(VERSION_CODE,69);
+test('release v1.4.31 uses versionCode 70 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.31');
+  assert.equal(VERSION_CODE,70);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.31 membuat halaman Masuk ikut tema (gambar, foto sendiri, warna tombol & kolom).
+     Hanya CSS dan penanda di <html>; database tetap.
 
      Rilis 1.4.30 membatasi tema tampilan hanya pada halaman aplikasi; halaman Login tetap
      asli. Hanya CSS dan penanda di <html>; database tetap.
@@ -160,10 +163,10 @@ test('release v1.4.30 uses versionCode 69 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.30-TEMA-HANYA-APLIKASI');
-  /* Rilis sebelumnya bergeser ke 1.4.29 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.31-LOGIN-IKUT-TEMA');
+  /* Rilis sebelumnya bergeser ke 1.4.30 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.29',versionCode:68});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.30',versionCode:69});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

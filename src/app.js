@@ -132,8 +132,9 @@ function scheduleSessionExpiry(activeSession){
 function mount(requestedRoute){
   /* Jendela milik halaman sebelumnya tidak boleh menutupi halaman yang baru dibuka. */
   closeOpenDialogs();
-  /* Tema tampilan hanya untuk halaman aplikasi (setelah login). Login, Aktivasi, Lisensi, dan
-     Setup Awal selalu memakai tampilan aslinya, apa pun tema yang dipilih (v1.4.30). */
+  /* Tema tampilan berlaku di halaman aplikasi dan halaman Masuk (v1.4.31). Aktivasi Pemilik,
+     Aktivasi Lisensi, dan Setup Awal - halaman sekali pakai - tetap memakai tampilan aslinya.
+     Penanda dicabut di awal setiap perpindahan dan dipasang lagi oleh halaman yang ikut tema. */
   document.documentElement.removeAttribute('data-di-aplikasi');
   session=getSession();
   refreshLicenseState();
@@ -179,6 +180,7 @@ function mount(requestedRoute){
   document.documentElement.dataset.route=route;
   app.innerHTML='';
   if(route==='login'){
+    document.documentElement.setAttribute('data-di-aplikasi','');
     app.append(renderLogin({onSuccess:(s)=>{session=s;navigate('dashboard')},
       onActivate:()=>navigate('activation'),
       /* Lisensi ternyata sudah dicabut ketika pengguna mencoba masuk: aplikasi kembali ke

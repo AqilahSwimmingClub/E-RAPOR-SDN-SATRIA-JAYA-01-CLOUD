@@ -167,14 +167,31 @@ test('Q. pita gambar Dashboard hanya tampil saat tema bergambar aktif dan tidak 
   assert.match(css,/@media print\{\.tema-pita\{display:none!important\}\}/);
 });
 
-test('R. tema tidak memengaruhi halaman di luar aplikasi (Login, Aktivasi, Lisensi, Setup Awal)',()=>{
+test('R. tema berlaku di aplikasi dan halaman Masuk; halaman sekali pakai tetap asli',()=>{
   const css=read('src/styles/tema.css');const app=read('src/app.js');
-  /* Setiap aturan tema mensyaratkan penanda data-di-aplikasi, yang hanya dipasang saat
-     tampilan aplikasi (renderLayout) digambar dan dicabut di awal setiap perpindahan halaman. */
-  const tanpaPenanda=css.match(/html\[data-tema\](?!\[data-di-aplikasi\])/g)||[];
-  assert.equal(tanpaPenanda.length,0,'tidak ada aturan tema yang berlaku di halaman Login');
-  assert.match(app,/function mount\(requestedRoute\)\{\s*\/\*[^]*?\*\/\s*closeOpenDialogs\(\);\s*\/\*[^]*?\*\/\s*document\.documentElement\.removeAttribute\('data-di-aplikasi'\);/);
+  /* Aturan umum tema mensyaratkan penanda data-di-aplikasi (atau khusus halaman Masuk). */
+  const tanpaPenanda=css.match(/html\[data-tema\](?!\[data-di-aplikasi\]|\[data-route="login"\])/g)||[];
+  assert.equal(tanpaPenanda.length,0,'tidak ada aturan tema yang bocor ke Aktivasi/Lisensi/Setup Awal');
+  assert.match(app,/document\.documentElement\.removeAttribute\('data-di-aplikasi'\);\n  session=getSession\(\);/,'penanda dicabut setiap pindah halaman');
+  assert.match(app,/if\(route==='login'\)\{\n    document\.documentElement\.setAttribute\('data-di-aplikasi',''\);\n    app\.append\(renderLogin\(/);
   assert.match(app,/document\.documentElement\.setAttribute\('data-di-aplikasi',''\);\n  app\.append\(renderLayout\(/);
-  const iLogin=app.indexOf("app.append(renderLogin("),iPasang=app.indexOf("setAttribute('data-di-aplikasi'");
-  assert.ok(iLogin>0&&iPasang>iLogin,'penanda dipasang setelah cabang Login, bukan sebelumnya');
+  for(const gerbang of ['renderLicenseActivation','renderSchoolSetup','renderOwnerActivation']){
+    const i=app.indexOf(`app.append(${gerbang}(`);const potong=app.slice(Math.max(0,i-160),i);
+    assert.ok(i>0&&!potong.includes("setAttribute('data-di-aplikasi'"),`${gerbang} tidak ikut tema`);
+  }
+});
+
+test('S. halaman Masuk memakai gambar & warna tema yang sama, kolom isian satu warna',()=>{
+  const css=read('src/styles/tema.css');const L='html\\[data-tema\\]\\[data-route="login"\\]';
+  assert.match(css,new RegExp(`${L} \\.login-stage\\{\\s*background-color:var\\(--t-kartu2\\);background-image:var\\(--t-lapis\\),var\\(--t-gambar\\)`),'gambar tema / foto sendiri + kecerahan');
+  assert.match(css,/background-position:center,var\(--t-posisi,center\)/);
+  assert.match(css,new RegExp(`${L} \\.login-shell \\.role-btn\\.active\\{background:var\\(--t-utama\\);color:var\\(--t-teks-utama\\)`));
+  assert.match(css,new RegExp(`${L} \\.login-submit\\{background:var\\(--t-utama\\);color:var\\(--t-teks-utama\\)`));
+  assert.match(css,new RegExp(`${L} \\.login-field\\{background:var\\(--t-isian\\)`));
+  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\]\[data-route="login"\] \.login-shell \.input,[\s\S]{0,200}\{background:transparent;border:0;box-shadow:none;color:var\(--t-tinta\)\}/,'tidak ada kotak putih di dalam kolom isian');
+  assert.match(css,new RegExp(`${L} \\.login-brand,${L} \\.login-credit\\{\\s*background:var\\(--t-papan\\)`),'tulisan di atas gambar diberi papan');
+  assert.match(css,new RegExp(`${L} \\.login-brand-text strong,${L} \\.login-credit-name\\{color:var\\(--t-teks-papan\\)`));
+  assert.match(css,new RegExp(`${L} \\.login-veil\\{display:none\\}`));
+  /* Semua aturan halaman Masuk hanya untuk layar. */
+  const i=css.indexOf('Halaman Masuk ikut tema');assert.ok(css.slice(i).includes('@media screen{'));
 });

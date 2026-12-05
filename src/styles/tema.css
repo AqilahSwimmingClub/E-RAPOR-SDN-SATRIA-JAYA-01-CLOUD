@@ -198,3 +198,53 @@ html[data-tema][data-di-aplikasi] .document-leger .leger-heading{background:var(
 html[data-tema][data-di-aplikasi] .document-leger .leger-heading strong{color:var(--t-teks-papan)}
 html[data-tema][data-di-aplikasi] .document-leger .leger-heading span{color:var(--t-teks-papan-redup)}
 }
+
+/* ======================================================= Halaman Masuk ikut tema (v1.4.31)
+   Latar memakai gambar tema yang sama dengan Dashboard (ilustrasi bawaan tema atau foto milik
+   guru, lengkap dengan kecerahan & posisi geser). Kartu, tombol peran, kolom isian, dan tombol
+   MASUK memakai pasangan warna tema yang sudah diuji kontrasnya. Tulisan identitas sekolah dan
+   pengembang yang berdiri di atas gambar diberi papan tema agar selalu terbaca, apa pun
+   gambarnya. "Kembalikan Tampilan Bawaan" mengembalikan halaman Masuk ke tampilan aslinya. */
+@media screen{
+html[data-tema][data-route="login"] .login-stage{
+  background-color:var(--t-kartu2);background-image:var(--t-lapis),var(--t-gambar);
+  background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat;color:var(--t-tinta)}
+html[data-tema][data-route="login"] .login-veil{display:none}
+html[data-tema][data-route="login"] .login-brand,html[data-tema][data-route="login"] .login-credit{
+  background:var(--t-papan);border:1px solid var(--t-garis);border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.16);
+  padding:10px 14px;width:max-content;max-width:100%}
+html[data-tema][data-route="login"] .login-credit{padding-left:18px}
+html[data-tema][data-route="login"] .login-credit::before{background:var(--t-aktif);left:8px;top:10px;bottom:10px}
+html[data-tema][data-route="login"] .login-brand-app,html[data-tema][data-route="login"] .login-credit-lead{color:var(--t-teks-papan-redup);text-shadow:none}
+html[data-tema][data-route="login"] .login-brand-text strong,html[data-tema][data-route="login"] .login-credit-name{color:var(--t-teks-papan);text-shadow:none}
+html[data-tema][data-route="login"] .login-brand-tagline,html[data-tema][data-route="login"] .login-credit-role,
+html[data-tema][data-route="login"] .login-credit-copy{color:var(--t-teks-papan-redup);text-shadow:none}
+html[data-tema][data-route="login"] .login-logo-fallback{background:var(--t-papan-hover);border-color:var(--t-garis);color:var(--t-teks-papan)}
+
+html[data-tema][data-route="login"] .login-shell{background:var(--t-kartu);border-color:var(--t-garis);box-shadow:0 22px 46px rgba(0,0,0,.2)}
+html[data-tema][data-route="login"] .login-shell-head h2{color:var(--t-tinta)}
+html[data-tema][data-route="login"] .login-shell-head p{color:var(--t-redup)}
+html[data-tema][data-route="login"] .login-help{background:var(--t-kartu2);border-color:var(--t-garis);color:var(--t-redup)}
+html[data-tema][data-route="login"] .login-shell .role-switch{background:var(--t-kartu2);border-color:var(--t-garis)}
+html[data-tema][data-route="login"] .login-shell .role-btn{background:transparent;color:var(--t-redup)}
+html[data-tema][data-route="login"] .login-shell .role-btn.active{background:var(--t-utama);color:var(--t-teks-utama);box-shadow:0 5px 14px rgba(0,0,0,.18)}
+/* Satu kolom isian = satu warna. Bingkai (.login-field) memegang warna isian tema; kotak input
+   di dalamnya selalu bening, jadi tidak ada lagi kotak putih di dalam kolom. */
+html[data-tema][data-route="login"] .login-field{background:var(--t-isian);border-color:var(--t-garis)}
+html[data-tema][data-route="login"] .login-field:focus-within{background:var(--t-isian);border-color:var(--t-utama);box-shadow:0 0 0 3px var(--t-rona)}
+html[data-tema][data-route="login"] .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle{color:var(--t-redup)}
+html[data-tema][data-route="login"] .login-field:focus-within .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle:hover{color:var(--t-aksen)}
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .input,
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .input:focus,
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{background:transparent;border:0;box-shadow:none;color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{color:var(--t-redup)}
+html[data-tema][data-route="login"] .login-shell .input::placeholder{color:var(--t-redup);opacity:1}
+html[data-tema][data-route="login"] .login-shell select.input option{background:var(--t-isian);color:var(--t-tinta)}
+html[data-tema][data-route="login"] .login-submit{background:var(--t-utama);color:var(--t-teks-utama);box-shadow:0 12px 26px rgba(0,0,0,.2)}
+html[data-tema][data-route="login"] .login-submit:hover{background:var(--t-utama-hover);filter:none;box-shadow:0 14px 30px rgba(0,0,0,.24)}
+html[data-tema][data-route="login"] .login-link{color:var(--t-aksen)}
+html[data-tema][data-route="login"] .login-link:hover{color:var(--t-tinta)}
+html[data-tema][data-route="login"] .login-ghost{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema][data-route="login"] .login-ghost:hover{background:var(--t-kartu2)}
+html[data-tema][data-route="login"] .login-version{background:var(--t-kartu2);border-color:var(--t-garis);color:var(--t-aksen)}
+}
