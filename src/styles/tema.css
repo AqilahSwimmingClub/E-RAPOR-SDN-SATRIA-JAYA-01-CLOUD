@@ -1,0 +1,170 @@
+/* TEMA TAMPILAN (v1.4.26) - dimuat SESUDAH app.css.
+
+   Aturan di sini hanya berlaku bila <html data-tema="..."> terpasang. Tanpa atribut itu (tema
+   Langit Biru) tidak satu pun aturan cocok, jadi tampilan bawaan tidak berubah sedikit pun.
+
+   Seluruhnya di dalam @media screen: kertas cetak, Simpan PDF, dan pratinjau cetak memakai aturan
+   @media print milik app.css yang tidak disentuh - rapor tetap putih resmi apa pun temanya.
+
+   Tidak ada warna yang ditulis mati di sini. Setiap papan memakai --t-papan / --t-kartu /
+   --t-isian / --t-utama / --t-aktif, dan setiap teks di atasnya memakai pasangannya sendiri
+   (--t-teks-papan, --t-tinta, --t-teks-utama, --t-teks-aktif). Pasangan ini diuji kontras
+   >= 4,5 : 1 di tests/tema-tampilan.test.js, termasuk di atas latar hitam dan putih. */
+@media screen{
+/* -------------------------------------------------- Variabel lama ikut warna tema */
+/* Hanya di dalam kerangka aplikasi dan jendela: halaman Masuk, Setup Awal, dan Aktivasi tetap
+   memakai tampilan resminya sendiri. */
+html[data-tema] .app-shell,html[data-tema] .modal-backdrop{
+  --maroon:var(--t-utama);--maroon-2:var(--t-utama-hover);
+  --ink:var(--t-tinta);--muted:var(--t-redup);--light-ink:var(--t-tinta);--light-muted:var(--t-redup);
+  --teks-utama:var(--t-tinta);--teks-kedua:var(--t-redup);
+  --sky-ink:var(--t-tinta);--sky-muted:var(--t-redup);--sky-accent:var(--t-aksen);--sky-line:var(--t-garis);
+  --card:var(--t-kartu);--line:var(--t-garis);--soft:var(--t-kartu2);
+  --kaca-1:var(--t-kartu);--kaca-2:var(--t-kartu);--kaca-3:var(--t-kartu);
+  --kaca-tepi:var(--t-garis);--kaca-tepi-kuat:var(--t-garis);
+  --kaca-bayang:0 12px 28px rgba(0,0,0,.16);
+  /* Warna aksen kartu ringkasan (garis atas, cincin) juga diambil dari tema. Hijau sukses dan
+     merah bahaya tetap, karena keduanya membawa arti, bukan hiasan. */
+  /* Di atas kartu bertint, hijau dan merah bawaan sedikit kurang pekat (4,46 : 1 di Sakura),
+     jadi keduanya dipekatkan tanpa mengubah artinya. */
+  --success:#1b6542;--danger:#a3303a;
+  --cyan:var(--t-utama);--teal:var(--t-aktif);--purple:var(--t-aksen);--amber:var(--t-aktif);
+}
+
+/* -------------------------------------------------- Latar bergambar */
+/* Gambar menutup layar penuh (cover) pada HP potret, tablet, laptop, maupun PC; yang berubah
+   hanya bagian yang terpotong, gambarnya tidak pernah gepeng. Halaman Cetak Nilai tetap putih
+   supaya tepi kertas di layar menyatu dengan kertasnya. */
+html[data-tema]:not([data-route="print"]) .app-shell{
+  background-color:var(--t-kartu2);
+  background-image:var(--t-lapis),var(--t-gambar);
+  background-size:cover,cover;background-position:center,center;background-repeat:no-repeat,no-repeat}
+
+/* -------------------------------------------------- Papan: sidebar, topbar, footer */
+html[data-tema] .sidebar{background:var(--t-papan);border-right:1px solid var(--t-garis);color:var(--t-teks-papan);box-shadow:none}
+html[data-tema] .brand-title{color:var(--t-teks-papan)}
+html[data-tema] .brand-sub,html[data-tema] .nav-section{color:var(--t-teks-papan-redup)}
+html[data-tema] .brand-mark{background:var(--t-papan-hover);color:var(--t-teks-papan);border-color:var(--t-garis)}
+html[data-tema] .nav-group-toggle,html[data-tema] .nav-item{color:var(--t-teks-papan)}
+html[data-tema] .nav-group-toggle:hover,html[data-tema] .nav-item:hover,
+html[data-tema] .nav-group.active-ancestor>.nav-group-toggle:not(.active){background:var(--t-papan-hover);color:var(--t-teks-papan)}
+html[data-tema] .nav-group-toggle.active,html[data-tema] .nav-item.active{background:var(--t-aktif);color:var(--t-teks-aktif);border:1px solid transparent;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+html[data-tema] .nav-group-toggle:focus-visible,html[data-tema] .nav-item:focus-visible{outline:2px solid var(--t-aktif)}
+html[data-tema] .sidebar-footer{border-top-color:var(--t-garis)}
+html[data-tema] .logout-btn,html[data-tema] .logout-btn:hover{color:var(--t-teks-papan)}
+html[data-tema] .logout-btn:hover{background:var(--t-papan-hover)}
+
+html[data-tema] .topbar{background:var(--t-papan);border-bottom:1px solid var(--t-garis);color:var(--t-teks-papan)}
+html[data-tema] .page-title,html[data-tema] .profile-text strong{color:var(--t-teks-papan)}
+html[data-tema] .page-sub,html[data-tema] .profile-text span{color:var(--t-teks-papan-redup)}
+html[data-tema] .mobile-menu,html[data-tema] .semester-chip,html[data-tema] .tombol-tema,
+html[data-tema] .topbar .btn-light{background:var(--t-papan-hover);color:var(--t-teks-papan);border:1px solid var(--t-garis)}
+html[data-tema] .topbar .btn-light:hover,html[data-tema] .tombol-tema:hover{background:var(--t-papan-hover);filter:brightness(.96)}
+html[data-tema] .footer{background:var(--t-papan);color:var(--t-teks-papan-redup);border-top:1px solid var(--t-garis);text-shadow:none}
+html[data-tema] .avatar-placeholder{background:var(--t-aktif);color:var(--t-teks-aktif)}
+html[data-tema] .drawer-backdrop{background:rgba(0,0,0,.45)}
+
+/* -------------------------------------------------- Judul halaman berdiri di atas gambar */
+/* Judul dan keterangan halaman dulu ditulis langsung di atas latar. Di atas gambar bertema,
+   teks seperti itu bisa tenggelam, jadi judul diberi papan sendiri yang sewarna sidebar. */
+html[data-tema] .page-head{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:14px 16px;box-shadow:0 8px 22px rgba(0,0,0,.14)}
+html[data-tema] .page-head h1{color:var(--t-teks-papan);text-shadow:none}
+html[data-tema] .page-head p{color:var(--t-teks-papan-redup);text-shadow:none}
+html[data-tema] .print-toolbar{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:10px 12px;color:var(--t-teks-papan-redup)}
+html[data-tema] .print-toolbar>span{color:var(--t-teks-papan-redup)}
+html[data-tema] .license-banner{background:var(--t-papan);color:var(--t-teks-papan);border-color:var(--t-garis)}
+
+/* -------------------------------------------------- Kartu dan panel */
+html[data-tema] .card,html[data-tema] .modal-card,html[data-tema] .stat-card,html[data-tema] .saved-table-card,
+html[data-tema] .users-table-card,html[data-tema] .cocurricular-table-card,html[data-tema] .intracurricular-table-card,
+html[data-tema] .reference-subject-card,html[data-tema] .admin-status-detail,html[data-tema] .empty-state,
+html[data-tema] .module-filter,html[data-tema] .report-tabs,html[data-tema] .promotion-list,html[data-tema] .completion-subject,
+html[data-tema] .admin-class-status,html[data-tema] .student-table-card,html[data-tema] .leger-table-card,
+html[data-tema] .import-preview-table,html[data-tema] .wide-table-card,html[data-tema] .master-data-layout,
+html[data-tema] .objective-card,html[data-tema] .attitude-list article,html[data-tema] .dash-stat,html[data-tema] .dash-panel,
+html[data-tema] .dash-hero{
+  background:var(--t-kartu);border-color:var(--t-garis);color:var(--t-tinta);box-shadow:var(--kaca-bayang)}
+html[data-tema] .card .card,html[data-tema] .modal-card .card,html[data-tema] .dash-panel .card,
+html[data-tema] .subject-row,html[data-tema] .detail-grid>div,html[data-tema] .preview-item,
+html[data-tema] .attendance-count,html[data-tema] .about-facts>div{background:var(--t-kartu2);border-color:var(--t-garis)}
+html[data-tema] .modal-card{background:var(--t-isian)}
+html[data-tema] .modal-backdrop{background:rgba(0,0,0,.5)}
+html[data-tema] .card h3,html[data-tema] .section-head h3,html[data-tema] .modal-card h3,html[data-tema] .modal-head h3,
+html[data-tema] .dash-hero h1,html[data-tema] .dash-stat-value,html[data-tema] .dash-panel-head h3,
+html[data-tema] .dash-bar-name,html[data-tema] .dash-bar-value,html[data-tema] .stat-value,
+html[data-tema] .subject-row .subject-name,html[data-tema] .field label{color:var(--t-tinta)}
+html[data-tema] .section-head p,html[data-tema] .modal-head p,html[data-tema] .modal-card p,html[data-tema] .dash-hero p,
+html[data-tema] .dash-stat-label,html[data-tema] .dash-stat-foot,html[data-tema] .dash-panel-head p,html[data-tema] .dash-empty,
+html[data-tema] .dash-axis,html[data-tema] .stat-label,html[data-tema] .stat-foot,html[data-tema] .muted,
+html[data-tema] .switch,html[data-tema] .subject-row .subject-parent,html[data-tema] .subject-row .subject-order{color:var(--t-redup)}
+
+/* -------------------------------------------------- Tabel */
+html[data-tema] .data-table th,html[data-tema] .data-table th.cell-actions{background:var(--t-kartu2);color:var(--t-tinta);border-bottom-color:var(--t-garis)}
+html[data-tema] .data-table td{color:var(--t-tinta);border-bottom-color:var(--t-garis)}
+html[data-tema] .data-table td>span{color:var(--t-redup)}
+html[data-tema] .data-table tbody tr:hover td{background:var(--t-rona)}
+html[data-tema] .data-table .cell-actions{background:var(--t-kartu)}
+
+/* -------------------------------------------------- Tombol: selalu sewarna tema */
+html[data-tema] .btn-primary,html[data-tema] .btn-primary:hover{color:var(--t-teks-utama);border-color:transparent}
+html[data-tema] .btn-primary{background:var(--t-utama)}
+html[data-tema] .btn-primary:hover{background:var(--t-utama-hover)}
+html[data-tema] .btn-light{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema] .btn-light:hover{background:var(--t-kartu2)}
+html[data-tema] .tab{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema] .tab.active{background:var(--t-utama);color:var(--t-teks-utama);border-color:var(--t-utama)}
+html[data-tema] .role-switch{background:var(--t-kartu2)}
+html[data-tema] .role-btn{color:var(--t-redup)}
+html[data-tema] .role-btn.active{background:var(--t-utama);color:var(--t-teks-utama)}
+
+/* -------------------------------------------------- Isian */
+html[data-tema] .input,html[data-tema] .password-wrap,html[data-tema] .password-toggle{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema] .input:focus{border-color:var(--t-utama);background:var(--t-isian);box-shadow:0 0 0 3px var(--t-rona)}
+html[data-tema] .readonly{background:var(--t-kartu2);color:var(--t-redup)}
+html[data-tema] select.input option{background:var(--t-isian);color:var(--t-tinta)}
+html[data-tema] input[type=checkbox],html[data-tema] input[type=radio],html[data-tema] input[type=range],
+html[data-tema] .switch input{accent-color:var(--t-utama)}
+
+/* -------------------------------------------------- Lencana, ikon, dan grafik */
+html[data-tema] .badge-a,html[data-tema] .badge-active,html[data-tema] .stat-icon,html[data-tema] .placeholder-icon,
+html[data-tema] .dash-stat-icon,html[data-tema] .dash-chip{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
+html[data-tema] .badge-inactive{background:var(--t-isian);color:var(--t-redup);border-color:var(--t-garis)}
+html[data-tema] .student-photo,html[data-tema] .student-initials,html[data-tema] .reference-class-grid article>span{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
+html[data-tema] .student-total strong,html[data-tema] .leger-card-list b{color:var(--t-aksen)}
+html[data-tema] .bar,html[data-tema] .dash-bar-track{background:var(--t-rona)}
+html[data-tema] .bar>span{background:var(--t-utama)}
+html[data-tema] .dash-donut-track{stroke:var(--t-rona)}
+html[data-tema] .dash-grid{stroke:var(--t-garis)}
+html[data-tema] .dash-line,html[data-tema] .dash-dot{stroke:var(--t-utama)}
+html[data-tema] .dash-dot{fill:var(--t-isian)}
+html[data-tema] .dash-fill-top{stop-color:var(--t-utama)}
+html[data-tema] .dash-stat-cyan,html[data-tema] .dash-stat-teal,html[data-tema] .dash-stat-purple,html[data-tema] .dash-stat-amber{border-color:var(--t-garis)}
+html[data-tema] .digital-gauge-ring{background:conic-gradient(var(--gauge-color) calc(var(--gauge-value)*1%),var(--t-kartu2) 0);box-shadow:inset 0 0 0 1px var(--t-garis),0 8px 24px rgba(0,0,0,.1)}
+html[data-tema] .digital-gauge-blue .digital-gauge-ring{--gauge-color:var(--t-aksen)}
+html[data-tema] .digital-gauge-gold .digital-gauge-ring{--gauge-color:var(--t-utama-hover)}
+}
+
+/* ======================================================== Jendela pemilih tema */
+.tombol-tema{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
+  background:rgba(255,255,255,.8);border:1px solid var(--sky-line);color:var(--sky-ink)}
+.pemilih-tema{width:min(760px,100%);max-height:88vh;overflow:auto}
+.daftar-tema{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+.pilihan-tema{position:relative;display:flex;flex-direction:column;gap:0;padding:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);color:var(--ink);text-align:left;min-height:44px}
+.pilihan-tema[aria-pressed="true"]{border-color:var(--maroon);box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+.pilihan-tema .contoh-tema{display:block;aspect-ratio:16/10;background-size:cover;background-position:center}
+.pilihan-tema .nama-tema{display:block;padding:8px 10px 2px;font-weight:800;font-size:13px}
+.pilihan-tema .ket-tema{display:block;padding:0 10px 9px;font-size:11px;color:var(--muted)}
+.pilihan-tema .tanda-tema{position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;display:none;place-items:center;background:var(--maroon);color:#fff}
+.pilihan-tema[aria-pressed="true"] .tanda-tema{display:grid}
+.contoh-warna-tema{display:flex;gap:4px;padding:0 10px 10px}
+.contoh-warna-tema i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
+.pengaturan-tema{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.pengaturan-tema .field{margin:0}
+.pengaturan-tema input[type=range]{width:100%;min-height:32px}
+.gambar-sendiri-aksi{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:520px){
+  .daftar-tema{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .pilihan-tema .ket-tema{display:none}
+  .gambar-sendiri-aksi .btn{flex:1}
+}
+@media print{.tombol-tema{display:none!important}}

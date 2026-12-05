@@ -1,0 +1,270 @@
+/* Tema tampilan per perangkat (v1.4.26). Lihat src/data/themes.js untuk aturan warnanya.
+
+   PILIHAN TEMA TIDAK MASUK DATABASE RAPOR. Ia disimpan di localStorage perangkat ini
+   (kunci kecil, beberapa puluh byte), dan gambar milik guru disimpan di IndexedDB terpisah -
+   bukan di localStorage, karena di versi web database rapor sendiri tinggal di localStorage dan
+   tidak boleh berebut ruang dengan foto. Menghapus, mengganti, atau gagal memuat tema tidak
+   pernah menyentuh nilai, siswa, maupun deskripsi; paling buruk tampilan kembali ke Langit Biru. */
+import { DAFTAR_TEMA, PASANGAN_KONTRAS, TEMA_BAWAAN, TEMA_SENDIRI, temaById } from '../data/themes.js';
+
+export const KUNCI_TEMA='erapor:tema-tampilan';
+export const KONTRAS_MINIMUM=4.5;
+export const BATAS_KECERAHAN=60;
+const DB_GAMBAR='erapor-tema';
+const STORE_GAMBAR='gambar';
+const SISI_GAMBAR_MAKS=1920;
+
+/* ------------------------------------------------------------------ Hitungan warna (murni) */
+export function parseWarna(teks){
+  const s=String(teks||'').trim().toLowerCase();
+  let m=s.match(/^#([0-9a-f]{3})$/);
+  if(m)return {r:parseInt(m[1][0]+m[1][0],16),g:parseInt(m[1][1]+m[1][1],16),b:parseInt(m[1][2]+m[1][2],16),a:1};
+  m=s.match(/^#([0-9a-f]{6})$/);
+  if(m)return {r:parseInt(m[1].slice(0,2),16),g:parseInt(m[1].slice(2,4),16),b:parseInt(m[1].slice(4,6),16),a:1};
+  m=s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/);
+  if(m)return {r:+m[1],g:+m[2],b:+m[3],a:m[4]===undefined?1:+m[4]};
+  throw new Error(`Warna tidak dikenali: ${teks}`);
+}
+export function campur(atas,bawah){
+  const a=atas.a;
+  return {r:atas.r*a+bawah.r*(1-a),g:atas.g*a+bawah.g*(1-a),b:atas.b*a+bawah.b*(1-a),a:1};
+}
+function kanal(c){c/=255;return c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4;}
+export function luminansi({r,g,b}){return 0.2126*kanal(r)+0.7152*kanal(g)+0.0722*kanal(b);}
+export function rasioKontras(x,y){
+  const [l1,l2]=[luminansi(x),luminansi(y)].sort((p,q)=>q-p);
+  return (l1+0.05)/(l2+0.05);
+}
+const HITAM={r:0,g:0,b:0,a:1},PUTIH={r:255,g:255,b:255,a:1};
+
+/* Warna papan yang benar-benar terlihat. Papan tembus pandang di atas gambar diuji di atas hitam
+   DAN putih: kedua ujung terburuk itu mengapit gambar apa pun. */
+function latarTerlihat(warna,kunci,bawah){
+  const papan=parseWarna(warna[kunci]);
+  if(papan.a>=1||!bawah)return [campur(papan,PUTIH)];
+  if(bawah==='latar')return [campur(papan,HITAM),campur(papan,PUTIH)];
+  return latarTerlihat(warna,bawah,'latar').map(dasar=>campur(papan,dasar));
+}
+
+export function periksaKontrasTema(warna){
+  return PASANGAN_KONTRAS.map(([teks,papan,bawah])=>{
+    const depan=parseWarna(warna[teks]);
+    const rasio=Math.min(...latarTerlihat(warna,papan,bawah).map(latar=>rasioKontras(depan,latar)));
+    return {teks,papan,rasio:Math.round(rasio*100)/100,lulus:rasio>=KONTRAS_MINIMUM};
+  });
+}
+
+function keHsl({r,g,b}){
+  r/=255;g/=255;b/=255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),l=(max+min)/2;
+  if(max===min)return {h:0,s:0,l};
+  const d=max-min,s=l>0.5?d/(2-max-min):d/(max+min);
+  const h=max===r?((g-b)/d+(g<b?6:0)):max===g?((b-r)/d+2):((r-g)/d+4);
+  return {h:h*60,s,l};
+}
+function hsl(h,s,l,a=1){
+  s=Math.min(1,Math.max(0,s));l=Math.min(1,Math.max(0,l));
+  const k=n=>(n+h/30)%12,q=s*Math.min(l,1-l);
+  const f=n=>Math.round(255*(l-q*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)))));
+  const [r,g,b]=[f(0),f(8),f(4)];
+  return a>=1?`#${[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('')}`:`rgba(${r},${g},${b},${a})`;
+}
+
+/* Pengaman terakhir: teks yang belum mencapai 4,5 : 1 digelapkan (di atas papan terang) atau
+   diterangkan (di atas papan gelap) sedikit demi sedikit sampai lulus. Tema bawaan sudah lulus
+   tanpa penyesuaian; pengaman ini terutama menjaga warna yang diturunkan dari foto guru. */
+export function amankanKontras(warnaAsal){
+  const warna={...warnaAsal};
+  for(let putaran=0;putaran<3;putaran++){
+    let berubah=false;
+    for(const [teks,papan,bawah] of PASANGAN_KONTRAS){
+      for(let langkah=0;langkah<60;langkah++){
+        const latar=latarTerlihat(warna,papan,bawah);
+        const depan=parseWarna(warna[teks]);
+        if(Math.min(...latar.map(x=>rasioKontras(depan,x)))>=KONTRAS_MINIMUM+0.05)break;
+        const gelapkan=Math.max(...latar.map(luminansi))>0.18;
+        const {h,s,l}=keHsl(depan);
+        warna[teks]=hsl(h,s,gelapkan?l-0.025:l+0.025);
+        berubah=true;
+      }
+    }
+    if(!berubah)break;
+  }
+  return warna;
+}
+
+/* Warna tema Gambar Sendiri diturunkan dari rata-rata warna foto: tombol mengambil rona foto
+   itu, papan tetap kaca terang yang pekat, dan teks dijamin lulus kontras. Foto yang hampir
+   tanpa warna (hitam-putih, abu-abu) memakai biru batu yang netral. */
+export function turunkanWarnaSendiri(rataRata){
+  let {h,s}=keHsl(rataRata);
+  if(s<0.12){h=210;s=0.32;}
+  s=Math.min(0.72,Math.max(0.38,s));
+  let lUtama=0.46;
+  while(lUtama>0.12&&rasioKontras(PUTIH,parseWarna(hsl(h,s,lUtama)))<4.8)lUtama-=0.02;
+  const utama=hsl(h,s,lUtama);
+  return amankanKontras({
+    papan:hsl(h,0.4,0.97,0.93),teksPapan:hsl(h,0.45,0.15),teksPapanRedup:hsl(h,0.3,0.32),
+    papanHover:hsl(h,0.55,0.9,0.95),aktif:hsl(h,0.65,0.82),teksAktif:hsl(h,0.6,0.13),
+    garis:hsl(h,0.4,0.45,0.3),
+    kartu:hsl(h,0.4,0.985,0.94),kartu2:hsl(h,0.5,0.94,0.95),tinta:hsl(h,0.4,0.14),redup:hsl(h,0.25,0.34),
+    isian:hsl(h,0.5,0.99),
+    utama,utamaHover:hsl(h,s,Math.max(0.08,lUtama-0.07)),teksUtama:'#ffffff',
+    aksen:hsl(h,s,Math.max(0.08,lUtama-0.04)),rona:hsl(h,s,lUtama,0.14),
+  });
+}
+
+/* ------------------------------------------------------------------ Preferensi perangkat */
+export function bacaPreferensiTema(){
+  try{
+    const data=JSON.parse(localStorage.getItem(KUNCI_TEMA)||'null');
+    if(!data||!temaById(data.id))return {id:TEMA_BAWAAN,kecerahan:0,warnaSendiri:null};
+    const kecerahan=Math.max(-BATAS_KECERAHAN,Math.min(BATAS_KECERAHAN,Math.round(+data.kecerahan||0)));
+    return {id:data.id,kecerahan,warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null};
+  }catch{return {id:TEMA_BAWAAN,kecerahan:0,warnaSendiri:null};}
+}
+export function simpanPreferensiTema(pref){
+  const sekarang=bacaPreferensiTema();
+  const berikut={...sekarang,...pref};
+  if(!temaById(berikut.id))berikut.id=TEMA_BAWAAN;
+  try{localStorage.setItem(KUNCI_TEMA,JSON.stringify(berikut));}catch{}
+  return berikut;
+}
+
+/* Lapisan peredup/penerang di atas gambar. Hanya gambarnya yang berubah; papan dan teks tidak. */
+export function lapisanKecerahan(kecerahan){
+  const k=Math.max(-BATAS_KECERAHAN,Math.min(BATAS_KECERAHAN,+kecerahan||0));
+  const warna=k<0?`rgba(0,0,0,${(-k/100).toFixed(2)})`:`rgba(255,255,255,${(k/100).toFixed(2)})`;
+  return `linear-gradient(${warna},${warna})`;
+}
+
+/* Set warna yang dipakai untuk pilihan tertentu. null = tampilan bawaan. */
+export function warnaUntuk(pref){
+  if(pref.id===TEMA_SENDIRI)return pref.warnaSendiri?amankanKontras(pref.warnaSendiri):null;
+  return temaById(pref.id)?.warna||null;
+}
+
+const kebab=kunci=>kunci.replace(/[A-Z]/g,huruf=>`-${huruf.toLowerCase()}`);
+export const VARIABEL_TEMA=Object.freeze(Object.keys(DAFTAR_TEMA.find(tema=>tema.warna).warna).map(kunci=>`--t-${kebab(kunci)}`));
+
+let urlGambarSendiri=null;
+
+/* Memasang tema pada <html>. Tanpa tema (Langit Biru, atau Gambar Sendiri yang gambarnya belum
+   ada) seluruh variabel dicabut dan aplikasi tampil persis seperti sebelum v1.4.26. */
+export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSendiri}={}){
+  if(typeof document==='undefined')return;
+  const root=document.documentElement;
+  const tema=temaById(pref.id);
+  const warna=warnaUntuk(pref);
+  const gambar=pref.id===TEMA_SENDIRI?gambarSendiri:tema?.gambar;
+  if(!tema||!warna||!gambar){
+    delete root.dataset.tema;delete root.dataset.temaGelap;
+    [...VARIABEL_TEMA,'--t-gambar','--t-lapis'].forEach(nama=>root.style.removeProperty(nama));
+    return;
+  }
+  root.dataset.tema=tema.id;
+  if(tema.gelap)root.dataset.temaGelap='1';else delete root.dataset.temaGelap;
+  for(const [kunci,nilai] of Object.entries(warna))root.style.setProperty(`--t-${kebab(kunci)}`,nilai);
+  /* Alamat gambar dijadikan alamat penuh. url() relatif di dalam variabel CSS dibaca relatif
+     terhadap berkas CSS yang memakainya (src/styles/), bukan terhadap halaman, sehingga
+     'assets/tema/x.svg' akan dicari di src/styles/assets/ dan gambar tidak pernah tampil. */
+  const alamat=/^data:/.test(gambar)?gambar:new URL(gambar,document.baseURI).href;
+  root.style.setProperty('--t-gambar',`url("${String(alamat).replace(/"/g,'%22')}")`);
+  root.style.setProperty('--t-lapis',lapisanKecerahan(pref.kecerahan));
+}
+
+/* Dipanggil sekali saat aplikasi dibuka. Tema bawaan dipasang seketika; gambar milik guru
+   dimuat dari IndexedDB lalu dipasang begitu siap. Kegagalan apa pun berakhir di Langit Biru. */
+export async function muatTemaAwal(){
+  const pref=bacaPreferensiTema();
+  pasangTema(pref);
+  if(pref.id!==TEMA_SENDIRI)return;
+  try{
+    const blob=await bacaGambarSendiri();
+    if(!blob)return;
+    await gantiUrlSendiri(blob);
+    pasangTema(pref);
+  }catch(error){console.warn('Gambar tema tidak dapat dimuat:',error?.message||error);}
+}
+
+/* Gambar dipasang sebagai data URL, bukan blob URL: blob URL sengaja tidak dipakai di luar
+   file-io.js karena tidak andal di WebView Android dan Electron. */
+function keDataUrl(blob){
+  return new Promise((resolve,reject)=>{
+    const baca=new FileReader();
+    baca.onload=()=>resolve(String(baca.result||''));
+    baca.onerror=()=>reject(baca.error||new Error('Gambar tidak dapat dibaca.'));
+    baca.readAsDataURL(blob);
+  });
+}
+async function gantiUrlSendiri(blob){
+  urlGambarSendiri=blob?await keDataUrl(blob):null;
+  return urlGambarSendiri;
+}
+export function urlGambarSendiriSaatIni(){return urlGambarSendiri;}
+
+/* ------------------------------------------------------------------ Gambar milik guru */
+function bukaDbGambar(){
+  return new Promise((resolve,reject)=>{
+    if(typeof indexedDB==='undefined'){reject(new Error('Perangkat ini tidak mendukung penyimpanan gambar.'));return;}
+    const req=indexedDB.open(DB_GAMBAR,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore(STORE_GAMBAR);
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error||new Error('Penyimpanan gambar tidak dapat dibuka.'));
+  });
+}
+async function transaksi(mode,kerja){
+  const db=await bukaDbGambar();
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction(STORE_GAMBAR,mode);
+      const req=kerja(tx.objectStore(STORE_GAMBAR));
+      tx.oncomplete=()=>resolve(req?.result);
+      tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Dibatalkan.'));
+    });
+  }finally{db.close();}
+}
+export async function bacaGambarSendiri(){return (await transaksi('readonly',store=>store.get(TEMA_SENDIRI)))||null;}
+export async function hapusGambarSendiri(){
+  await transaksi('readwrite',store=>store.delete(TEMA_SENDIRI));
+  await gantiUrlSendiri(null);
+}
+
+/* Foto dari galeri diperkecil (sisi terpanjang 1920px, JPEG) supaya ringan di HP lama, lalu
+   rata-rata warnanya dihitung untuk menurunkan warna tombol dan papan. */
+export async function siapkanGambarSendiri(file){
+  if(!file||!/^image\//.test(file.type||''))throw new Error('Pilih berkas gambar (JPG, PNG, atau WEBP).');
+  const bitmap=await bacaBitmap(file);
+  const skala=Math.min(1,SISI_GAMBAR_MAKS/Math.max(bitmap.width,bitmap.height));
+  const w=Math.max(1,Math.round(bitmap.width*skala)),h=Math.max(1,Math.round(bitmap.height*skala));
+  const kanvas=document.createElement('canvas');kanvas.width=w;kanvas.height=h;
+  const ctx=kanvas.getContext('2d');ctx.drawImage(bitmap,0,0,w,h);
+  bitmap.close?.();
+  const kecil=document.createElement('canvas');kecil.width=24;kecil.height=24;
+  const kctx=kecil.getContext('2d');kctx.drawImage(kanvas,0,0,24,24);
+  const px=kctx.getImageData(0,0,24,24).data;
+  let r=0,g=0,b=0,n=0;
+  for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];n++;}
+  const blob=await new Promise((resolve,reject)=>kanvas.toBlob(hasil=>hasil?resolve(hasil):reject(new Error('Gambar tidak dapat diproses.')),'image/jpeg',0.85));
+  return {blob,rataRata:{r:r/n,g:g/n,b:b/n,a:1}};
+}
+async function bacaBitmap(file){
+  if(typeof createImageBitmap==='function'){
+    try{return await createImageBitmap(file);}catch{}
+  }
+  const url=await keDataUrl(file);
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>reject(new Error('Gambar tidak dapat dibuka.'));
+    img.src=url;
+  });
+}
+export async function simpanGambarSendiri(file){
+  const {blob,rataRata}=await siapkanGambarSendiri(file);
+  await transaksi('readwrite',store=>store.put(blob,TEMA_SENDIRI));
+  await gantiUrlSendiri(blob);
+  return {warnaSendiri:turunkanWarnaSendiri(rataRata)};
+}
+
+export { DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI };

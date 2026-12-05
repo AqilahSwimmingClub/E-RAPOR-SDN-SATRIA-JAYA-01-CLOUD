@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.25 uses versionCode 64 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.25');
-  assert.equal(VERSION_CODE,64);
+test('release v1.4.26 uses versionCode 65 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.26');
+  assert.equal(VERSION_CODE,65);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.26 menambah Tema Tampilan per perangkat (7 tema bergambar + Gambar Sendiri).
+     Pilihan tema disimpan di luar database rapor, jadi bentuk database tidak berubah.
 
      Rilis 1.4.25 berisi audit seluruh rombel 1A-6D sebelum dijual ke sekolah lain.
      Bentuk database tidak berubah.
@@ -144,10 +147,10 @@ test('release v1.4.25 uses versionCode 64 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.25-AUDIT-SEMUA-KELAS');
-  /* Rilis sebelumnya bergeser ke 1.4.24 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.26-TEMA-TAMPILAN');
+  /* Rilis sebelumnya bergeser ke 1.4.25 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.24',versionCode:63});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.25',versionCode:64});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

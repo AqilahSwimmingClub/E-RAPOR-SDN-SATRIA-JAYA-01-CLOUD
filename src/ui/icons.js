@@ -27,6 +27,8 @@ const paths={
   upload:'<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
   rotate:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
   school:'<path d="m3 10 9-6 9 6-9 6-9-6Z"/><path d="M5 13v5h14v-5M9 21h6"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.4-1.2-1.7-1.2-3 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
   /* Tindakan yang menghapus data pantas punya lambangnya sendiri. Tanpa ini `icon('trash')`
      jatuh ke lambang berkas, dan tombol yang membuang data terlihat seperti tombol biasa. */
