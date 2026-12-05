@@ -441,8 +441,18 @@ export function fillAllIntracurricular(session,{subjectId,butirIds=[],
    kalimatnya disusun ulang dengan butir, jenis, dan predikat yang sama (v1.4.15). Catatan yang
    disunting guru, atau yang butirnya sudah tidak aktif, dibiarkan. */
 export function segarkanIntrakurikulerOtomatis(session,murid,mapelAktif){
-  let jumlah=0;
+  let jumlah=0;const butirNonaktif=[];const aktifPerMapel=new Map();
   for(const intra of listStudentIntracurricular(session,murid.id)){
+    /* Butir CP yang dipakai catatan ini sudah dinonaktifkan guru (mis. salah aktifkan lalu
+       diganti): kalimatnya tidak dikarang ulang dengan butir lain, tetapi guru diingatkan (v1.4.22). */
+    if(intra.subjectId&&mapelAktif.has(intra.subjectId)&&Array.isArray(intra.butirIds)&&intra.butirIds.length){
+      if(!aktifPerMapel.has(intra.subjectId)){
+        let ids=new Set();try{ids=new Set(listCpButirForSemester(session,intra.subjectId).map(item=>item.id));}catch{}
+        aktifPerMapel.set(intra.subjectId,ids);
+      }
+      const aktif=aktifPerMapel.get(intra.subjectId);
+      if(intra.butirIds.some(id=>!aktif.has(id))){butirNonaktif.push({subjectId:intra.subjectId});continue;}
+    }
     if(intra.status!=='AUTO'||!intra.subjectId||!mapelAktif.has(intra.subjectId)
       ||!Array.isArray(intra.butirIds)||!intra.butirIds.length)continue;
     try{
@@ -455,5 +465,5 @@ export function segarkanIntrakurikulerOtomatis(session,murid,mapelAktif){
       jumlah+=1;
     }catch{/* dibiarkan apa adanya */}
   }
-  return jumlah;
+  return {jumlah,butirNonaktif};
 }

@@ -1,4 +1,4 @@
-import { composeReportButirDescription, cpAcuanFor, kategoriRapor } from './cp-descriptions.js';
+import { butirKalimatRapor, composeReportButirDescription, cpAcuanFor, kategoriRapor, substansiButir } from './cp-descriptions.js';
 import { getAssessmentSettings } from './assessment.js';
 import { listCpButirForSemester } from './cp-butir.js';
 import { calculateReportScore, getReportScore } from './report.js';
@@ -161,7 +161,33 @@ export function getReportDescription(session,subjectId,studentId){
 export function saveReportDescription(session,subjectId,studentId,input){
   const current=getReportDescription(session,subjectId,studentId);if(current?.locked)throw new Error('Deskripsi sudah terkunci dan tidak dapat diubah.');
   const generated=generateReportDescription(session,subjectId,studentId);const text=String(input?.text||'').trim().slice(0,1500);if(!text)throw new Error('Deskripsi rapor wajib diisi.');let saved;
-  updateDb(db=>{const now=new Date().toISOString();saved={studentId,classId:session.classId,subjectId,semester:session.semester,academicYear:session.academicYear,text,bestObjectiveId:generated.bestObjectiveId,improvementObjectiveId:generated.improvementObjectiveId,status:text===generated.text?'AUTO':'EDITED',locked:false,createdAt:current?.createdAt||now,updatedAt:now};db.reportDescriptions[key(session,subjectId,studentId)]=saved;return db;});return clone(saved);
+  updateDb(db=>{const now=new Date().toISOString();saved={studentId,classId:session.classId,subjectId,semester:session.semester,academicYear:session.academicYear,text,bestObjectiveId:generated.bestObjectiveId,improvementObjectiveId:generated.improvementObjectiveId,butirRapor:butirRaporAktif(session,subjectId),status:text===generated.text?'AUTO':'EDITED',locked:false,createdAt:current?.createdAt||now,updatedAt:now};db.reportDescriptions[key(session,subjectId,studentId)]=saved;return db;});return clone(saved);
+}
+
+/* DASAR BUTIR CP DESKRIPSI (v1.4.22).
+
+   Setiap deskripsi yang disimpan mencatat Butir CP yang disebut kalimatnya (`butirRapor`).
+   Bila guru menonaktifkan butir yang salah lalu mengaktifkan penggantinya, deskripsi OTOMATIS
+   disusun ulang saat halaman rapor dibuka. Deskripsi yang DIEDIT atau DIKUNCI guru tidak pernah
+   diubah, tetapi kini dikenali sebagai "CP diganti" sehingga guru diingatkan memeriksanya.
+   Catatan lama tanpa `butirRapor` dikenali dari kalimatnya: bila tidak satu pun rumusan Butir CP
+   aktif tercantum di dalamnya. Tanda hilang begitu guru menyimpan atau Generate ulang. */
+export function butirRaporAktif(session,subjectId){
+  let butir=[];
+  try{butir=listCpButirForSemester(session,subjectId);}catch{butir=[];}
+  return butirKalimatRapor(butir).map(item=>item.id);
+}
+function rata(teks){return String(teks||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+export function deskripsiCpBerubah(session,subjectId,catatan,aktif=null){
+  if(!catatan?.text||(catatan.status!=='EDITED'&&catatan.status!=='LOCKED'&&!catatan.locked))return false;
+  let butir=[];
+  try{butir=butirKalimatRapor(listCpButirForSemester(session,subjectId));}catch{butir=[];}
+  if(!butir.length)return false;
+  const ids=aktif||butir.map(item=>item.id);
+  if(Array.isArray(catatan.butirRapor))
+    return catatan.butirRapor.length!==ids.length||catatan.butirRapor.some(id=>!ids.includes(id));
+  const teks=rata(catatan.text);
+  return !butir.some(item=>{const isi=rata(substansiButir(item,'teori'));return isi&&teks.includes(isi);});
 }
 
 export function lockReportDescription(session,subjectId,studentId){

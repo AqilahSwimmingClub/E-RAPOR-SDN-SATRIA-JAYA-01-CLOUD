@@ -34,10 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.21 uses versionCode 60 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.21');
-  assert.equal(VERSION_CODE,60);
+test('release v1.4.22 uses versionCode 61 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.22');
+  assert.equal(VERSION_CODE,61);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.22: deskripsi mencatat Butir CP dasarnya; penggantian Butir CP aktif menyusun ulang
+     deskripsi otomatis dan menandai deskripsi yang diedit/dikunci. Bentuk database tidak berubah
+     (hanya kolom tambahan opsional butirRapor pada catatan deskripsi).
 
      Rilis 1.4.21 membetulkan judul CP Bahasa Inggris Fase C menjadi "Kelas V dan VI" (salah
      ketik pada dokumen resmi). Bentuk database tidak berubah.
@@ -131,10 +135,10 @@ test('release v1.4.21 uses versionCode 60 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.21-CP-INGGRIS-KELAS-5-6');
-  /* Rilis sebelumnya bergeser ke 1.4.20 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.22-GANTI-CP-DESKRIPSI');
+  /* Rilis sebelumnya bergeser ke 1.4.21 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.20',versionCode:59});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.21',versionCode:60});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

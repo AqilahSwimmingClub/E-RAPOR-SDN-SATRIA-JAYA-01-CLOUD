@@ -463,19 +463,25 @@ const MAKS_KOMPETENSI_RAPOR=2;
    pemanggil setelah disaring menurut mapel dan semester berjalan. Yang tidak pernah masuk ke
    dalam kalimat: nama mata pelajaran, fase, kode CP, naskah CP resmi, Tujuan Pembelajaran, dan
    kompetensi mata pelajaran lain. */
+/* Butir CP yang BENAR-BENAR disebut kalimat rapor: paling banyak dua butir aktif.
+   BUTIR CP MANUAL DIDAHULUKAN (v1.4.20). Butir yang ditulis guru sendiri adalah pilihan sadar
+   untuk rombelnya. Dulu butir manual bernomor urut 900+ sehingga selalu berada di belakang
+   butir bawaan dan tidak pernah tersebut di rapor selama dua butir bawaan aktif. Urutan di
+   dalam masing-masing kelompok tetap. Dipakai juga untuk mencatat dasar deskripsi tersimpan,
+   sehingga penggantian Butir CP aktif dapat dikenali (v1.4.22). */
+export function butirKalimatRapor(butir){
+  const semua=(Array.isArray(butir)?butir:[]).filter(Boolean);
+  return [...semua.filter(item=>item.isDefault===false),...semua.filter(item=>item.isDefault!==false)]
+    .slice(0,MAKS_KOMPETENSI_RAPOR);
+}
+
 export function composeReportButirDescription({studentName='',butir=[],finalScore=null,
   rubric=null}={}){
-  const semua=(Array.isArray(butir)?butir:[]).filter(Boolean);
-  if(!semua.length)return null;
-  /* BUTIR CP MANUAL DIDAHULUKAN (v1.4.20). Butir yang ditulis guru sendiri adalah pilihan sadar
-     untuk rombelnya. Dulu butir manual bernomor urut 900+ sehingga selalu berada di belakang
-     butir bawaan dan tidak pernah tersebut di rapor selama dua butir bawaan aktif. Urutan di
-     dalam masing-masing kelompok tetap. */
-  const daftar=[...semua.filter(item=>item.isDefault===false),...semua.filter(item=>item.isDefault!==false)];
+  const daftar=butirKalimatRapor(butir);
+  if(!daftar.length)return null;
   /* Rapor memakai rumusan PENGETAHUAN sebagai bahasa dasarnya - inilah bahasa capaian
      kompetensi satu semester - lalu meringkasnya. */
-  const isi=daftar.slice(0,MAKS_KOMPETENSI_RAPOR)
-    .map(item=>substansiButir(item,'teori')).filter(Boolean);
+  const isi=daftar.map(item=>substansiButir(item,'teori')).filter(Boolean);
   if(!isi.length)return null;
   return kalimatRapor(kategoriRapor(finalScore,rubric),rangkai(isi),studentName);
 }
