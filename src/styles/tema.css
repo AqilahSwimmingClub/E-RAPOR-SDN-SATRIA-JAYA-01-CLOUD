@@ -248,3 +248,46 @@ html[data-tema][data-route="login"] .login-ghost{background:var(--t-isian);borde
 html[data-tema][data-route="login"] .login-ghost:hover{background:var(--t-kartu2)}
 html[data-tema][data-route="login"] .login-version{background:var(--t-kartu2);border-color:var(--t-garis);color:var(--t-aksen)}
 }
+
+/* ======================================================= Jendela Atur Potongan Gambar (v1.4.32)
+   Berlaku dengan atau tanpa tema. Panggung menyesuaikan tinggi layar, jadi tombol Pasang tetap
+   terjangkau di HP potret, HP mendatar, tablet, laptop, dan PC. */
+.pemotong-gambar{width:min(760px,100%);max-height:calc(100dvh - 24px);overflow:auto;background-color:#f3fbfb}
+.pilihan-rasio{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.pilihan-rasio .tab{min-height:36px;padding:7px 12px;font-size:12px}
+.pilihan-rasio .tab[aria-pressed="true"]{background:var(--maroon,#7d1d3f);border-color:var(--maroon,#7d1d3f);color:#fff}
+.panggung-potong{position:relative;height:clamp(200px,48vh,440px);border-radius:14px;overflow:hidden;
+  background:#1d232b repeating-conic-gradient(#232a33 0 25%,#1b2027 0 50%) 0 0/18px 18px;touch-action:none;user-select:none;-webkit-user-select:none}
+.panggung-potong img{position:absolute;display:block;max-width:none;pointer-events:none}
+.bingkai-potong{position:absolute;box-shadow:0 0 0 9999px rgba(8,12,18,.58);outline:2px solid #fff;outline-offset:-1px;cursor:move;touch-action:none}
+.bingkai-potong:focus-visible{outline:3px solid #ffd54a}
+.garis-pertiga{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.55) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.55) 0 calc(66.66% + .5px),transparent 0),
+    linear-gradient(180deg,transparent calc(33.33% - .5px),rgba(255,255,255,.55) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.55) 0 calc(66.66% + .5px),transparent 0)}
+/* Pegangan sudut besar (28px) agar mudah diraih jari; titik putih yang terlihat 14px. */
+.pegangan-potong{position:absolute;width:28px;height:28px;margin:-14px;touch-action:none}
+.pegangan-potong::after{content:'';position:absolute;inset:7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.pegangan-nw{left:0;top:0;cursor:nwse-resize}.pegangan-ne{right:0;top:0;cursor:nesw-resize}
+.pegangan-sw{left:0;bottom:0;cursor:nesw-resize}.pegangan-se{right:0;bottom:0;cursor:nwse-resize}
+.pratinjau-potong{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:14px;margin:12px 0 4px}
+.pratinjau-potong figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pratinjau-potong figcaption{font-size:11px;font-weight:700;color:var(--ink,#1f2a30)}
+.layar-pratinjau{border-radius:8px;border:3px solid #26313b;background-color:#26313b;background-repeat:no-repeat;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.layar-hp{border-radius:10px}
+@media (max-width:520px){.pemotong-gambar .modal-actions{flex-wrap:wrap}.pemotong-gambar .modal-actions .btn{flex:1 1 auto}}
+/* HP mendatar & layar pendek: panggung di kiri, pratinjau dan tombol di kanan, sehingga
+   tombol Pasang Gambar terlihat tanpa menggulir. */
+@media (max-height:520px) and (min-width:600px){
+  .pemotong-gambar{width:min(920px,100%);display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:14px;
+    grid-template-areas:"kepala kepala" "rasio rasio" "panggung pratinjau" "panggung aksi";grid-template-rows:auto auto 1fr auto}
+  .pemotong-gambar{padding-top:12px;padding-bottom:12px}
+  .pemotong-gambar>.modal-head{grid-area:kepala;margin-bottom:2px}.pemotong-gambar>.modal-head h3{font-size:16px}.pemotong-gambar>.modal-head p{display:none}
+  .pemotong-gambar>.pilihan-rasio{grid-area:rasio;margin:0 0 8px}
+  .pemotong-gambar>.panggung-potong{grid-area:panggung;height:calc(100dvh - 140px);min-height:150px}
+  .pemotong-gambar>.pratinjau-potong{grid-area:pratinjau;margin:0;align-content:start;align-items:flex-end;flex-wrap:nowrap;gap:6px}
+  .pemotong-gambar .pratinjau-potong figure{zoom:.58}.pemotong-gambar .pratinjau-potong figcaption{font-size:15px}
+  .pemotong-gambar>.modal-actions{grid-area:aksi;flex-direction:column;align-items:stretch;gap:6px;margin-top:8px}
+  .pemotong-gambar>.modal-actions .btn{width:100%;min-height:36px;padding:6px 10px}
+}
+@media (max-height:520px) and (max-width:599px){.panggung-potong{height:clamp(160px,56vh,320px)}}
+@media print{[data-pemotong-gambar]{display:none!important}}

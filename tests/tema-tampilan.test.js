@@ -156,7 +156,9 @@ test('P. Gambar Sendiri dapat digeser supaya bagian penting foto (mis. wajah) te
   assert.match(read('src/styles/tema.css'),/background-position:center,var\(--t-posisi,center\)/);
   const picker=read('src/ui/theme-picker.js');
   assert.match(picker,/data-posisi="posisiX"/);assert.match(picker,/data-posisi="posisiY"/);
-  assert.match(read('src/services/theme.js'),/posisiY:potret\?40:50/,'foto potret mulai sedikit di atas tengah');
+  /* Tanpa potongan (cara lama) foto potret mulai sedikit di atas tengah; dengan potongan (1.4.32)
+     titik tengah potongan pilihan guru tepat di tengah layar. */
+  assert.match(read('src/services/theme.js'),/posisiY:potong\?50:\(potret\?40:50\)/,'foto potret mulai sedikit di atas tengah');
 });
 
 test('Q. pita gambar Dashboard hanya tampil saat tema bergambar aktif dan tidak pernah tercetak',()=>{

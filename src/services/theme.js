@@ -13,6 +13,10 @@ export const BATAS_KECERAHAN=60;
 const DB_GAMBAR='erapor-tema';
 const STORE_GAMBAR='gambar';
 const SISI_GAMBAR_MAKS=1920;
+/* Salinan gambar ASLI (sebelum dipotong) disimpan sedikit lebih besar, supaya guru dapat
+   mengatur ulang potongan kapan saja tanpa memilih foto lagi dan tanpa gambar makin buram. */
+const SISI_ASLI_MAKS=2560;
+const KUNCI_ASLI=`${TEMA_SENDIRI}-asli`;
 
 /* ------------------------------------------------------------------ Hitungan warna (murni) */
 export function parseWarna(teks){
@@ -118,15 +122,43 @@ export function turunkanWarnaSendiri(rataRata){
 /* posisiX/posisiY (0-100) memilih bagian foto yang terlihat. Gambar selalu menutup layar
    penuh tanpa gepeng (cover), jadi foto potret di laptop atau foto mendatar di HP pasti
    terpotong; guru menggeser sendiri bagian yang ingin terlihat - misalnya wajah. */
-const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null});
+const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null});
 export function posisiAman(nilai){const n=Math.round(Number(nilai));return Number.isFinite(n)?Math.max(0,Math.min(100,n)):50;}
+/* ------------------------------------------------------------------ Potongan gambar (murni)
+   Potongan disimpan sebagai pecahan 0..1 dari lebar/tinggi gambar asli: {x,y,w,h}. */
+export const POTONGAN_MIN=0.08;
+export const POTONGAN_PENUH=Object.freeze({x:0,y:0,w:1,h:1});
+const pecahan=(n,bawaan)=>{const v=Number(n);return Number.isFinite(v)?v:bawaan;};
+export function potonganAman(p){
+  const w=Math.min(1,Math.max(POTONGAN_MIN,pecahan(p?.w,1))),h=Math.min(1,Math.max(POTONGAN_MIN,pecahan(p?.h,1)));
+  const x=Math.min(1-w,Math.max(0,pecahan(p?.x,0))),y=Math.min(1-h,Math.max(0,pecahan(p?.y,0)));
+  const bulat=n=>Math.round(n*10000)/10000;
+  return {x:bulat(x),y:bulat(y),w:bulat(w),h:bulat(h)};
+}
+/* Potongan terbesar dengan rasio layar tertentu (lebar/tinggi dalam piksel), berpusat di titik
+   (cx,cy) pecahan, untuk gambar berukuran lebar x tinggi piksel. */
+export function potonganRasio(rasio,lebar,tinggi,cx=0.5,cy=0.5){
+  if(!(rasio>0)||!(lebar>0)||!(tinggi>0))return {...POTONGAN_PENUH};
+  let w=1,h=(lebar/rasio)/tinggi;
+  if(h>1){h=1;w=(tinggi*rasio)/lebar;}
+  return potonganAman({x:cx-w/2,y:cy-h/2,w,h});
+}
+/* Gaya latar 'cover' untuk menampilkan potongan pada kotak W x H piksel (pratinjau layar). */
+export function gayaPratinjauPotongan(potong,lebar,tinggi,W,H){
+  const p=potonganAman(potong);const cw=p.w*lebar,ch=p.h*tinggi;
+  const s=Math.max(W/cw,H/ch);const cx=(p.x+p.w/2)*lebar,cy=(p.y+p.h/2)*tinggi;
+  const r=n=>Math.round(n*100)/100;
+  return {ukuran:`${r(lebar*s)}px ${r(tinggi*s)}px`,posisi:`${r(W/2-cx*s)}px ${r(H/2-cy*s)}px`};
+}
+
 export function bacaPreferensiTema(){
   try{
     const data=JSON.parse(localStorage.getItem(KUNCI_TEMA)||'null');
     if(!data||!temaById(data.id))return {...PREF_BAWAAN};
     const kecerahan=Math.max(-BATAS_KECERAHAN,Math.min(BATAS_KECERAHAN,Math.round(+data.kecerahan||0)));
     return {id:data.id,kecerahan,posisiX:posisiAman(data.posisiX),posisiY:posisiAman(data.posisiY),
-      warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null};
+      warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null,
+      potongan:data.potongan?potonganAman(data.potongan):null};
   }catch{return {...PREF_BAWAAN};}
 }
 export function simpanPreferensiTema(pref){
@@ -234,26 +266,44 @@ async function transaksi(mode,kerja){
 }
 export async function bacaGambarSendiri(){return (await transaksi('readonly',store=>store.get(TEMA_SENDIRI)))||null;}
 export async function hapusGambarSendiri(){
-  await transaksi('readwrite',store=>store.delete(TEMA_SENDIRI));
+  await transaksi('readwrite',store=>{store.delete(KUNCI_ASLI);return store.delete(TEMA_SENDIRI);});
   await gantiUrlSendiri(null);
 }
 
 /* Foto dari galeri diperkecil (sisi terpanjang 1920px, JPEG) supaya ringan di HP lama, lalu
    rata-rata warnanya dihitung untuk menurunkan warna tombol dan papan. */
-export async function siapkanGambarSendiri(file){
+function keJpeg(kanvas,mutu=0.85){
+  return new Promise((resolve,reject)=>kanvas.toBlob(hasil=>hasil?resolve(hasil):reject(new Error('Gambar tidak dapat diproses.')),'image/jpeg',mutu));
+}
+function cekBerkasGambar(file){
   if(!file||!/^image\//.test(file.type||''))throw new Error('Pilih berkas gambar (JPG, PNG, atau WEBP).');
+}
+/* Salinan asli yang diperkecil seperlunya (sisi terpanjang 2560px). */
+export async function siapkanGambarAsli(file){
+  cekBerkasGambar(file);
   const bitmap=await bacaBitmap(file);
-  const skala=Math.min(1,SISI_GAMBAR_MAKS/Math.max(bitmap.width,bitmap.height));
-  const w=Math.max(1,Math.round(bitmap.width*skala)),h=Math.max(1,Math.round(bitmap.height*skala));
+  const skala=Math.min(1,SISI_ASLI_MAKS/Math.max(bitmap.width,bitmap.height));
+  const kanvas=document.createElement('canvas');
+  kanvas.width=Math.max(1,Math.round(bitmap.width*skala));kanvas.height=Math.max(1,Math.round(bitmap.height*skala));
+  kanvas.getContext('2d').drawImage(bitmap,0,0,kanvas.width,kanvas.height);bitmap.close?.();
+  return keJpeg(kanvas,0.9);
+}
+export async function siapkanGambarSendiri(file,{potong=null}={}){
+  cekBerkasGambar(file);
+  const bitmap=await bacaBitmap(file);
+  const p=potonganAman(potong||POTONGAN_PENUH);
+  const sx=p.x*bitmap.width,sy=p.y*bitmap.height,sw=Math.max(1,p.w*bitmap.width),sh=Math.max(1,p.h*bitmap.height);
+  const skala=Math.min(1,SISI_GAMBAR_MAKS/Math.max(sw,sh));
+  const w=Math.max(1,Math.round(sw*skala)),h=Math.max(1,Math.round(sh*skala));
   const kanvas=document.createElement('canvas');kanvas.width=w;kanvas.height=h;
-  const ctx=kanvas.getContext('2d');ctx.drawImage(bitmap,0,0,w,h);
+  const ctx=kanvas.getContext('2d');ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,w,h);
   bitmap.close?.();
   const kecil=document.createElement('canvas');kecil.width=24;kecil.height=24;
   const kctx=kecil.getContext('2d');kctx.drawImage(kanvas,0,0,24,24);
   const px=kctx.getImageData(0,0,24,24).data;
   let r=0,g=0,b=0,n=0;
   for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];n++;}
-  const blob=await new Promise((resolve,reject)=>kanvas.toBlob(hasil=>hasil?resolve(hasil):reject(new Error('Gambar tidak dapat diproses.')),'image/jpeg',0.85));
+  const blob=await keJpeg(kanvas);
   return {blob,rataRata:{r:r/n,g:g/n,b:b/n,a:1},potret:h>w};
 }
 async function bacaBitmap(file){
@@ -268,12 +318,29 @@ async function bacaBitmap(file){
     img.src=url;
   });
 }
-export async function simpanGambarSendiri(file){
-  const {blob,rataRata,potret}=await siapkanGambarSendiri(file);
-  await transaksi('readwrite',store=>store.put(blob,TEMA_SENDIRI));
+/* Memasang gambar milik guru. Tanpa potongan (cara lama) seluruh gambar dipakai. Dengan
+   potongan, bagian yang dipilih guru di jendela Atur Potongan menjadi latar dan titik
+   tengahnya tepat di tengah layar. Salinan asli ikut disimpan untuk potong ulang. */
+export async function simpanGambarSendiri(file,{potong=null}={}){
+  const asli=await siapkanGambarAsli(file);
+  const {blob,rataRata,potret}=await siapkanGambarSendiri(asli,{potong});
+  await transaksi('readwrite',store=>{store.put(asli,KUNCI_ASLI);return store.put(blob,TEMA_SENDIRI);});
   await gantiUrlSendiri(blob);
-  /* Foto potret: wajah biasanya sedikit di atas tengah, jadi titik awalnya digeser ke 40%. */
-  return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:potret?40:50};
+  /* Foto potret tanpa potongan: wajah biasanya sedikit di atas tengah, jadi titik awalnya 40%. */
+  return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:potong?50:(potret?40:50),potongan:potong?potonganAman(potong):null};
+}
+/* Sumber untuk potong ulang: salinan asli; gambar dari versi lama (belum punya salinan asli)
+   memakai gambar yang sedang terpasang. */
+export async function bacaGambarAsliSendiri(){
+  return (await transaksi('readonly',store=>store.get(KUNCI_ASLI)))||await bacaGambarSendiri();
+}
+export async function potongUlangGambarSendiri(potong){
+  const asli=await bacaGambarAsliSendiri();
+  if(!asli)throw new Error('Belum ada gambar sendiri. Pilih gambar dari galeri dulu.');
+  const {blob,rataRata}=await siapkanGambarSendiri(asli,{potong});
+  await transaksi('readwrite',store=>{store.put(asli,KUNCI_ASLI);return store.put(blob,TEMA_SENDIRI);});
+  await gantiUrlSendiri(blob);
+  return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:50,potongan:potonganAman(potong)};
 }
 
 export { DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI };

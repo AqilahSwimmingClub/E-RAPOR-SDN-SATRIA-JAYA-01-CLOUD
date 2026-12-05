@@ -2,10 +2,11 @@
    maupun Guru, di HP, tablet, laptop, dan PC. Setiap pilihan langsung terlihat di belakang
    jendela dan langsung tersimpan di perangkat ini. */
 import { el, escapeHtml, toast } from './dom.js';
+import { bukaPemotongGambar } from './image-cropper.js';
 import { icon } from './icons.js';
 import {
   BATAS_KECERAHAN, DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
-  hapusGambarSendiri, muatTemaAwal, pasangTema, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
+  bacaGambarAsliSendiri, hapusGambarSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
 
 function contohWarna(warna){
@@ -41,6 +42,7 @@ export function bukaPemilihTema(){
       <div class="field"><label>Gambar Sendiri</label>
         <div class="gambar-sendiri-aksi">
           <button class="btn btn-primary" type="button" data-pilih-gambar>${icon('image',17)} Pilih Gambar dari Galeri</button>
+          <button class="btn btn-light" type="button" data-atur-potongan>${icon('image',17)} Atur Potongan</button>
           <button class="btn btn-light" type="button" data-hapus-gambar>${icon('trash',17)} Hapus Gambar</button>
         </div>
         <input type="file" accept="image/*" hidden data-berkas-gambar/>
@@ -63,6 +65,7 @@ export function bukaPemilihTema(){
     slider.value=String(pref.kecerahan);
     slider.disabled=pref.id===TEMA_BAWAAN;
     overlay.querySelector('[data-hapus-gambar]').disabled=!urlGambarSendiriSaatIni();
+    overlay.querySelector('[data-atur-potongan]').disabled=!urlGambarSendiriSaatIni();
     overlay.querySelector('[data-geser-gambar]').hidden=pref.id!==TEMA_SENDIRI;
     overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
   };
@@ -79,18 +82,39 @@ export function bukaPemilihTema(){
     pref=simpanPreferensiTema({[input.dataset.posisi]:+input.value});pasangTema(pref);
   }));
   overlay.querySelector('[data-pilih-gambar]').onclick=()=>berkas.click();
+  /* Gambar baru: jendela Atur Potongan dibuka DULU. Batal = tidak ada yang berubah. */
+  let sibuk=false;
   berkas.addEventListener('change',async()=>{
     const file=berkas.files?.[0];berkas.value='';
-    if(!file)return;
+    if(!file||sibuk)return;
+    sibuk=true;
     try{
-      const {warnaSendiri,posisiX,posisiY}=await simpanGambarSendiri(file);
-      terapkan({id:TEMA_SENDIRI,warnaSendiri,posisiX,posisiY});
+      if(!/^image\//.test(file.type||''))throw new Error('Pilih berkas gambar (JPG, PNG, atau WEBP).');
+      const potong=await bukaPemotongGambar({sumber:file});
+      if(!potong)return;
+      const hasil=await simpanGambarSendiri(file,{potong});
+      terapkan({id:TEMA_SENDIRI,...hasil});
       toast('Gambar dipasang sebagai tema.');
     }catch(error){toast(error?.message||'Gambar tidak dapat dipasang.','error');}
+    finally{sibuk=false;}
   });
+  /* Potong ulang dari salinan asli, tanpa memilih foto lagi. */
+  overlay.querySelector('[data-atur-potongan]').onclick=async()=>{
+    if(sibuk)return;sibuk=true;
+    try{
+      const sumber=await bacaGambarAsliSendiri();
+      if(!sumber){toast('Belum ada gambar sendiri. Pilih gambar dari galeri dulu.','error');return;}
+      const potong=await bukaPemotongGambar({sumber,potongan:pref.potongan});
+      if(!potong)return;
+      const hasil=await potongUlangGambarSendiri(potong);
+      terapkan({id:TEMA_SENDIRI,...hasil});
+      toast('Potongan gambar diperbarui.');
+    }catch(error){toast(error?.message||'Potongan tidak dapat disimpan.','error');}
+    finally{sibuk=false;}
+  };
   overlay.querySelector('[data-hapus-gambar]').onclick=async()=>{
     try{await hapusGambarSendiri();}catch{}
-    terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null});
+    terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null,potongan:null});
     toast('Gambar sendiri dihapus dari perangkat ini.');
   };
   overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0});
