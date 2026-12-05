@@ -9,9 +9,9 @@ import { GAYA_MASUK, KUNCI_TEMA, bacaPreferensiTema, campur, parseWarna, rasioKo
 const read=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
 const B='html[data-tema][data-route="login"][data-gaya-masuk="bingkai"]';
 
-test('A. preferensi: bawaan "kaca", hanya kaca/bingkai yang diterima',()=>{
+test('A. preferensi: bawaan "kaca", hanya kaca/bingkai/panel yang diterima',()=>{
   const isi=new Map();globalThis.localStorage={getItem:k=>isi.get(k)??null,setItem:(k,v)=>isi.set(k,String(v)),removeItem:k=>isi.delete(k)};
-  assert.deepEqual([...GAYA_MASUK],['kaca','bingkai']);
+  assert.deepEqual([...GAYA_MASUK],['kaca','bingkai','panel']);
   isi.set(KUNCI_TEMA,JSON.stringify({id:'sakura'}));assert.equal(bacaPreferensiTema().gayaMasuk,'kaca');
   isi.set(KUNCI_TEMA,JSON.stringify({id:'sakura',gayaMasuk:'bingkai'}));assert.equal(bacaPreferensiTema().gayaMasuk,'bingkai');
   isi.set(KUNCI_TEMA,JSON.stringify({id:'sakura',gayaMasuk:'x" onload'}));assert.equal(bacaPreferensiTema().gayaMasuk,'kaca');
@@ -20,11 +20,11 @@ test('B. penanda gaya hanya dipasang saat tema aktif; Kaca tidak dihitung di gay
   const svc=read('src/services/theme.js');
   assert.match(svc,/delete root\.dataset\.tema;delete root\.dataset\.temaGelap;delete root\.dataset\.gayaMasuk;/);
   assert.match(svc,/root\.dataset\.gayaMasuk=GAYA_MASUK\.includes\(pref\.gayaMasuk\)\?pref\.gayaMasuk:'kaca';/);
-  assert.match(svc,/if\(pref\.gayaMasuk==='bingkai'\)return false;/);
+  assert.match(svc,/if\(pref\.gayaMasuk!=='kaca'\)return false;/);
 });
 test('C. semua aturan Bingkai hanya untuk halaman Masuk bertema dengan gaya bingkai',()=>{
   const css=read('src/styles/tema.css').replace(/\/\*[\s\S]*?\*\//g,'');
-  const sel=css.split('}').map(b=>b.split('{').slice(-2,-1)[0]||'').filter(x=>x.includes('data-gaya-masuk'));
+  const sel=css.split('}').map(b=>b.split('{').slice(-2,-1)[0]||'').filter(x=>x.includes('data-gaya-masuk="bingkai"'));
   assert.ok(sel.length>20);
   for(const s of sel)for(const bagian of s.split(','))assert.ok(bagian.trim().startsWith(B),bagian);
 });

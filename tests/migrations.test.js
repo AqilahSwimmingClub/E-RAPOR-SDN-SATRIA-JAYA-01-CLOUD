@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.37 uses versionCode 76 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.37');
-  assert.equal(VERSION_CODE,76);
+test('release v1.4.38 uses versionCode 77 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.38');
+  assert.equal(VERSION_CODE,77);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.38: pilihan gaya halaman Masuk ketiga "Panel Gambar" (preferensi tema
+     perangkat). Database tetap.
 
      Rilis 1.4.37: pilihan gaya halaman Masuk "Bingkai Sobek" (preferensi tema perangkat).
      Database tetap.
@@ -181,10 +184,10 @@ test('release v1.4.37 uses versionCode 76 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.37-GAYA-BINGKAI-SOBEK');
-  /* Rilis sebelumnya bergeser ke 1.4.36 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.38-GAYA-PANEL-GAMBAR');
+  /* Rilis sebelumnya bergeser ke 1.4.37 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.36',versionCode:75});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.37',versionCode:76});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

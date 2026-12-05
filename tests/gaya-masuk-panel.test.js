@@ -1,0 +1,64 @@
+/* Gaya halaman Masuk "Panel Gambar" (v1.4.38): pilihan ketiga, hanya CSS, berlaku hanya saat
+   tema aktif dan hanya di halaman Masuk. Fungsi formulir Masuk tidak disentuh. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DAFTAR_TEMA } from '../src/data/themes.js';
+import { GAYA_MASUK, KUNCI_TEMA, bacaPreferensiTema, campur, parseWarna, rasioKontras, turunkanWarnaSendiri } from '../src/services/theme.js';
+
+const read=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8');
+const P='html[data-tema][data-route="login"][data-gaya-masuk="panel"]';
+const css=()=>read('src/styles/tema.css');
+
+test('A. preferensi "panel" diterima dan disimpan apa adanya',()=>{
+  const isi=new Map();globalThis.localStorage={getItem:k=>isi.get(k)??null,setItem:(k,v)=>isi.set(k,String(v)),removeItem:k=>isi.delete(k)};
+  assert.ok(GAYA_MASUK.includes('panel'));
+  isi.set(KUNCI_TEMA,JSON.stringify({id:'hutan',gayaMasuk:'panel'}));assert.equal(bacaPreferensiTema().gayaMasuk,'panel');
+  isi.set(KUNCI_TEMA,JSON.stringify({id:'hutan',gayaMasuk:'Panel'}));assert.equal(bacaPreferensiTema().gayaMasuk,'kaca');
+});
+test('B. semua aturan Panel hanya untuk halaman Masuk bertema dengan gaya panel',()=>{
+  const isi=css().replace(/\/\*[\s\S]*?\*\//g,'');
+  const sel=isi.split('}').map(b=>b.split('{').slice(-2,-1)[0]||'').filter(x=>x.includes('data-gaya-masuk="panel"'));
+  assert.ok(sel.length>20);
+  for(const s of sel)for(const bagian of s.split(','))assert.ok(bagian.trim().startsWith(P),bagian);
+  /* Setiap aturan Panel berada di dalam @media screen, jadi cetak tetap putih. */
+  const tumpuk=[];let kepala='';
+  for(let i=0;i<isi.length;i++){const c=isi[i];
+    if(c==='{'){tumpuk.push(kepala.trim());kepala='';}
+    else if(c==='}'){tumpuk.pop();kepala='';}
+    else{kepala+=c;if(c===';')kepala='';}
+    if(c==='{'&&tumpuk.at(-1).startsWith(P))assert.ok(tumpuk.some(h=>h==='@media screen'),tumpuk.at(-1));}
+});
+test('C. jendela gambar bening: warna kartu dari bayangan, sehingga foto/video tetap terlihat',()=>{
+  const c=css();
+  assert.ok(c.includes(`${P} .login-layout::before{content:"";position:absolute;z-index:-1;`));
+  assert.match(c,/box-shadow:0 0 0 3000px var\(--t-isian\)\}/);
+  assert.ok(c.includes(`${P} .login-layout{position:relative;isolation:isolate;margin:auto;`));
+  assert.match(c,/border-radius:34px;overflow:hidden;/);
+});
+test('D. formulir di kertas pekat: teks tema lulus kontras; nama sekolah putih di papan hitam',()=>{
+  const putih={r:255,g:255,b:255,a:1},hitam={r:0,g:0,b:0,a:1};
+  const daftar=[...DAFTAR_TEMA.filter(t=>t.warna).map(t=>t.warna),...[[200,40,40],[30,30,30],[40,120,60]].map(([r,g,b])=>turunkanWarnaSendiri({r,g,b,a:1}))];
+  for(const w of daftar){
+    const kertas=parseWarna(w.isian);
+    for(const t of ['tinta','redup','aksen'])assert.ok(rasioKontras(parseWarna(w[t]),kertas)>=4.5,`${t} di kertas`);
+    const kolom=campur(parseWarna(w.kartu2),kertas);
+    for(const t of ['tinta','redup'])assert.ok(rasioKontras(parseWarna(w[t]),kolom)>=4.5,`${t} di kolom`);
+  }
+  const papan=campur({...hitam,a:0.62},putih);
+  assert.ok(rasioKontras(campur({...putih,a:0.86},papan),papan)>=4.5);
+  const c=css(),esc=P.replace(/[[\]]/g,'\\$&');
+  assert.match(c,new RegExp(`${esc} \\.login-brand\\{[^}]*background:rgba\\(0,0,0,\\.62\\)`));
+  assert.match(c,new RegExp(`${esc} \\.login-credit\\{[^}]*background:rgba\\(0,0,0,\\.62\\)`));
+  assert.ok(c.includes(`${P} .login-shell .role-btn:not(.active),`),'tombol peran aktif tidak ditimpa warna redup');
+});
+test('E. layar sempit: satu kolom, jendela gambar di atas, pengembang di kaki kartu',()=>{
+  const c=css();
+  assert.match(c,/grid-template-rows:200px auto auto;grid-template-areas:"brand" "kartu" "kredit"/);
+  assert.ok(c.includes(`${P} .login-stage::before{display:none}`));
+});
+test('F. pemilih tema punya tombol "Panel Gambar"; Kaca tidak dihitung di gaya ini',()=>{
+  const ui=read('src/ui/theme-picker.js');
+  assert.match(ui,/data-pilih-gaya="panel" aria-pressed="false">Panel Gambar<\/button>/);
+  assert.match(read('src/services/theme.js'),/if\(pref\.gayaMasuk!=='kaca'\)return false;/);
+});

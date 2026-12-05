@@ -22,8 +22,9 @@ const KUNCI_ASLI=`${TEMA_SENDIRI}-asli`;
 const KUNCI_GERAK=`${TEMA_SENDIRI}-gerak`;
 export const JENIS_GERAK=Object.freeze(['animasi','video']);
 export const BATAS_GERAK_MB=15;
-/* Gaya halaman Masuk saat tema aktif (v1.4.37): papan kaca, atau bingkai dengan kertas bertepi sobek. */
-export const GAYA_MASUK=Object.freeze(['kaca','bingkai']);
+/* Gaya halaman Masuk saat tema aktif: papan kaca, bingkai dengan kertas bertepi sobek (v1.4.37),
+   atau panel gambar di dalam kartu besar (v1.4.38). */
+export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel']);
 
 /* ------------------------------------------------------------------ Hitungan warna (murni) */
 export function parseWarna(teks){
@@ -590,8 +591,8 @@ export async function pasangKacaMasuk(panggung){
   const pref=bacaPreferensiTema();const warna=warnaUntuk(pref);
   const tema=temaById(pref.id);const gambar=pref.id===TEMA_SENDIRI?urlGambarSendiri:tema?.gambar;
   if(!warna||!gambar||!panggung.isConnected||!document.documentElement.dataset.tema)return false;
-  /* Gaya Bingkai memakai kertas pekat, bukan kaca. */
-  if(pref.gayaMasuk==='bingkai')return false;
+  /* Gaya Bingkai & Panel memakai kertas pekat, bukan kaca. */
+  if(pref.gayaMasuk!=='kaca')return false;
   const alamat=/^data:/.test(gambar)?gambar:new URL(gambar,document.baseURI).href;
   const img=new Image();
   const dimuat=await new Promise(selesai=>{img.onload=()=>selesai(true);img.onerror=()=>selesai(false);img.src=alamat;});
