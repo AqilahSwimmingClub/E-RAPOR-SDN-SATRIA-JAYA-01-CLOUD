@@ -1,4 +1,4 @@
-import { generateAllReportDescriptions, generateReportDescription, getReportDescription,
+import { deskripsiCpBerubah, generateAllReportDescriptions, generateReportDescription, getReportDescription,
   kategoriNilaiRapor, saveReportDescription } from './descriptions.js';
 import { clearManualReportOverrides, saveAutomaticReportScores, saveManualReportScoresBulk,
   segarkanNilaiRaporTersimpan } from './report.js';
@@ -192,7 +192,7 @@ export function simpanOtomatisMapelDenganDeskripsi(session,subjectId){
 export function selaraskanRaporTersimpan(session){
   const nilai=segarkanNilaiRaporTersimpan(session);
   const berubah=new Map(nilai.map(item=>[`${item.subjectId}|${item.studentId}`,item]));
-  const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[]};
+  const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[],intraButirNonaktif:[]};
   const db=loadDb();const prefix=`${scopeKey(session)}|`;
   const siswa=new Map(listStudents(session,{classId:session.classId}).map(murid=>[murid.id,murid]));
   const aktif=new Set(listActiveSubjects(session).map(subject=>subject.id));
@@ -204,6 +204,11 @@ export function selaraskanRaporTersimpan(session){
     if(!aktif.has(subjectId)||!siswa.has(studentId))continue;
     const ubah=berubah.get(`${subjectId}|${studentId}`);
     if(catatan.locked||catatan.status==='EDITED'||catatan.status==='LOCKED'){
+      if(deskripsiCpBerubah(session,subjectId,catatan)){
+        deskripsi.perluDiperiksa.push({subjectId,studentId,name:siswa.get(studentId).name,jenis:'cp',
+          alasan:catatan.locked?'deskripsi terkunci':'deskripsi diedit guru'});
+        continue;
+      }
       if(ubah&&ubah.sebelum!==null&&ubah.sesudah!==null){
         const {rubric}=(()=>{try{return {rubric:getAssessmentSettings(session,subjectId).rubric};}catch{return {rubric:null};}})();
         if(kategoriRapor(ubah.sebelum,rubric)!==kategoriRapor(ubah.sesudah,rubric))
@@ -241,7 +246,9 @@ export function selaraskanRaporTersimpan(session){
         if(baru!==sikap.description){saveStudentAttitude(session,murid.id,sikap.dimensionId,{level:sikap.level,behaviorEvidence:sikap.behaviorEvidence});deskripsi.diperbarui+=1;}
       }
     }catch{/* catatan sikap yang tidak sah dibiarkan apa adanya */}
-    deskripsi.diperbarui+=segarkanIntrakurikulerOtomatis(session,murid,aktif);
+    const intra=segarkanIntrakurikulerOtomatis(session,murid,aktif);
+    deskripsi.diperbarui+=intra.jumlah;
+    for(const item of intra.butirNonaktif)deskripsi.intraButirNonaktif.push({...item,studentId:murid.id,name:murid.name});
   }
   return {nilaiDiperbarui:nilai.length,deskripsi};
 }
@@ -250,11 +257,16 @@ export function selaraskanRaporTersimpan(session){
 export function ringkasanDeskripsi(deskripsi){
   const bagian=[];
   if(deskripsi.diperbarui)bagian.push(`${deskripsi.diperbarui} deskripsi otomatis menyesuaikan nilai`);
-  if(deskripsi.perluDiperiksa.length){
-    const nama=deskripsi.perluDiperiksa.slice(0,5).map(item=>item.name).join(', ');
-    const lebih=deskripsi.perluDiperiksa.length>5?` dan ${deskripsi.perluDiperiksa.length-5} lainnya`:'';
-    bagian.push(`Periksa deskripsi ${nama}${lebih}: kategori nilainya berubah, tetapi deskripsinya diedit/dikunci guru sehingga tidak diubah`);
-  }
+  const daftarNama=list=>{const unik=[...new Set(list.map(item=>item.name))];
+    return `${unik.slice(0,5).join(', ')}${unik.length>5?` dan ${unik.length-5} lainnya`:''}`;};
+  const cp=deskripsi.perluDiperiksa.filter(item=>item.jenis==='cp');
+  const kategori=deskripsi.perluDiperiksa.filter(item=>item.jenis!=='cp');
+  if(kategori.length)
+    bagian.push(`Periksa deskripsi ${daftarNama(kategori)}: kategori nilainya berubah, tetapi deskripsinya diedit/dikunci guru sehingga tidak diubah`);
+  if(cp.length)
+    bagian.push(`Periksa deskripsi ${daftarNama(cp)}: Butir CP aktif sudah diganti, tetapi deskripsinya diedit/dikunci guru sehingga masih memakai CP lama — sunting atau tekan Generate`);
+  if(deskripsi.intraButirNonaktif?.length)
+    bagian.push(`Intrakurikuler ${daftarNama(deskripsi.intraButirNonaktif)} masih memakai Butir CP yang sudah dinonaktifkan — pilih ulang Butir CP-nya di menu Intrakurikuler`);
   if(deskripsi.gagal.length){
     const alasan=[...new Set(deskripsi.gagal.map(item=>item.alasan))][0];
     bagian.push(`${deskripsi.gagal.length} deskripsi belum dapat dibuat: ${alasan}`);

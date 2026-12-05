@@ -23,4 +23,47 @@ export function printCurrentDocument({title=APP_NAME,savePdf=false}={}){
   if(globalThis.NativePrint?.printCurrentDocument){globalThis.NativePrint.printCurrentDocument(title);return Promise.resolve({platform:'android',requested:true});}
   globalThis.print();return Promise.resolve({platform:'web',requested:true,savePdf});
 }
-export const PrintService=Object.freeze({printCurrentDocument,showDocumentPreview,isDesktop});
+/* PRINTER LANGSUNG DARI APLIKASI (v1.4.24).
+
+   Tombol Cetak tidak pernah mengunduh berkas: ia membuka dialog cetak bawaan perangkat, yang
+   menampilkan printer yang sudah dikenal perangkat itu. Di Android tujuan bawaan dialog selalu
+   "Simpan sebagai PDF"; printer baru muncul bila layanan cetak (Default Print Service, Mopria,
+   atau plugin HP/Epson/Canon/Brother) aktif dan printer satu jaringan Wi-Fi. Aplikasi tidak dapat
+   - dan tidak boleh - membaca printer sendiri, jadi aplikasi membantu guru sampai ke sana. */
+export function platformCetak(){
+  if(globalThis.desktopBridge?.printCurrent)return 'windows-app';
+  if(globalThis.NativePrint?.printCurrentDocument)return 'android';
+  const ua=String(globalThis.navigator?.userAgent||'');
+  if(/Android/i.test(ua))return 'android-browser';
+  if(/iPhone|iPad|iPod|Macintosh.*Mobile/i.test(ua))return 'ios';
+  return 'browser';
+}
+export function bisaBukaPengaturanPrinter(){return typeof globalThis.NativePrint?.openPrinterSettings==='function';}
+export function bukaPengaturanPrinter(){
+  if(!bisaBukaPengaturanPrinter())return false;
+  try{return String(globalThis.NativePrint.openPrinterSettings())==='OK';}catch{return false;}
+}
+export function petunjukPilihPrinter(){
+  const p=platformCetak();
+  if(p==='android'||p==='android-browser')return 'Di dialog cetak, ketuk tulisan "Simpan sebagai PDF" di bagian atas, lalu pilih printer Anda (atau "Semua printer"). Tidak ada printer? Tekan "Printer tidak muncul?".';
+  if(p==='ios')return 'Di dialog cetak, ketuk "Printer" lalu pilih printer AirPrint Anda.';
+  return 'Di dialog cetak, ubah "Tujuan"/"Destination" dari "Simpan sebagai PDF" ke nama printer Anda.';
+}
+export const LANGKAH_PRINTER=Object.freeze({
+  android:[
+    'Nyalakan printer dan sambungkan ke Wi-Fi yang SAMA dengan tablet/HP (printer USB: pakai kabel OTG).',
+    'Tekan "Buka Pengaturan Printer" di bawah, lalu aktifkan "Layanan Cetak Default" / "Default Print Service" atau "Mopria Print Service".',
+    'Bila printer belum muncul, pasang plugin merek printer dari Play Store (HP Smart / HP Print Service Plugin, Epson Print Enabler, Canon Print Service, Brother Print Service Plugin), lalu aktifkan di pengaturan yang sama.',
+    'Kembali ke e-Rapor, tekan Cetak, ketuk "Simpan sebagai PDF" di atas dialog, lalu pilih printer Anda.',
+  ],
+  windows:[
+    'Pastikan printer sudah terpasang di Windows: Settings > Bluetooth & devices > Printers & scanners (atau Control Panel > Devices and Printers) dan bisa mencetak halaman uji.',
+    'Di e-Rapor tekan Cetak. Pada dialog cetak, ubah "Tujuan"/"Destination" dari "Simpan sebagai PDF" ke nama printer (pilih "Lihat selengkapnya…" bila tidak terlihat).',
+    'Atur ukuran kertas (A4/F4) sesuai Pengaturan Cetak e-Rapor, lalu tekan Cetak.',
+  ],
+  ios:[
+    'Pastikan printer mendukung AirPrint dan satu Wi-Fi dengan iPhone/iPad.',
+    'Tekan Cetak, ketuk "Printer", pilih printer, lalu Cetak.',
+  ],
+});
+export const PrintService=Object.freeze({printCurrentDocument,showDocumentPreview,isDesktop,platformCetak,bukaPengaturanPrinter,petunjukPilihPrinter});

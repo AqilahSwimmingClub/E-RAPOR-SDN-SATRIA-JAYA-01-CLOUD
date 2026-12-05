@@ -202,8 +202,14 @@ function mount(requestedRoute){
       const hasil=selaraskanRaporTersimpan(session);
       const pesan=[];
       if(hasil.nilaiDiperbarui)pesan.push(`${hasil.nilaiDiperbarui} nilai rapor disesuaikan dengan penilaian terbaru`);
+      /* Pengingat yang masih sama tidak diulang setiap pindah halaman rapor (v1.4.22); tanda
+         "Periksa: CP diganti" tetap terlihat di tabel Input Nilai Rapor sampai diperbaiki. */
       const ringkas=ringkasanDeskripsi(hasil.deskripsi).filter(teks=>!/belum dapat dibuat/.test(teks));
-      if(pesan.length||ringkas.length)setTimeout(()=>toast([...pesan,...ringkas].join(' · '),hasil.deskripsi.perluDiperiksa.length?'warning':undefined),0);
+      const baru=ringkas.filter(teks=>/^\d+ deskripsi otomatis/.test(teks)||!pengingatSelaras.has(teks));
+      baru.forEach(teks=>pengingatSelaras.add(teks));
+      const teks=[...pesan,...baru].join(' · ');
+      const peringatan=baru.some(teks=>!/^\d+ deskripsi otomatis/.test(teks));
+      if(teks)setTimeout(()=>toast(teks,peringatan?'warning':undefined),0);
     }catch(error){console.warn('Penyelarasan rapor dilewati:',error?.message||error);}
   }
   const content=terkunciLisensi?limitedNotice()
@@ -225,6 +231,7 @@ function mount(requestedRoute){
    kesiapan "Bobot penilaian dan KKTP" menuntut bobot dan KKTP yang TERSIMPAN, dan satu-satunya
    halaman untuk menyimpannya adalah menu KKTP milik Guru. Menutupnya sebelum aktivasi membuat
    Admin tidak pernah bisa menekan Aktifkan - butir itu tertahan selamanya. */
+const pengingatSelaras=new Set();
 const RUTE_RAPOR=new Set(['report-input','report-import','homeroom-note','promotion-input','print-report','print-ledger','print-supplement']);
 const TEACHER_ALWAYS_OPEN_ROUTES=new Set(['dashboard','profile','account-settings','backup','objectives','weights','about-updates']);
 

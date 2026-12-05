@@ -34,10 +34,33 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.18 uses versionCode 57 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.18');
-  assert.equal(VERSION_CODE,57);
+test('release v1.4.25 uses versionCode 64 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.25');
+  assert.equal(VERSION_CODE,64);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.25 berisi audit seluruh rombel 1A-6D sebelum dijual ke sekolah lain.
+     Bentuk database tidak berubah.
+
+     Rilis 1.4.24 memandu cetak langsung ke printer (tombol Printer tidak muncul?, pengaturan
+     Pencetakan Android). Bentuk database tidak berubah.
+
+     Rilis 1.4.23 menampilkan Nilai Rapor dari Import/Input Manual pada tab Nilai Otomatis.
+     Bentuk database tidak berubah.
+
+     Rilis 1.4.22: deskripsi mencatat Butir CP dasarnya; penggantian Butir CP aktif menyusun ulang
+     deskripsi otomatis dan menandai deskripsi yang diedit/dikunci. Bentuk database tidak berubah
+     (hanya kolom tambahan opsional butirRapor pada catatan deskripsi).
+
+     Rilis 1.4.21 membetulkan judul CP Bahasa Inggris Fase C menjadi "Kelas V dan VI" (salah
+     ketik pada dokumen resmi). Bentuk database tidak berubah.
+
+     Rilis 1.4.20 mendahulukan Butir CP manual buatan guru pada deskripsi rapor (dulu tidak
+     pernah tersebut selama dua butir bawaan aktif). Bentuk database tidak berubah.
+
+     Rilis 1.4.19 memperbaiki import Nilai Rapor Manual yang menolak baris terakhir (kolom
+     Rombel/Mapel ID hilang karena nama mapel berkoma dipotong aplikasi lembar kerja).
+     Bentuk database tidak berubah.
 
      Rilis 1.4.18 berisi audit menyeluruh: penyelarasan rapor dipastikan tidak menulis ulang data
      saat dibuka berulang kali. Bentuk database tidak berubah.
@@ -121,10 +144,10 @@ test('release v1.4.18 uses versionCode 57 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.18-AUDIT-SINKRON');
-  /* Rilis sebelumnya bergeser ke 1.4.17 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.25-AUDIT-SEMUA-KELAS');
+  /* Rilis sebelumnya bergeser ke 1.4.24 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.17',versionCode:56});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.24',versionCode:63});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

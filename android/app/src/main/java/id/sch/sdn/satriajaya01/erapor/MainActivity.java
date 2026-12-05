@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintManager;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -58,10 +59,28 @@ public class MainActivity extends BridgeActivity {
         if (resultCode != RESULT_OK || data == null || document == null) return;
         Uri uri = data.getData();
         if (uri == null) return;
-        try (OutputStream stream = getContentResolver().openOutputStream(uri, "w")) {
+        try (OutputStream stream = getContentResolver().openOutputStream(uri, "wt")) {
             if (stream != null) stream.write(document);
         } catch (Exception ignored) {
             // The Storage Access Framework keeps existing application data untouched.
+        }
+    }
+
+    private String openPrinterSettings() {
+        try {
+            Intent intent = new Intent(Settings.ACTION_PRINT_SETTINGS);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            return "OK";
+        } catch (Exception first) {
+            try {
+                Intent intent = new Intent(Settings.ACTION_SETTINGS);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                return "OK";
+            } catch (Exception second) {
+                return "GAGAL:" + second;
+            }
         }
     }
 
@@ -83,6 +102,9 @@ public class MainActivity extends BridgeActivity {
         private final MainActivity activity;
         NativePrintBridge(MainActivity activity) { this.activity = activity; }
         @JavascriptInterface public void printCurrentDocument(String title) { activity.printCurrentDocument(title); }
+        /* Membuka pengaturan Pencetakan Android, tempat layanan cetak (Default Print Service,
+           Mopria, plugin merek printer) diaktifkan agar printer muncul di dialog cetak. */
+        @JavascriptInterface public String openPrinterSettings() { return activity.openPrinterSettings(); }
     }
 
     /* Database e-Rapor di folder data aplikasi (bukan localStorage WebView yang dibatasi ~5 MB).
