@@ -7,13 +7,13 @@ import { saveFile } from '../services/file-io.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
-import { bisaBukaPengaturanPrinter, bukaPengaturanPrinter, isDesktop, LANGKAH_PRINTER, petunjukPilihPrinter, platformCetak, printCurrentDocument, showDocumentPreview } from '../services/print-service.js';
+import { bisaBukaPengaturanPrinter, bukaPengaturanPrinter, ID_GAYA_HALAMAN_CETAK, isDesktop, LANGKAH_PRINTER, petunjukPilihPrinter, platformCetak, printCurrentDocument, showDocumentPreview } from '../services/print-service.js';
 import { getPrintSettings, hasSavedPrintSettings, printLayoutOptions, savePrintSettings } from '../services/print-settings.js';
 import { isReportPublished, publishReport, unpublishReport } from '../services/publications.js';
 
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const DOTS='..................................';
-const PAGE_SIZE_STYLE_ID='erapor-print-page-size';
+const PAGE_SIZE_STYLE_ID=ID_GAYA_HALAMAN_CETAK;
 
 /* Logo bawaan aplikasi untuk Cover. Logo pada master sekolah selalu diprioritaskan
    agar setiap sekolah dapat memasang lambang daerahnya sendiri. */

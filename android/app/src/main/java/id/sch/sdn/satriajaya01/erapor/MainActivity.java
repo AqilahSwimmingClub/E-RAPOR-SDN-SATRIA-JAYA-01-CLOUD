@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.Settings;
 import android.util.Base64;
@@ -85,10 +86,23 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void printCurrentDocument(String title) {
+        printDocument(title, "portrait");
+    }
+
+    /* Leger dicetak A4 LANDSCAPE. Dialog cetak Android tidak membaca @page dari halaman, jadi
+       orientasi diberikan lewat PrintAttributes; dokumen lain tetap memakai bawaan seperti
+       sebelumnya (atribut null), sehingga Rapor, Cover, dan Perlengkapan tidak berubah. */
+    private void printDocument(String title, String orientation) {
         runOnUiThread(() -> {
             PrintManager manager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
             String jobName = title == null || title.isEmpty() ? getString(R.string.app_name) : title;
-            manager.print(jobName, getBridge().getWebView().createPrintDocumentAdapter(jobName), null);
+            PrintAttributes attributes = null;
+            if ("landscape".equals(orientation)) {
+                attributes = new PrintAttributes.Builder()
+                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
+                    .build();
+            }
+            manager.print(jobName, getBridge().getWebView().createPrintDocumentAdapter(jobName), attributes);
         });
     }
 
@@ -102,6 +116,7 @@ public class MainActivity extends BridgeActivity {
         private final MainActivity activity;
         NativePrintBridge(MainActivity activity) { this.activity = activity; }
         @JavascriptInterface public void printCurrentDocument(String title) { activity.printCurrentDocument(title); }
+        @JavascriptInterface public void printDocument(String title, String orientation) { activity.printDocument(title, orientation); }
         /* Membuka pengaturan Pencetakan Android, tempat layanan cetak (Default Print Service,
            Mopria, plugin merek printer) diaktifkan agar printer muncul di dialog cetak. */
         @JavascriptInterface public String openPrinterSettings() { return activity.openPrinterSettings(); }
