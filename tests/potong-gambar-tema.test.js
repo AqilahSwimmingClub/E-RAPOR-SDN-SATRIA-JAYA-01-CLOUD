@@ -51,18 +51,19 @@ test('E. pratinjau menampilkan potongan memenuhi layar (cover) tepat di tengah p
 
 test('F. gambar baru: jendela potong dibuka DULU; Batal tidak mengubah apa pun',()=>{
   const js=read('src/ui/theme-picker.js');
-  assert.match(js,/const potong=await bukaPemotongGambar\(\{sumber:file\}\);\s*if\(!potong\)return;\s*const hasil=await simpanGambarSendiri\(file,\{potong\}\);/);
+  /* v1.4.34: sumber jendela potong = berkas itu sendiri, atau bingkai diam bila berkasnya video. */
+  assert.match(js,/const potong=await bukaPemotongGambar\(\{sumber:diam[^)]*\}\);\s*if\(!potong\)return;\s*const hasil=await simpanGambarSendiri\(diam,\{potong\}\);/);
   assert.match(js,/data-atur-potongan/);
   assert.match(js,/const sumber=await bacaGambarAsliSendiri\(\);/,'potong ulang memakai salinan asli');
   assert.match(js,/bukaPemotongGambar\(\{sumber,potongan:pref\.potongan\}\)/,'membuka potongan terakhir');
-  assert.match(js,/warnaSendiri:null,potongan:null\}/,'hapus gambar ikut menghapus potongan');
+  assert.match(js,/warnaSendiri:null,potongan:null,bergerak:null\}/,'hapus gambar ikut menghapus potongan');
 });
 
 test('G. layanan menyimpan salinan asli + hasil potong; preferensi menyimpan potongan',()=>{
   const js=read('src/services/theme.js');
   assert.match(js,/store\.put\(asli,KUNCI_ASLI\);return store\.put\(blob,TEMA_SENDIRI\);/);
   assert.match(js,/ctx\.drawImage\(bitmap,sx,sy,sw,sh,0,0,w,h\)/);
-  assert.match(js,/store\.delete\(KUNCI_ASLI\);return store\.delete\(TEMA_SENDIRI\);/,'Hapus Gambar membersihkan keduanya');
+  assert.match(js,/store\.delete\(KUNCI_ASLI\);store\.delete\(KUNCI_GERAK\);return store\.delete\(TEMA_SENDIRI\);/,'Hapus Gambar membersihkan keduanya');
   assert.match(js,/\(await transaksi\('readonly',store=>store\.get\(KUNCI_ASLI\)\)\)\|\|await bacaGambarSendiri\(\)/,'gambar dari versi lama tetap bisa dipotong');
   assert.match(js,/potongan:data\.potongan\?potonganAman\(data\.potongan\):null/);
 });

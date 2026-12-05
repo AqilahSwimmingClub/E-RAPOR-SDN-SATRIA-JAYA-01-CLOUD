@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.33 uses versionCode 72 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.33');
-  assert.equal(VERSION_CODE,72);
+test('release v1.4.34 uses versionCode 73 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.34');
+  assert.equal(VERSION_CODE,73);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.34 menambah tema Gambar Sendiri yang bergerak (GIF/animasi/video) khusus di
+     halaman Masuk. Berkasnya tersimpan di IndexedDB tema, bukan di database rapor.
 
      Rilis 1.4.33 (audit) menyamakan mapel Leger dengan mapel rapor untuk siswa yang agamanya
      belum diisi. Hanya cara menghitung; database tetap.
@@ -169,10 +172,10 @@ test('release v1.4.33 uses versionCode 72 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.33-AUDIT-LEGER-RAPOR');
-  /* Rilis sebelumnya bergeser ke 1.4.32 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.34-TEMA-BERGERAK');
+  /* Rilis sebelumnya bergeser ke 1.4.33 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.32',versionCode:71});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.33',versionCode:72});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

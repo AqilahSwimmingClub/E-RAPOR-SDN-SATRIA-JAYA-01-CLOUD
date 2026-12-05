@@ -17,6 +17,11 @@ const SISI_GAMBAR_MAKS=1920;
    mengatur ulang potongan kapan saja tanpa memilih foto lagi dan tanpa gambar makin buram. */
 const SISI_ASLI_MAKS=2560;
 const KUNCI_ASLI=`${TEMA_SENDIRI}-asli`;
+/* Gambar bergerak (v1.4.34): berkas aslinya (GIF / WEBP / PNG animasi, atau video MP4 / WEBM)
+   disimpan apa adanya, karena kanvas hanya bisa menyimpan satu bingkai. */
+const KUNCI_GERAK=`${TEMA_SENDIRI}-gerak`;
+export const JENIS_GERAK=Object.freeze(['animasi','video']);
+export const BATAS_GERAK_MB=15;
 
 /* ------------------------------------------------------------------ Hitungan warna (murni) */
 export function parseWarna(teks){
@@ -122,7 +127,7 @@ export function turunkanWarnaSendiri(rataRata){
 /* posisiX/posisiY (0-100) memilih bagian foto yang terlihat. Gambar selalu menutup layar
    penuh tanpa gepeng (cover), jadi foto potret di laptop atau foto mendatar di HP pasti
    terpotong; guru menggeser sendiri bagian yang ingin terlihat - misalnya wajah. */
-const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null});
+const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null,bergerak:null});
 export function posisiAman(nilai){const n=Math.round(Number(nilai));return Number.isFinite(n)?Math.max(0,Math.min(100,n)):50;}
 /* ------------------------------------------------------------------ Potongan gambar (murni)
    Potongan disimpan sebagai pecahan 0..1 dari lebar/tinggi gambar asli: {x,y,w,h}. */
@@ -158,7 +163,8 @@ export function bacaPreferensiTema(){
     const kecerahan=Math.max(-BATAS_KECERAHAN,Math.min(BATAS_KECERAHAN,Math.round(+data.kecerahan||0)));
     return {id:data.id,kecerahan,posisiX:posisiAman(data.posisiX),posisiY:posisiAman(data.posisiY),
       warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null,
-      potongan:data.potongan?potonganAman(data.potongan):null};
+      potongan:data.potongan?potonganAman(data.potongan):null,
+      bergerak:JENIS_GERAK.includes(data.bergerak)?data.bergerak:null};
   }catch{return {...PREF_BAWAAN};}
 }
 export function simpanPreferensiTema(pref){
@@ -215,7 +221,12 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
 
 /* Dipanggil sekali saat aplikasi dibuka. Tema bawaan dipasang seketika; gambar milik guru
    dimuat dari IndexedDB lalu dipasang begitu siap. Kegagalan apa pun berakhir di Langit Biru. */
-export async function muatTemaAwal(){
+let janjiTemaAwal=null;
+export function muatTemaAwal(){
+  janjiTemaAwal=muatTemaAwalSekarang();
+  return janjiTemaAwal;
+}
+async function muatTemaAwalSekarang(){
   const pref=bacaPreferensiTema();
   pasangTema(pref);
   if(pref.id!==TEMA_SENDIRI)return;
@@ -266,7 +277,7 @@ async function transaksi(mode,kerja){
 }
 export async function bacaGambarSendiri(){return (await transaksi('readonly',store=>store.get(TEMA_SENDIRI)))||null;}
 export async function hapusGambarSendiri(){
-  await transaksi('readwrite',store=>{store.delete(KUNCI_ASLI);return store.delete(TEMA_SENDIRI);});
+  await transaksi('readwrite',store=>{store.delete(KUNCI_ASLI);store.delete(KUNCI_GERAK);return store.delete(TEMA_SENDIRI);});
   await gantiUrlSendiri(null);
 }
 
@@ -341,6 +352,124 @@ export async function potongUlangGambarSendiri(potong){
   await transaksi('readwrite',store=>{store.put(asli,KUNCI_ASLI);return store.put(blob,TEMA_SENDIRI);});
   await gantiUrlSendiri(blob);
   return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:50,potongan:potonganAman(potong)};
+}
+
+/* ------------------------------------------------------------------ Gambar bergerak (v1.4.34)
+   Bergerak HANYA di halaman Masuk. Di dalam aplikasi latar tetap memakai bingkai diam yang sudah
+   dipotong (tidak berubah sama sekali dari tema foto biasa), jadi pekerjaan menilai dan
+   mencetak tidak terganggu dan tidak menguras baterai. */
+const teksByte=(b,i,n)=>String.fromCharCode(...b.subarray(i,i+n));
+/* 'animasi' | 'video' | null dari isi berkas (bukan dari nama berkas). */
+export function jenisGambarGerak(bytes,type=''){
+  if(/^video\/(mp4|webm)$/i.test(type))return 'video';
+  const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes||[]);
+  if(b.length<16)return null;
+  if(teksByte(b,0,3)==='GIF'){
+    let bingkai=0;
+    for(let i=0;i<b.length-2;i++)if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===0x04&&++bingkai>1)return 'animasi';
+    return null;
+  }
+  if(teksByte(b,0,4)==='RIFF'&&teksByte(b,8,4)==='WEBP')return teksByte(b,12,4)==='VP8X'&&(b[20]&0x02)?'animasi':null;
+  if(b[0]===0x89&&teksByte(b,1,3)==='PNG'){
+    for(let i=8;i+8<=b.length;){
+      const panjang=((b[i]<<24)|(b[i+1]<<16)|(b[i+2]<<8)|b[i+3])>>>0,jenis=teksByte(b,i+4,4);
+      if(jenis==='acTL')return 'animasi';
+      if(jenis==='IDAT'||jenis==='IEND')return null;
+      i+=12+panjang;
+    }
+  }
+  return null;
+}
+export async function periksaGambarGerak(file){
+  if(!file)return null;
+  if(/^video\//i.test(file.type||''))return /^video\/(mp4|webm)$/i.test(file.type)?'video':null;
+  if(!/^image\/(gif|webp|png|apng)$/i.test(file.type||''))return null;
+  const buffer=await (file.arrayBuffer?file.arrayBuffer():new Response(file).arrayBuffer());
+  return jenisGambarGerak(new Uint8Array(buffer),file.type);
+}
+/* Bingkai diam dari video (untuk jendela potong & latar di dalam aplikasi). */
+export async function bingkaiVideo(file){
+  const url=await keDataUrl(file);
+  const video=document.createElement('video');
+  video.muted=true;video.playsInline=true;video.preload='auto';
+  const tunggu=(nama,ms=20000)=>new Promise((resolve,reject)=>{
+    const t=setTimeout(()=>reject(new Error('Video terlalu lama dibuka.')),ms);
+    video.addEventListener(nama,()=>{clearTimeout(t);resolve();},{once:true});
+    video.addEventListener('error',()=>{clearTimeout(t);reject(new Error('Video tidak dapat dibuka di perangkat ini. Gunakan MP4 (H.264) atau WEBM.'));},{once:true});
+  });
+  const dimuat=tunggu('loadeddata');video.src=url;await dimuat;
+  if(!video.videoWidth||!video.videoHeight)throw new Error('Video tidak memiliki gambar.');
+  const sesudah=tunggu('seeked');video.currentTime=Math.min(0.1,(video.duration||1)/2);await sesudah;
+  const skala=Math.min(1,SISI_ASLI_MAKS/Math.max(video.videoWidth,video.videoHeight));
+  const kanvas=document.createElement('canvas');
+  kanvas.width=Math.max(1,Math.round(video.videoWidth*skala));kanvas.height=Math.max(1,Math.round(video.videoHeight*skala));
+  kanvas.getContext('2d').drawImage(video,0,0,kanvas.width,kanvas.height);
+  video.removeAttribute('src');video.load();
+  return keJpeg(kanvas,0.9);
+}
+export async function simpanGerakSendiri(file){
+  if(!file){await transaksi('readwrite',store=>store.delete(KUNCI_GERAK));return null;}
+  if(file.size>BATAS_GERAK_MB*1024*1024)throw new Error(`Berkas bergerak terlalu besar (maksimal ${BATAS_GERAK_MB} MB).`);
+  await transaksi('readwrite',store=>store.put(file,KUNCI_GERAK));
+  return file;
+}
+export async function bacaGerakSendiri(){return (await transaksi('readonly',store=>store.get(KUNCI_GERAK)))||null;}
+
+/* Kotak (px) tempat gambar bergerak dipasang di layar W x H: sama persis dengan latar diam
+   (potongan + geser kiri-kanan/atas-bawah, 'cover'), jadi bingkai yang terlihat tidak meloncat
+   saat gambar mulai bergerak. */
+export function kotakLatarGerak(potong,lebar,tinggi,W,H,posisiX=50,posisiY=50){
+  const p=potonganAman(potong||POTONGAN_PENUH);const cw=p.w*lebar,ch=p.h*tinggi;
+  const s=Math.max(W/cw,H/ch);
+  const kiri=(W-cw*s)*posisiAman(posisiX)/100-p.x*lebar*s,atas=(H-ch*s)*posisiAman(posisiY)/100-p.y*tinggi*s;
+  const r=n=>Math.round(n*100)/100+0;
+  return {kiri:r(kiri),atas:r(atas),lebar:r(lebar*s),tinggi:r(tinggi*s)};
+}
+
+/* Dipanggil oleh halaman Masuk. Tidak melakukan apa-apa bila tema bukan Gambar Sendiri, gambar
+   tidak bergerak, perangkat meminta "kurangi animasi", atau berkas gagal dibuka: halaman Masuk
+   tetap memakai latar diam yang sudah terpasang di belakangnya. */
+export async function pasangLatarGerak(panggung){
+  if(!panggung||typeof document==='undefined')return null;
+  const pref=bacaPreferensiTema();
+  if(pref.id!==TEMA_SENDIRI||!pref.bergerak)return null;
+  if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return null;
+  /* Saat aplikasi baru dibuka, bingkai diam milik guru mungkin belum selesai dimuat. */
+  await janjiTemaAwal?.catch(()=>{});
+  let blob=null;
+  try{blob=await bacaGerakSendiri();}catch{return null;}
+  if(!blob)return null;
+  const url=await keDataUrl(blob).catch(()=>null);
+  if(!url||!panggung.isConnected||document.documentElement.dataset.tema!==TEMA_SENDIRI)return null;
+  panggung.querySelector('.latar-gerak')?.remove();
+  const wadah=document.createElement('div');
+  wadah.className='latar-gerak';wadah.setAttribute('aria-hidden','true');wadah.dataset.jenis=pref.bergerak;
+  const video=pref.bergerak==='video';
+  const media=document.createElement(video?'video':'img');
+  if(video){Object.assign(media,{muted:true,loop:true,autoplay:true,playsInline:true});media.setAttribute('muted','');media.setAttribute('playsinline','');}
+  else{media.alt='';media.decoding='async';}
+  const ukuran=()=>video?[media.videoWidth,media.videoHeight]:[media.naturalWidth,media.naturalHeight];
+  const atur=()=>{
+    const [nw,nh]=ukuran(),W=wadah.clientWidth,H=wadah.clientHeight;
+    if(!nw||!nh||!W||!H)return;
+    const k=kotakLatarGerak(pref.potongan,nw,nh,W,H,pref.posisiX,pref.posisiY);
+    Object.assign(media.style,{left:`${k.kiri}px`,top:`${k.atas}px`,width:`${k.lebar}px`,height:`${k.tinggi}px`});
+    wadah.classList.add('siap');
+  };
+  media.addEventListener(video?'loadedmetadata':'load',atur);
+  media.addEventListener('error',()=>wadah.remove());
+  wadah.append(media);
+  panggung.prepend(wadah);
+  const pengamat=typeof ResizeObserver==='function'?new ResizeObserver(atur):null;
+  pengamat?.observe(wadah);
+  media.src=url;
+  if(video){
+    const putar=()=>media.play?.().catch(()=>{});
+    putar();
+    /* Bila WebView menolak putar otomatis, sentuhan pertama di halaman memutarnya. */
+    panggung.addEventListener('pointerdown',putar,{once:true});
+  }
+  return wadah;
 }
 
 export { DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI };

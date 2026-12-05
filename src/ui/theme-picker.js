@@ -6,7 +6,7 @@ import { bukaPemotongGambar } from './image-cropper.js';
 import { icon } from './icons.js';
 import {
   BATAS_KECERAHAN, DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
-  bacaGambarAsliSendiri, hapusGambarSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
+  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, hapusGambarSendiri, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
 
 function contohWarna(warna){
@@ -19,7 +19,7 @@ function kartuTema(tema,pref){
   const urlSendiri=tema.id===TEMA_SENDIRI?urlGambarSendiriSaatIni():null;
   const latar=tema.gambar?`url('${tema.gambar}')`:urlSendiri?`url('${urlSendiri}')`:tema.contoh;
   const warna=tema.id===TEMA_SENDIRI?warnaUntuk(pref.id===TEMA_SENDIRI?pref:{...pref,id:TEMA_SENDIRI}):tema.warna;
-  const ket=tema.id===TEMA_SENDIRI&&!urlSendiri?'Belum ada gambar - ketuk untuk memilih':tema.keterangan;
+  const ket=tema.id===TEMA_SENDIRI&&!urlSendiri?'Belum ada gambar - ketuk untuk memilih':tema.id===TEMA_SENDIRI&&pref.bergerak?'Bergerak di halaman Masuk, diam di dalam aplikasi':tema.keterangan;
   return `<button type="button" class="pilihan-tema" data-pilih-tema="${tema.id}" aria-pressed="${dipilih}">
     <span class="contoh-tema" style="background-image:${escapeHtml(latar)}">${tema.id===TEMA_SENDIRI&&!urlSendiri?`<span style="display:grid;place-items:center;height:100%;color:#40505c">${icon('image',30)}</span>`:''}</span>
     <span class="tanda-tema">${icon('check',15)}</span>
@@ -45,12 +45,12 @@ export function bukaPemilihTema(){
           <button class="btn btn-light" type="button" data-atur-potongan>${icon('image',17)} Atur Potongan</button>
           <button class="btn btn-light" type="button" data-hapus-gambar>${icon('trash',17)} Hapus Gambar</button>
         </div>
-        <input type="file" accept="image/*" hidden data-berkas-gambar/>
+        <input type="file" accept="image/*,video/mp4,video/webm" hidden data-berkas-gambar/>
         <div class="geser-gambar" data-geser-gambar>
           <label for="geser-x">Geser gambar kiri - kanan</label><input id="geser-x" type="range" min="0" max="100" step="5" data-posisi="posisiX"/>
           <label for="geser-y">Geser gambar atas - bawah</label><input id="geser-y" type="range" min="0" max="100" step="5" data-posisi="posisiY"/>
         </div>
-        <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca.</span></div>
+        <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca. Gambar bergerak (GIF, atau video MP4/WEBM maksimal ${BATAS_GERAK_MB} MB) hanya bergerak di halaman Masuk; di dalam aplikasi tetap diam.</span></div>
     </div>
     <div class="modal-actions"><button class="btn btn-light" type="button" data-tema-bawaan>Kembalikan Tampilan Bawaan</button><button class="btn btn-primary" type="button" data-tema-selesai>Selesai</button></div>
   </div></div>`);
@@ -89,12 +89,18 @@ export function bukaPemilihTema(){
     if(!file||sibuk)return;
     sibuk=true;
     try{
-      if(!/^image\//.test(file.type||''))throw new Error('Pilih berkas gambar (JPG, PNG, atau WEBP).');
-      const potong=await bukaPemotongGambar({sumber:file});
+      if(!/^image\//.test(file.type||'')&&!/^video\/(mp4|webm)$/i.test(file.type||''))throw new Error('Pilih berkas gambar (JPG, PNG, WEBP, GIF) atau video MP4/WEBM.');
+      /* Gambar bergerak: jendela potong & latar di dalam aplikasi memakai bingkai diamnya. */
+      const bergerak=await periksaGambarGerak(file);
+      const diam=bergerak==='video'?await bingkaiVideo(file):file;
+      const potong=await bukaPemotongGambar({sumber:diam,judul:bergerak?'Atur Potongan Gambar Bergerak':undefined});
       if(!potong)return;
-      const hasil=await simpanGambarSendiri(file,{potong});
-      terapkan({id:TEMA_SENDIRI,...hasil});
-      toast('Gambar dipasang sebagai tema.');
+      const hasil=await simpanGambarSendiri(diam,{potong});
+      let gerak=null,catatan='';
+      try{if(bergerak){await simpanGerakSendiri(file);gerak=bergerak;}else await simpanGerakSendiri(null);}
+      catch(error){catatan=` ${error?.message||'Berkas bergerak tidak dapat disimpan.'} Dipasang sebagai gambar diam.`;try{await simpanGerakSendiri(null);}catch{}}
+      terapkan({id:TEMA_SENDIRI,...hasil,bergerak:gerak});
+      toast(gerak?'Gambar bergerak dipasang. Bergerak di halaman Masuk, diam di dalam aplikasi.':`Gambar dipasang sebagai tema.${catatan}`,catatan?'warning':undefined);
     }catch(error){toast(error?.message||'Gambar tidak dapat dipasang.','error');}
     finally{sibuk=false;}
   });
@@ -114,7 +120,7 @@ export function bukaPemilihTema(){
   };
   overlay.querySelector('[data-hapus-gambar]').onclick=async()=>{
     try{await hapusGambarSendiri();}catch{}
-    terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null,potongan:null});
+    terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null,potongan:null,bergerak:null});
     toast('Gambar sendiri dihapus dari perangkat ini.');
   };
   overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0});

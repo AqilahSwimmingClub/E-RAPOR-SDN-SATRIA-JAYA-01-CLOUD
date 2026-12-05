@@ -45,7 +45,7 @@ import { closeOpenDialogs, el, escapeHtml, toast } from './ui/dom.js';
 import { ringkasanDeskripsi, selaraskanRaporTersimpan } from './services/report-bulk.js';
 import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
-import { muatTemaAwal } from './services/theme.js';
+import { muatTemaAwal, pasangLatarGerak } from './services/theme.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects, hapusMapelSeniDanBudaya } from './services/seed.js';
 
@@ -187,6 +187,8 @@ function mount(requestedRoute){
          halaman Aktivasi Lisensi. Tidak ada data yang dihapus - hanya hak aksesnya yang
          diputus sampai lisensi dipulihkan atau License Key baru dimasukkan. */
       onLicenseBlocked:()=>{refreshLicenseState();navigate('login');}}));
+    /* Tema Gambar Sendiri yang bergerak hanya diputar di halaman Masuk (v1.4.34). */
+    pasangLatarGerak(app.querySelector('.login-stage')).catch(()=>{});
     return;
   }
   if(route==='activation'){

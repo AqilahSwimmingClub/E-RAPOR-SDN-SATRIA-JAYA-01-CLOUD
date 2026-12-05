@@ -210,6 +210,14 @@ html[data-tema][data-route="login"] .login-stage{
   background-color:var(--t-kartu2);background-image:var(--t-lapis),var(--t-gambar);
   background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat;color:var(--t-tinta)}
 html[data-tema][data-route="login"] .login-veil{display:none}
+/* Gambar Sendiri yang bergerak (v1.4.34): hanya di halaman Masuk, di atas latar diam yang sama
+   (jadi saat berkas masih dimuat atau gagal diputar, tampilan tetap utuh) dan di bawah isi
+   halaman. Lapisan kecerahan ikut di atasnya. */
+.latar-gerak{display:none}
+html[data-tema][data-route="login"] .latar-gerak{display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .35s ease}
+html[data-tema][data-route="login"] .latar-gerak.siap{opacity:1}
+html[data-tema][data-route="login"] .latar-gerak>img,html[data-tema][data-route="login"] .latar-gerak>video{position:absolute;display:block;max-width:none;max-height:none;object-fit:fill;margin:0;border:0}
+html[data-tema][data-route="login"] .latar-gerak::after{content:"";position:absolute;inset:0;background-image:var(--t-lapis)}
 html[data-tema][data-route="login"] .login-brand,html[data-tema][data-route="login"] .login-credit{
   background:var(--t-papan);border:1px solid var(--t-garis);border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.16);
   padding:10px 14px;width:max-content;max-width:100%}
