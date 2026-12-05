@@ -132,6 +132,9 @@ function scheduleSessionExpiry(activeSession){
 function mount(requestedRoute){
   /* Jendela milik halaman sebelumnya tidak boleh menutupi halaman yang baru dibuka. */
   closeOpenDialogs();
+  /* Tema tampilan hanya untuk halaman aplikasi (setelah login). Login, Aktivasi, Lisensi, dan
+     Setup Awal selalu memakai tampilan aslinya, apa pun tema yang dipilih (v1.4.30). */
+  document.documentElement.removeAttribute('data-di-aplikasi');
   session=getSession();
   refreshLicenseState();
   scheduleSessionExpiry(session);
@@ -218,6 +221,7 @@ function mount(requestedRoute){
   const content=terkunciLisensi?limitedNotice()
     :terkunciAdmin?readinessNotice(session)
     :terkunciPenugasan?assignmentNotice():pageFor(route,session);
+  document.documentElement.setAttribute('data-di-aplikasi','');
   app.append(renderLayout({session,route,onNavigate:navigate,onLogout:()=>navigate('login'),content,
     /* Masa tenggang offline yang sedang berjalan diberi tahu secara ringan lewat baris status
        yang sama, tanpa menutup satu pun halaman: aplikasi masih berjalan penuh. */

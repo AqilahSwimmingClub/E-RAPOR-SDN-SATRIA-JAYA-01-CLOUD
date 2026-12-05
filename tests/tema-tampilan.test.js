@@ -84,7 +84,7 @@ test('H. CSS tema hanya memakai variabel - tidak ada warna teks atau papan yang 
 test('I. tombol utama, tab aktif, dan menu aktif memakai pasangan warna tema',()=>{
   const css=read('src/styles/tema.css');
   assert.match(css,/\.btn-primary\{background:var\(--t-utama\)\}/);
-  assert.match(css,/\.btn-primary,html\[data-tema\] \.btn-primary:hover\{color:var\(--t-teks-utama\)/);
+  assert.match(css,/\.btn-primary,html\[data-tema\]\[data-di-aplikasi\] \.btn-primary:hover\{color:var\(--t-teks-utama\)/);
   assert.match(css,/\.tab\.active\{background:var\(--t-utama\);color:var\(--t-teks-utama\)/);
   assert.match(css,/\.nav-item\.active\{background:var\(--t-aktif\);color:var\(--t-teks-aktif\)/);
   assert.match(css,/\.btn-light\{background:var\(--t-isian\);border-color:var\(--t-garis\);color:var\(--t-tinta\)\}/);
@@ -97,7 +97,7 @@ test('J. hasil cetak tidak pernah ikut tema',()=>{
   assert.ok(awal>0);
   const sebelum=css.slice(0,awal).replace(/\/\*[\s\S]*?\*\//g,'').trim();
   assert.equal(sebelum,'','tidak ada aturan tema di luar @media screen');
-  assert.match(css,/html\[data-tema\]:not\(\[data-route="print"\]\) \.app-shell/,'halaman Cetak Nilai tetap putih di layar');
+  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\]:not\(\[data-route="print"\]\) \.app-shell/,'halaman Cetak Nilai tetap putih di layar');
   assert.match(css,/@media print\{\.tombol-tema\{display:none!important\}\}/);
 });
 
@@ -163,6 +163,18 @@ test('Q. pita gambar Dashboard hanya tampil saat tema bergambar aktif dan tidak 
   assert.match(read('src/pages/dashboard.js'),/<div class="tema-pita" aria-hidden="true"><\/div>/);
   const css=read('src/styles/tema.css');
   assert.match(css,/\.tema-pita\{display:none\}/,'tampilan bawaan tidak berubah');
-  assert.match(css,/html\[data-tema\] \.tema-pita\{display:block;height:clamp\(/);
+  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\] \.tema-pita\{display:block;height:clamp\(/);
   assert.match(css,/@media print\{\.tema-pita\{display:none!important\}\}/);
+});
+
+test('R. tema tidak memengaruhi halaman di luar aplikasi (Login, Aktivasi, Lisensi, Setup Awal)',()=>{
+  const css=read('src/styles/tema.css');const app=read('src/app.js');
+  /* Setiap aturan tema mensyaratkan penanda data-di-aplikasi, yang hanya dipasang saat
+     tampilan aplikasi (renderLayout) digambar dan dicabut di awal setiap perpindahan halaman. */
+  const tanpaPenanda=css.match(/html\[data-tema\](?!\[data-di-aplikasi\])/g)||[];
+  assert.equal(tanpaPenanda.length,0,'tidak ada aturan tema yang berlaku di halaman Login');
+  assert.match(app,/function mount\(requestedRoute\)\{\s*\/\*[^]*?\*\/\s*closeOpenDialogs\(\);\s*\/\*[^]*?\*\/\s*document\.documentElement\.removeAttribute\('data-di-aplikasi'\);/);
+  assert.match(app,/document\.documentElement\.setAttribute\('data-di-aplikasi',''\);\n  app\.append\(renderLayout\(/);
+  const iLogin=app.indexOf("app.append(renderLogin("),iPasang=app.indexOf("setAttribute('data-di-aplikasi'");
+  assert.ok(iLogin>0&&iPasang>iLogin,'penanda dipasang setelah cabang Login, bukan sebelumnya');
 });

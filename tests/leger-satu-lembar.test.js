@@ -105,7 +105,7 @@ test('I. CSS: kolom menempel memakai kelas eksplisit, pekat saat hover, cetak me
   assert.match(css,/\.leger-table \.leger-name\{position:sticky;left:52px/);
   assert.match(css,/\.leger-table tbody tr:hover td\.leger-no,\.leger-table tbody tr:hover td\.leger-name\{background:#eaf8f8\}/);
   assert.match(tema,/tr:hover td\.leger-name\{background:linear-gradient\(var\(--t-rona\),var\(--t-rona\)\),linear-gradient\(var\(--t-kartu\),var\(--t-kartu\)\),var\(--t-isian\)\}/);
-  assert.match(tema,/html\[data-tema\] \.document-leger \.leger-heading\{background:var\(--t-papan\)/,'judul Leger terbaca di tema gelap');
+  assert.match(tema,/html\[data-tema\]\[data-di-aplikasi\] \.document-leger \.leger-heading\{background:var\(--t-papan\)/,'judul Leger terbaca di tema gelap');
   assert.match(css,/\.leger-table\{min-width:0!important;width:100%!important;table-layout:fixed!important/);
   assert.match(css,/height:var\(--lg-baris,4mm\);font-size:var\(--lg-huruf,7pt\)!important/);
   assert.match(page,/tataLetakCetakLeger\(\{jumlahSiswa:data\.students\.length/);
