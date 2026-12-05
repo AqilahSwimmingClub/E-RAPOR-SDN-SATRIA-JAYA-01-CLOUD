@@ -7,7 +7,7 @@ import { saveFile } from '../services/file-io.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
-import { isDesktop, printCurrentDocument, showDocumentPreview } from '../services/print-service.js';
+import { bisaBukaPengaturanPrinter, bukaPengaturanPrinter, isDesktop, LANGKAH_PRINTER, petunjukPilihPrinter, platformCetak, printCurrentDocument, showDocumentPreview } from '../services/print-service.js';
 import { getPrintSettings, hasSavedPrintSettings, printLayoutOptions, savePrintSettings } from '../services/print-settings.js';
 import { isReportPublished, publishReport, unpublishReport } from '../services/publications.js';
 
@@ -121,6 +121,7 @@ export function renderPrint(session,initialTab='ledger'){
   let studentId='';let showLandscape=false;let previewed=false;
   const root=el(`<div class="print-workspace"><div class="page-head no-print"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div></div>${mode==='supplement'?`<div class="report-tabs print-tabs no-print">${SUPPLEMENT_VIEWS.map(([id,label])=>`<button class="tab ${id==='cover'?'active':''}" data-supplement="${id}">${label}</button>`).join('')}</div>`:''}<section class="card print-settings-grid no-print" data-print-settings></section>${session.role==='admin'?`<section class="card module-filter no-print"><div class="field compact-field"><label>Rombel</label><select class="input" data-class>${classes(classId)}</select></div><div class="scope-note">Dokumen Kelas<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section>`:''}<div data-view></div></div>`);
   const view=root.querySelector('[data-view]');const settingsHost=root.querySelector('[data-print-settings]');
+  root.addEventListener('click',event=>{if(event.target.closest?.('[data-printer-help]'))bukaPanduanPrinter();});
 
   function refresh(){scope={...session,role:'teacher',classId};const students=listStudents(scope,{classId});if(!students.some(student=>student.id===studentId))studentId=students[0]?.id||'';return students;}
   function documentTitle(label,student){return [label,`Kelas ${classId}`,student?.name,session.semester,session.academicYear.replace('/','-')].filter(Boolean).map(fileNamePart).join(' - ');}
@@ -137,6 +138,7 @@ export function renderPrint(session,initialTab='ledger'){
           if(!lanjut)return;
         }
         if(savePdf&&!globalThis.desktopBridge)toast('Pilih tujuan “Save as PDF” pada dialog cetak perangkat.');
+        if(!savePdf&&!isDesktop())toast(petunjukPilihPrinter());
         const hasil=await printCurrentDocument({title:documentTitle(label,student),savePdf});
         if(savePdf&&hasil?.saved)toast(`PDF berhasil disimpan: ${hasil.path}`);
         else if(savePdf&&hasil?.canceled)toast('Penyimpanan PDF dibatalkan.','warning');
@@ -155,7 +157,7 @@ export function renderPrint(session,initialTab='ledger'){
      baru. Pilihan cetak satu siswa tetap tersedia lewat pemilih siswa di atas. */
   let bulkMode=false;
   function bulkToolbar(label,count){
-    return `<section class="card report-print-control bulk-print-control no-print"><span>${escapeHtml(label)} · ${count} siswa</span><button class="btn btn-light" data-bulk-toggle>${bulkMode?'Kembali ke Satu Siswa':'Semua Siswa'}</button><button class="btn btn-light" data-print>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf>${icon('download',16)} Simpan PDF</button></section>`;
+    return `<section class="card report-print-control bulk-print-control no-print"><span>${escapeHtml(label)} · ${count} siswa</span><button class="btn btn-light" data-bulk-toggle>${bulkMode?'Kembali ke Satu Siswa':'Semua Siswa'}</button><button class="btn btn-light" data-print>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf>${icon('download',16)} Simpan PDF</button><button class="btn btn-light btn-small" data-printer-help>Printer tidak muncul?</button></section>`;
   }
   function bindBulkToggle(){
     view.querySelector('[data-bulk-toggle]')?.addEventListener('click',()=>{bulkMode=!bulkMode;previewed=bulkMode;draw();});
@@ -168,7 +170,7 @@ export function renderPrint(session,initialTab='ledger'){
   }
 
   function studentPicker(students){return `<div class="field compact-field"><label>Pilih Siswa</label><select class="input" data-student>${students.map(item=>`<option value="${escapeHtml(item.id)}" ${item.id===studentId?'selected':''}>${escapeHtml(item.name)} · ${escapeHtml(item.nisn)}</option>`).join('')}</select></div>`;}
-  function toolbar(lead,{disabled=false,bulk=false}={}){return `<section class="card report-print-control no-print">${lead}${bulk?`<button class="btn btn-light" data-bulk-toggle>Semua Siswa</button>`:''}<button class="btn btn-light" data-preview>${icon('file',16)} Preview</button><button class="btn btn-light" data-print ${disabled?'disabled':''}>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf ${disabled?'disabled':''}>${icon('download',16)} Simpan PDF</button></section>`;}
+  function toolbar(lead,{disabled=false,bulk=false}={}){return `<section class="card report-print-control no-print">${lead}${bulk?`<button class="btn btn-light" data-bulk-toggle>Semua Siswa</button>`:''}<button class="btn btn-light" data-preview>${icon('file',16)} Preview</button><button class="btn btn-light" data-print ${disabled?'disabled':''}>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf ${disabled?'disabled':''}>${icon('download',16)} Simpan PDF</button><button class="btn btn-light btn-small" data-printer-help>Printer tidak muncul?</button></section>`;}
   function bindStudentPicker(){const picker=view.querySelector('[data-student]');if(picker)picker.onchange=event=>{studentId=event.target.value;previewed=false;draw();};}
   function emptyClass(){view.innerHTML='<section class="card empty-state"><h3>Belum ada Data Siswa</h3><p>Tambahkan Data Siswa pada rombel ini sebelum mencetak dokumen rapor.</p></section>';}
 
@@ -432,6 +434,7 @@ export function renderPrint(session,initialTab='ledger'){
           const lanjut=await confirmDialog({title:`Cetak ${label} Satu Rombel`,message:`Seluruh ${students.length} lembar sudah tampil di layar. Periksa hasilnya, lalu lanjutkan ke dialog cetak.`,confirmText:'Lanjut Cetak'});
           if(!lanjut)return;
         }
+        if(!isDesktop())toast(petunjukPilihPrinter());
         await printCurrentDocument({title:documentTitle(`${label} Kelas`,null)});
       }catch(error){toast(error.message,'error');}
     });
@@ -491,4 +494,17 @@ export function renderPrint(session,initialTab='ledger'){
   root.querySelectorAll('[data-supplement]').forEach(button=>button.onclick=()=>{tab=button.dataset.supplement;previewed=false;bulkMode=false;draw();});
   globalThis.addEventListener?.('hashchange',()=>setPrintPageSize(null),{once:true});
   draw();return root;
+}
+
+/* PANDUAN PRINTER (v1.4.24): tombol "Printer tidak muncul?" pada halaman cetak. */
+function bukaPanduanPrinter(){
+  const p=platformCetak();
+  const jenis=p==='android'||p==='android-browser'?'android':p==='ios'?'ios':'windows';
+  const judul={android:'Tablet / HP Android',windows:'Laptop / PC Windows',ios:'iPhone / iPad'}[jenis];
+  const langkah=LANGKAH_PRINTER[jenis].map(teks=>`<li>${escapeHtml(teks)}</li>`).join('');
+  const modal=el(`<div class="modal-backdrop"><div class="modal-card"><div class="modal-head"><div><h3>Printer tidak muncul?</h3><p>${escapeHtml(judul)}</p></div><button class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div><p class="muted">Tombol Cetak tidak mengunduh berkas: ia membuka dialog cetak perangkat. Dialog itu hanya menampilkan printer yang sudah dikenal perangkat - bila yang terlihat hanya "Simpan sebagai PDF", berarti printer belum tersambung ke perangkat ini.</p><ol class="panduan-printer" data-panduan-printer>${langkah}</ol><div class="modal-actions">${bisaBukaPengaturanPrinter()?'<button class="btn btn-primary" data-open-printer-settings>Buka Pengaturan Printer</button>':''}<button class="btn btn-light" data-close-bottom>Tutup</button></div></div></div>`);
+  document.body.append(modal);
+  const tutup=()=>modal.remove();
+  modal.querySelector('[data-close]').onclick=tutup;modal.querySelector('[data-close-bottom]').onclick=tutup;
+  modal.querySelector('[data-open-printer-settings]')?.addEventListener('click',()=>{if(!bukaPengaturanPrinter())toast('Pengaturan printer tidak dapat dibuka. Buka Pengaturan Android > Perangkat terhubung > Pencetakan.','warning');});
 }
