@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.40 uses versionCode 79 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.40');
-  assert.equal(VERSION_CODE,79);
+test('release v1.4.41 uses versionCode 80 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.41');
+  assert.equal(VERSION_CODE,80);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.41: 14 tema ilustrasi baru dan papan nama halaman Masuk yang tipis & senada.
+     Tema disimpan per perangkat (localStorage), bukan di database; database tetap.
 
      Rilis 1.4.40: papan nama sekolah gaya Panel & Bingkai memakai warna tema (bukan hitam)
      dan tulisannya diperkecil. Hanya tampilan; database tetap.
@@ -190,10 +193,10 @@ test('release v1.4.40 uses versionCode 79 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.40-PAPAN-WARNA-TEMA');
-  /* Rilis sebelumnya bergeser ke 1.4.39 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.41-14-TEMA-BARU');
+  /* Rilis sebelumnya bergeser ke 1.4.40 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.39',versionCode:78});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.40',versionCode:79});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

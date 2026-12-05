@@ -14,8 +14,9 @@ const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
 const temaBergambar=DAFTAR_TEMA.filter(tema=>tema.warna);
 
-test('A. tujuh tema bergambar + Gambar Sendiri + tampilan bawaan',()=>{
-  assert.deepEqual(DAFTAR_TEMA.map(tema=>tema.id),['langit','sakura','malam','pantai','sekolah','angkasa','hutan','batik','sendiri']);
+test('A. 21 tema bergambar + Gambar Sendiri + tampilan bawaan',()=>{
+  assert.deepEqual(DAFTAR_TEMA.map(tema=>tema.id),['langit','sakura','malam','pantai','sekolah','angkasa','hutan','batik',
+    'peta','kibor','citacita','danau','pondok','sains','kimia','matematika','papantulis','coretan','doodle','biruilmu','purnama','negeri','sendiri']);
   assert.equal(DAFTAR_TEMA[0].id,TEMA_BAWAAN);
   assert.equal(DAFTAR_TEMA.at(-1).id,TEMA_SENDIRI);
   for(const tema of temaBergambar)assert.ok(existsSync(new URL(tema.gambar,root)),`${tema.gambar} ada`);

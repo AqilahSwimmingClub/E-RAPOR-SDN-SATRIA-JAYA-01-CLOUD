@@ -47,8 +47,8 @@ test('D. formulir di kertas pekat: teks tema lulus kontras; nama sekolah putih d
   }
   for(const w of daftar)for(const k of ['utama','utamaHover'])assert.ok(rasioKontras(putih,parseWarna(w[k]))>=4.5,`putih di ${k}`);
   const c=css(),esc=P.replace(/[[\]]/g,'\\$&');
-  assert.match(c,new RegExp(`${esc} \\.login-brand\\{[^}]*background:linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)`));
-  assert.match(c,new RegExp(`${esc} \\.login-credit\\{[^}]*background:linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)`));
+  assert.match(c,new RegExp(`${esc} \\.login-brand\\{[^}]*background:var\\(--papan-tema,linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)\\)`));
+  assert.match(c,new RegExp(`${esc} \\.login-credit\\{[^}]*background:var\\(--papan-tema,linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)\\)`));
   assert.ok(c.includes(`${P} .login-shell .role-btn:not(.active),`),'tombol peran aktif tidak ditimpa warna redup');
 });
 test('E. layar sempit: satu kolom, jendela gambar di atas, pengembang di kaki kartu',()=>{
@@ -59,7 +59,7 @@ test('E. layar sempit: satu kolom, jendela gambar di atas, pengembang di kaki ka
 test('F. pemilih tema punya tombol "Panel Gambar"; Kaca tidak dihitung di gaya ini',()=>{
   const ui=read('src/ui/theme-picker.js');
   assert.match(ui,/data-pilih-gaya="panel" aria-pressed="false">Panel Gambar<\/button>/);
-  assert.match(read('src/services/theme.js'),/if\(pref\.gayaMasuk!=='kaca'\)return false;/);
+  assert.match(read('src/services/theme.js'),/const kaca=pref\.gayaMasuk==='kaca';/);
 });
 test('G. v1.4.39: nama sekolah di kiri atas; gambar tampil UTUH (contain) di atas isian buram',()=>{
   const c=css();

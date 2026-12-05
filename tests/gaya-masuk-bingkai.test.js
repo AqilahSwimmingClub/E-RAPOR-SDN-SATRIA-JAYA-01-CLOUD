@@ -20,7 +20,7 @@ test('B. penanda gaya hanya dipasang saat tema aktif; Kaca tidak dihitung di gay
   const svc=read('src/services/theme.js');
   assert.match(svc,/delete root\.dataset\.tema;delete root\.dataset\.temaGelap;delete root\.dataset\.gayaMasuk;/);
   assert.match(svc,/root\.dataset\.gayaMasuk=GAYA_MASUK\.includes\(pref\.gayaMasuk\)\?pref\.gayaMasuk:'kaca';/);
-  assert.match(svc,/if\(pref\.gayaMasuk!=='kaca'\)return false;/);
+  assert.match(svc,/const kaca=pref\.gayaMasuk==='kaca';/);
 });
 test('C. semua aturan Bingkai hanya untuk halaman Masuk bertema dengan gaya bingkai',()=>{
   const css=read('src/styles/tema.css').replace(/\/\*[\s\S]*?\*\//g,'');
@@ -40,7 +40,7 @@ test('D. kertas pekat & kolom memakai pasangan warna tema yang lulus kontras (se
   /* Nama sekolah (v1.4.40): papan pekat warna utama tema -> utamaHover, teks putih. */
   for(const w of daftar)for(const k of ['utama','utamaHover'])assert.ok(rasioKontras(putih,parseWarna(w[k]))>=4.5,`putih di ${k}`);
   const css=read('src/styles/tema.css');
-  assert.match(css,new RegExp(`${B.replace(/[[\]]/g,'\\$&')} \\.login-brand\\{[^}]*background:linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)`));
+  assert.match(css,new RegExp(`${B.replace(/[[\]]/g,'\\$&')} \\.login-brand\\{[^}]*background:var\\(--papan-tema,linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)\\)`));
 });
 test('E. tengah yang aman (bisa digulir) dan tombol peran aktif tidak ditimpa warna redup',()=>{
   const css=read('src/styles/tema.css');

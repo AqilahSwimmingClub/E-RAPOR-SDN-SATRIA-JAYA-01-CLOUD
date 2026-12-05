@@ -290,14 +290,14 @@ html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout::afte
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout>.latar-gerak{position:absolute;inset:auto;z-index:-1;top:var(--tepi);bottom:var(--tepi);left:var(--tepi);
   width:calc(100% - var(--kolom) - 2*var(--tepi));border-radius:26px}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand{grid-area:brand;align-self:start;justify-self:start;flex-direction:row;text-align:left;gap:12px;margin:22px;
-  background:linear-gradient(135deg,var(--t-utama),var(--t-utama-hover));border:1px solid rgba(255,255,255,.22);border-radius:16px;
+  background:var(--papan-tema,linear-gradient(135deg,var(--t-utama),var(--t-utama-hover)));border:1px solid rgba(255,255,255,.28);border-radius:16px;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.25);padding:8px 14px 8px 9px;max-width:calc(100% - 44px)}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-mark .login-logo{width:clamp(34px,3.2vw,42px);height:clamp(34px,3.2vw,42px)}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-app{color:#fff;font-size:9.5px}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-text strong{color:#fff;font-size:clamp(14px,1.25vw,17px);line-height:1.2;text-shadow:none}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-tagline{color:#fff;font-size:9.5px;margin-top:2px}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit{grid-area:kredit;align-self:end;justify-self:start;margin:0 0 18px 18px;
-  background:linear-gradient(135deg,var(--t-utama),var(--t-utama-hover));border:1px solid rgba(255,255,255,.22);border-radius:14px;
+  background:var(--papan-tema,linear-gradient(135deg,var(--t-utama),var(--t-utama-hover)));border:1px solid rgba(255,255,255,.28);border-radius:14px;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:none;padding:9px 14px 9px 22px}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit::before{left:10px;background:rgba(255,255,255,.7)}
 html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-copy{color:#fff}
@@ -369,11 +369,12 @@ html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit{ali
 html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit::before{left:0}
 html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-copy{color:var(--t-redup)}
 html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-name{color:var(--t-tinta)}
-/* Nama sekolah di atas gambar (v1.4.40): papan PEKAT berwarna utama tema (untuk Gambar Sendiri
-   warnanya diturunkan dari foto), jadi menyatu dengan gambar; teks putih di atasnya sudah diuji
-   >= 4,5 : 1 seperti tombol Masuk, dan tidak bergantung pada gambar di belakangnya. */
+/* Nama sekolah di atas gambar: papan berwarna utama tema (untuk Gambar Sendiri warnanya diturunkan
+   dari foto). Sejak v1.4.41 papan dibuat TIPIS: tebalnya (--papan-tema) dihitung dari gambar di
+   belakangnya oleh papanTipisTema() supaya teks putih tetap >= 4,8 : 1; sebelum terhitung, papan
+   pekat yang sudah diuji seperti tombol Masuk. */
 html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand{align-self:end;justify-self:end;text-align:right;flex-direction:row-reverse;gap:16px;
-  background:linear-gradient(135deg,var(--t-utama),var(--t-utama-hover));border:1px solid rgba(255,255,255,.22);border-radius:16px;
+  background:var(--papan-tema,linear-gradient(135deg,var(--t-utama),var(--t-utama-hover)));border:1px solid rgba(255,255,255,.28);border-radius:16px;
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.25);padding:9px 16px;max-width:min(100%,520px)}
 html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-app{color:#fff;font-size:9.5px}
 html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-text strong{color:#fff;font-size:clamp(15px,1.45vw,19px);line-height:1.2;letter-spacing:.01em;text-shadow:none}
