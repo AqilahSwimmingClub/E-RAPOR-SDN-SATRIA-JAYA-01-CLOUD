@@ -15,7 +15,7 @@ function useMemoryStorage(){
   };
 }
 
-test('Default mapping has Islam, Christian, required, and optional subjects',()=>{assert.equal(SUBJECTS_DEFAULT.length,12);assert.equal(SUBJECTS_DEFAULT[0].name,'Pendidikan Agama Islam dan Budi Pekerti');assert.equal(SUBJECTS_DEFAULT[1].name,'Pendidikan Agama Kristen dan Budi Pekerti');assert.equal(SUBJECTS_DEFAULT.at(-1).name,'Koding dan Kecerdasan Artifisial');});
+test('Default mapping has Islam, Christian, required, and optional subjects',()=>{assert.equal(SUBJECTS_DEFAULT.length,11);assert.equal(SUBJECTS_DEFAULT.some(item=>item.id==='seni'),false,'Seni dan Budaya dihapus v1.4.27');assert.equal(SUBJECTS_DEFAULT[0].name,'Pendidikan Agama Islam dan Budi Pekerti');assert.equal(SUBJECTS_DEFAULT[1].name,'Pendidikan Agama Kristen dan Budi Pekerti');assert.equal(SUBJECTS_DEFAULT.at(-1).name,'Koding dan Kecerdasan Artifisial');});
 
 test('Master mapel agama hanya PAI BP dan PAK BP',()=>{
   /* Aturan final: master CP/TP memuat DUA mapel agama saja. Agama lain tetap dapat dipilih
@@ -24,7 +24,7 @@ test('Master mapel agama hanya PAI BP dan PAK BP',()=>{
   assert.deepEqual(mapelAgama.map(item=>item.id),['agama','agama_kristen']);
   for(const id of ['agama_katolik','agama_hindu','agama_buddha','agama_khonghucu'])
     assert.equal(SUBJECTS_DEFAULT.some(item=>item.id===id),false,`${id} bukan master mapel`);
-  for(const id of ['agama','agama_kristen','pancasila','bindo','mtk','ipas','pjok','seni','seni_rupa','bing','sunda','koding'])
+  for(const id of ['agama','agama_kristen','pancasila','bindo','mtk','ipas','pjok','seni_rupa','bing','sunda','koding'])
     assert.equal(SUBJECTS_DEFAULT.find(item=>item.id===id).active,true,`${id} tetap aktif`);
 });
 
@@ -73,7 +73,7 @@ test('Reorder bebas melewati bekas batas kelompok, dan berhenti di ujung daftar'
   assert.equal(canReorderSubject(normalizeMappingOrder(SUBJECTS_DEFAULT),lastOf('A'),1),true);
   assert.equal(canReorderSubject(normalizeMappingOrder(SUBJECTS_DEFAULT),firstOf('B'),-1),true);
   const turun=reorderSubject(SUBJECTS_DEFAULT,lastOf('A'),1);
-  assert.deepEqual(turun.map(item=>item.id).slice(8,10),[firstOf('B'),lastOf('A')],
+  assert.deepEqual(turun.map(item=>item.id).slice(countOf('A')-1,countOf('A')+1),[firstOf('B'),lastOf('A')],
     'mapel benar-benar bertukar tempat melewati bekas batas kelompok');
   /* Yang tetap ditolak hanyalah bergerak keluar dari ujung daftar. */
   const urut=normalizeMappingOrder(SUBJECTS_DEFAULT);

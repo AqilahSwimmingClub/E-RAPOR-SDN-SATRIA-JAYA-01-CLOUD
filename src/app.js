@@ -45,8 +45,9 @@ import { closeOpenDialogs, el, escapeHtml, toast } from './ui/dom.js';
 import { ringkasanDeskripsi, selaraskanRaporTersimpan } from './services/report-bulk.js';
 import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
+import { muatTemaAwal } from './services/theme.js';
 import { runAppMigrations } from './services/migrations.js';
-import { ensureDefaultSubjects } from './services/seed.js';
+import { ensureDefaultSubjects, hapusMapelSeniDanBudaya } from './services/seed.js';
 
 const app=document.querySelector('#app');
 let startupError=null;
@@ -82,6 +83,8 @@ const klienLan=(()=>{try{return modeLanAktif();}catch{return false;}})();
 if(!klienLan){
   try{runAppMigrations();}catch(error){startupError=error;}
   if(!startupError){try{ensureDefaultSubjects();}catch{}}
+  /* v1.4.27: Seni dan Budaya dihapus; yang sudah berisi nilai hanya dinonaktifkan. */
+  if(!startupError){try{hapusMapelSeniDanBudaya();}catch{}}
 }
 let session=startupError?null:getSession();
 let expiryTimer=null;
@@ -344,6 +347,9 @@ if(startupError){
   const help=document.createElement('p');help.className='muted';help.textContent='Data lama sudah dipulihkan dari snapshot otomatis. Tutup aplikasi, buat salinan backup bila memungkinkan, lalu hubungi pengelola aplikasi.';
   card.append(title,message,help);page.append(card);app.append(page);
 }else{
+  /* Tema tampilan perangkat ini (v1.4.26). Hanya tampilan layar; kegagalannya berakhir di tema
+     bawaan dan tidak pernah menahan aplikasi. */
+  muatTemaAwal().catch(()=>{});
   onRouteChange(mount);
   initRouter(session?'dashboard':'login');
   /* Status lisensi disegarkan sekali setelah tampilan pertama berdiri. */

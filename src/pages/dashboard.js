@@ -137,7 +137,10 @@ export function renderDashboard(session){
         {name:'Alpa',value:recap.totals.Alpa,tone:'amber'}
       ]));
 
+  /* Pita gambar tema (v1.4.27): tersembunyi pada tampilan bawaan, tampil hanya saat tema
+     bergambar aktif. Murni gambar tanpa teks, jadi tidak ada tulisan yang bisa tenggelam. */
   return el(`<div class="dash">
+    <div class="tema-pita" aria-hidden="true"></div>
     <section class="dash-hero">
       <div class="dash-hero-text">
         <span class="dash-chip">${escapeHtml(session.semester)}</span>

@@ -13,12 +13,29 @@ export function showDocumentPreview(){
   return true;
 }
 
+/* ORIENTASI KERTAS YANG SEDANG DIMINTA HALAMAN (v1.4.28).
+   Halaman Cetak menulis @page (mis. "A4 landscape" untuk Leger) ke <style id=erapor-print-page-size>.
+   Browser dan Windows mematuhinya, tetapi dialog cetak Android dibuka dengan atribut kertasnya
+   sendiri dan selalu mulai dari potret - Leger lalu tercetak potret dan tabelnya terpotong.
+   Orientasi ini karena itu diteruskan juga ke Android. */
+export const ID_GAYA_HALAMAN_CETAK='erapor-print-page-size';
+export function orientasiCetak(){
+  const teks=globalThis.document?.getElementById?.(ID_GAYA_HALAMAN_CETAK)?.textContent||'';
+  return /\blandscape\b/.test(teks)?'landscape':'portrait';
+}
+
 export function printCurrentDocument({title=APP_NAME,savePdf=false}={}){
   if(globalThis.desktopBridge?.printCurrent){
     /* Simpan PDF memakai printToPDF Electron; Cetak membuka dialog perangkat setelah
        dokumennya lebih dulu ditampilkan di aplikasi. */
     if(!savePdf)showDocumentPreview();
     return globalThis.desktopBridge.printCurrent({title,savePdf});
+  }
+  /* APK baru punya printDocument(judul, orientasi); APK lama hanya printCurrentDocument(judul). */
+  if(typeof globalThis.NativePrint?.printDocument==='function'){
+    const orientation=orientasiCetak();
+    globalThis.NativePrint.printDocument(title,orientation);
+    return Promise.resolve({platform:'android',requested:true,orientation});
   }
   if(globalThis.NativePrint?.printCurrentDocument){globalThis.NativePrint.printCurrentDocument(title);return Promise.resolve({platform:'android',requested:true});}
   globalThis.print();return Promise.resolve({platform:'web',requested:true,savePdf});

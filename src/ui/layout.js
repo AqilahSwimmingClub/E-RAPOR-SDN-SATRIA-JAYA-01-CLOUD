@@ -5,6 +5,7 @@ import { el, escapeHtml } from './dom.js';
 import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services/master.js';
 import { APP_NAME, DEVELOPER_PHOTO, FOOTER_CREDIT } from '../data/app-identity.js';
 import { SCHOOL_PLACEHOLDER } from '../data/constants.js';
+import { bukaPemilihTema } from './theme-picker.js';
 
 /* Foto pembuat e-Rapor dipakai sebagai branding aplikasi di sidebar. Foto ini TIDAK pernah
    mengikuti foto profil guru, dan hanya tampil di antarmuka, tidak pernah di kertas dokumen. */
@@ -57,7 +58,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
     <main class="main">
       <header class="topbar">
         <div class="topbar-left"><button class="mobile-menu" data-menu aria-label="Buka menu">${icon('menu',21)}</button>${backButton}<div><div class="page-title">${activeTitle}</div><div class="page-sub">${school.name}</div></div></div>
-        <div class="topbar-right"><div class="semester-chip">${session.semester}</div><div class="profile-mini" data-profile-mini>${profileAvatar(profile)}<div class="profile-text"><strong>${profile.name}</strong><span>${session.role==='teacher'?`Kelas ${session.classId}`:session.academicYear}</span></div></div></div>
+        <div class="topbar-right"><button class="tombol-tema" type="button" data-tema-buka aria-label="Tema Tampilan" title="Tema Tampilan">${icon('palette',19)}</button><div class="semester-chip">${session.semester}</div><div class="profile-mini" data-profile-mini>${profileAvatar(profile)}<div class="profile-text"><strong>${profile.name}</strong><span>${session.role==='teacher'?`Kelas ${session.classId}`:session.academicYear}</span></div></div></div>
       </header>
       <div class="content" data-content>${licenseNotice?`<div class="license-banner" role="status">${escapeHtml(licenseNotice)}</div>`:''}</div>
       <footer class="footer">${escapeHtml(FOOTER_CREDIT)}</footer>
@@ -108,6 +109,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
     section.append(children);
     nav.append(section);
   });
+  shell.querySelector('[data-tema-buka]').onclick=()=>bukaPemilihTema();
   shell.querySelector('[data-menu]').onclick=openDrawer;backdrop.onclick=closeDrawer;
   shell.querySelector('[data-logout]').onclick=()=>{clearSession();onLogout()};
   const back=shell.querySelector('[data-back]');

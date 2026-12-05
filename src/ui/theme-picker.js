@@ -1,0 +1,107 @@
+/* Jendela Tema Tampilan (v1.4.26). Dibuka dari tombol palet di topbar, tersedia untuk Admin
+   maupun Guru, di HP, tablet, laptop, dan PC. Setiap pilihan langsung terlihat di belakang
+   jendela dan langsung tersimpan di perangkat ini. */
+import { el, escapeHtml, toast } from './dom.js';
+import { icon } from './icons.js';
+import {
+  BATAS_KECERAHAN, DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
+  hapusGambarSendiri, muatTemaAwal, pasangTema, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
+} from '../services/theme.js';
+
+function contohWarna(warna){
+  if(!warna)return '';
+  return `<span class="contoh-warna-tema" aria-hidden="true"><i style="background:${warna.utama}"></i><i style="background:${warna.aktif}"></i><i style="background:${warna.papan}"></i></span>`;
+}
+
+function kartuTema(tema,pref){
+  const dipilih=pref.id===tema.id;
+  const urlSendiri=tema.id===TEMA_SENDIRI?urlGambarSendiriSaatIni():null;
+  const latar=tema.gambar?`url('${tema.gambar}')`:urlSendiri?`url('${urlSendiri}')`:tema.contoh;
+  const warna=tema.id===TEMA_SENDIRI?warnaUntuk(pref.id===TEMA_SENDIRI?pref:{...pref,id:TEMA_SENDIRI}):tema.warna;
+  const ket=tema.id===TEMA_SENDIRI&&!urlSendiri?'Belum ada gambar - ketuk untuk memilih':tema.keterangan;
+  return `<button type="button" class="pilihan-tema" data-pilih-tema="${tema.id}" aria-pressed="${dipilih}">
+    <span class="contoh-tema" style="background-image:${escapeHtml(latar)}">${tema.id===TEMA_SENDIRI&&!urlSendiri?`<span style="display:grid;place-items:center;height:100%;color:#40505c">${icon('image',30)}</span>`:''}</span>
+    <span class="tanda-tema">${icon('check',15)}</span>
+    <span class="nama-tema">${escapeHtml(tema.nama)}</span>
+    <span class="ket-tema">${escapeHtml(ket)}</span>
+    ${contohWarna(warna)}
+  </button>`;
+}
+
+export function bukaPemilihTema(){
+  document.querySelector('[data-pemilih-tema]')?.remove();
+  const overlay=el(`<div class="modal-backdrop" data-pemilih-tema><div class="modal-card pemilih-tema" role="dialog" aria-modal="true" aria-labelledby="judul-tema">
+    <div class="modal-head"><div><h3 id="judul-tema">Tema Tampilan</h3><p>Hanya mengubah tampilan layar di perangkat ini. Nilai, data siswa, dan hasil cetak rapor tidak berubah.</p></div>
+      <button class="btn btn-light btn-icon" type="button" data-cancel aria-label="Tutup">${icon('x',17)}</button></div>
+    <div class="daftar-tema" data-daftar-tema></div>
+    <div class="pengaturan-tema">
+      <div class="field"><label for="kecerahan-tema">Kecerahan gambar latar</label>
+        <input id="kecerahan-tema" type="range" min="${-BATAS_KECERAHAN}" max="${BATAS_KECERAHAN}" step="5" data-kecerahan-tema/>
+        <span class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>Lebih gelap</span><span>Normal</span><span>Lebih terang</span></span></div>
+      <div class="field"><label>Gambar Sendiri</label>
+        <div class="gambar-sendiri-aksi">
+          <button class="btn btn-primary" type="button" data-pilih-gambar>${icon('image',17)} Pilih Gambar dari Galeri</button>
+          <button class="btn btn-light" type="button" data-hapus-gambar>${icon('trash',17)} Hapus Gambar</button>
+        </div>
+        <input type="file" accept="image/*" hidden data-berkas-gambar/>
+        <div class="geser-gambar" data-geser-gambar>
+          <label for="geser-x">Geser gambar kiri - kanan</label><input id="geser-x" type="range" min="0" max="100" step="5" data-posisi="posisiX"/>
+          <label for="geser-y">Geser gambar atas - bawah</label><input id="geser-y" type="range" min="0" max="100" step="5" data-posisi="posisiY"/>
+        </div>
+        <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca.</span></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-light" type="button" data-tema-bawaan>Kembalikan Tampilan Bawaan</button><button class="btn btn-primary" type="button" data-tema-selesai>Selesai</button></div>
+  </div></div>`);
+  document.body.append(overlay);
+  const daftar=overlay.querySelector('[data-daftar-tema]');
+  const slider=overlay.querySelector('[data-kecerahan-tema]');
+  const berkas=overlay.querySelector('[data-berkas-gambar]');
+  let pref=bacaPreferensiTema();
+
+  const gambar=()=>{
+    daftar.innerHTML=DAFTAR_TEMA.map(tema=>kartuTema(tema,pref)).join('');
+    slider.value=String(pref.kecerahan);
+    slider.disabled=pref.id===TEMA_BAWAAN;
+    overlay.querySelector('[data-hapus-gambar]').disabled=!urlGambarSendiriSaatIni();
+    overlay.querySelector('[data-geser-gambar]').hidden=pref.id!==TEMA_SENDIRI;
+    overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
+  };
+  const terapkan=perubahan=>{pref=simpanPreferensiTema(perubahan);pasangTema(pref);gambar();};
+
+  daftar.addEventListener('click',event=>{
+    const id=event.target.closest('[data-pilih-tema]')?.dataset.pilihTema;
+    if(!id)return;
+    if(id===TEMA_SENDIRI&&(!urlGambarSendiriSaatIni()||!pref.warnaSendiri)){berkas.click();return;}
+    terapkan({id});
+  });
+  slider.addEventListener('input',()=>{pref=simpanPreferensiTema({kecerahan:+slider.value});pasangTema(pref);});
+  overlay.querySelectorAll('[data-posisi]').forEach(input=>input.addEventListener('input',()=>{
+    pref=simpanPreferensiTema({[input.dataset.posisi]:+input.value});pasangTema(pref);
+  }));
+  overlay.querySelector('[data-pilih-gambar]').onclick=()=>berkas.click();
+  berkas.addEventListener('change',async()=>{
+    const file=berkas.files?.[0];berkas.value='';
+    if(!file)return;
+    try{
+      const {warnaSendiri,posisiX,posisiY}=await simpanGambarSendiri(file);
+      terapkan({id:TEMA_SENDIRI,warnaSendiri,posisiX,posisiY});
+      toast('Gambar dipasang sebagai tema.');
+    }catch(error){toast(error?.message||'Gambar tidak dapat dipasang.','error');}
+  });
+  overlay.querySelector('[data-hapus-gambar]').onclick=async()=>{
+    try{await hapusGambarSendiri();}catch{}
+    terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null});
+    toast('Gambar sendiri dihapus dari perangkat ini.');
+  };
+  overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0});
+  const tutup=()=>overlay.remove();
+  overlay.querySelector('[data-cancel]').onclick=tutup;
+  overlay.querySelector('[data-tema-selesai]').onclick=tutup;
+  overlay.addEventListener('click',event=>{if(event.target===overlay)tutup();});
+
+  /* Gambar milik guru mungkin belum dimuat (dibuka sebelum muatTemaAwal selesai). */
+  if(!urlGambarSendiriSaatIni()&&pref.id===TEMA_SENDIRI){
+    muatTemaAwal().then(()=>gambar()).catch(()=>{});
+  }
+  gambar();
+}

@@ -88,13 +88,14 @@ test('Mapping Admin menjadi sumber tunggal visibility meski Mapping rombel dan n
   for(const doc of documents(student)){
     assert.deepEqual(doc.rows.map(row=>row.subjectId),['pancasila','sunda'],
       `${doc.type}: hanya status aktif Mapping Admin yang menentukan visibility`);
-    assert.equal(doc.rows.find(row=>row.subjectId==='sunda')?.number,11,
+    /* Seni dan Budaya dihapus sejak v1.4.27, jadi Bahasa Sunda bergeser dari nomor 11 ke 10. */
+    assert.equal(doc.rows.find(row=>row.subjectId==='sunda')?.number,10,
       `${doc.type}: nomor Muatan Lokal berasal dari subject.order Mapping Admin`);
     const html=doc.type==='TRANSKRIP'?transcriptSheet(doc):sklSheet(doc);
     assert.equal(html.includes('Pendidikan Jasmani'),false,`${doc.type}: PJOK nonaktif harus hilang`);
     assert.equal(html.includes('Koding dan Kecerdasan Artifisial'),false,
       `${doc.type}: Koding nonaktif tidak boleh menjadi child Muatan Lokal`);
-    assert.match(html,/<td class="letter-no">11\.<\/td><td class="letter-subject">Muatan Lokal<\/td>/);
+    assert.match(html,/<td class="letter-no">10\.<\/td><td class="letter-subject">Muatan Lokal<\/td>/);
     assert.match(html,/>a\. Bahasa Sunda<\/td><td class="letter-score">85,00<\/td>/);
   }
 
@@ -123,8 +124,8 @@ test('Muatan Lokal tidak dicetak ketika seluruh mapel kategori itu nonaktif pada
 
 test('Muatan Lokal memakai posisi Mapping dan menaruh Bahasa Sunda sebagai child tanpa nomor utama',()=>{
   const scenarios=[
-    {order:['agama','pancasila','bindo','mtk','ipas','pjok','seni','sunda','bing'],number:8},
-    {order:['agama','pancasila','bindo','mtk','ipas','pjok','seni','bing','koding','sunda'],number:10},
+    {order:['agama','pancasila','bindo','mtk','ipas','pjok','seni_rupa','sunda','bing'],number:8},
+    {order:['agama','pancasila','bindo','mtk','ipas','pjok','seni_rupa','bing','koding','sunda'],number:10},
   ];
   for(const scenario of scenarios){
     const student=setup(scenario.order);
@@ -144,7 +145,7 @@ test('Muatan Lokal memakai posisi Mapping dan menaruh Bahasa Sunda sebagai child
 test('nomor Muatan Lokal tetap memakai slot Mapping ketika mapel sebelumnya nonaktif',()=>{
   useMemoryStorage();
   saveSchoolMaster(admin,sekolah);
-  const urutan=['agama','pancasila','bindo','mtk','ipas','pjok','seni','sunda','bing'];
+  const urutan=['agama','pancasila','bindo','mtk','ipas','pjok','seni_rupa','sunda','bing'];
   const byId=new Map(SUBJECTS_DEFAULT.map(subject=>[subject.id,subject]));
   const seluruh=[...urutan,...SUBJECTS_DEFAULT.map(subject=>subject.id).filter(id=>!urutan.includes(id))];
   const aktif=new Set(urutan.filter(id=>id!=='bindo'));
