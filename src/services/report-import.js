@@ -63,14 +63,44 @@ function cariSiswa(students,raw){
   return {student:cocok[0]};
 }
 
+/* BARIS YANG RUSAK SAAT DISIMPAN APLIKASI LAIN (v1.4.19).
+
+   Nama mapel seperti "Pendidikan Jasmani, Olahraga, dan Kesehatan" mengandung koma sehingga
+   ditulis bertanda kutip. Sebagian aplikasi lembar kerja di tablet memotong ujung berkas atau
+   membuang tanda kutip itu saat menyimpan. Akibatnya - terutama pada baris terakhir - kolom
+   Mata Pelajaran, Mapel ID, Rombel, dan Semester hilang atau bergeser, padahal nama, NIS, NISN,
+   dan nilainya utuh. Dulu baris seperti itu ditolak ("Rombel harus ..., Mapel ID harus ...").
+
+   Kini:
+   1. Baris yang kolomnya bergeser karena koma pada nama mapel disejajarkan kembali dari kanan.
+   2. Rombel/Mapel ID/Semester yang KOSONG pada satu baris mengikuti baris lain di berkas yang
+      sama - asalkan berkas itu memang memuat nilai yang benar. Nilai yang BERBEDA tetap ditolak,
+      sehingga file kelas/mapel/semester lain tetap tidak dapat masuk.
+   3. Baris tanpa NIS, NISN, nama, dan nilai (sisa/ekor berkas) diabaikan. */
+function sejajarkan(cells,lebar,kolomMapel){
+  if(kolomMapel<0||cells.length<=lebar)return cells;
+  const kanan=lebar-kolomMapel-1;
+  return [...cells.slice(0,kolomMapel),cells.slice(kolomMapel,cells.length-kanan).join(','),...cells.slice(cells.length-kanan)];
+}
+const KOLOM_IDENTITAS=['classId','subjectId','semester'];
+
 export function previewReportImport(session,subjectId,text){
   requireActiveSubject(session,subjectId);const csvRows=parseCsv(text);if(!csvRows.length)throw new Error('File CSV kosong.');
   const mapped=csvRows[0].map(value=>FIELDS[header(value)]||null);
+  const kolomMapel=csvRows[0].findIndex(value=>header(value)==='mata pelajaran');
   for(const [required,label] of [['classId','Rombel'],['nis','NIS'],['nisn','NISN'],['subjectId','Mapel ID'],['score','Nilai Manual']])
     if(!mapped.includes(required))throw new Error(`Kolom wajib ${label} tidak ditemukan. Gunakan tombol Download Template.`);
+  const bahan=csvRows.slice(1).map((cells,index)=>{
+    const raw={};mapped.forEach((field,column)=>{if(field)raw[field]=String(sejajarkan(cells,mapped.length,kolomMapel)[column]??'').trim();});
+    return {raw,rowNumber:index+2};
+  }).filter(({raw})=>kode(raw.nis)||kode(raw.nisn)||String(raw.name||'').trim()||String(raw.score||'').trim());
+  /* Identitas berkas: nilai yang benar harus muncul paling sedikit sekali di berkas. */
+  const benar={classId:v=>String(v).toUpperCase()===session.classId,subjectId:v=>v===subjectId,semester:v=>samaSemester(v,session.semester)};
+  const terbukti=Object.fromEntries(KOLOM_IDENTITAS.map(field=>[field,bahan.some(({raw})=>raw[field]&&benar[field](raw[field]))]));
   const students=listStudents(session,{classId:session.classId});const seen=new Set();
-  const rows=csvRows.slice(1).map((cells,index)=>{
-    const raw={};mapped.forEach((field,column)=>{if(field)raw[field]=String(cells[column]??'').trim();});const errors=[];
+  const rows=bahan.map(({raw,rowNumber})=>{
+    const errors=[];
+    for(const field of KOLOM_IDENTITAS)if(!raw[field]&&terbukti[field])raw[field]=field==='classId'?session.classId:field==='subjectId'?subjectId:session.semester;
     if(String(raw.classId||'').toUpperCase()!==session.classId)errors.push(`Rombel harus ${session.classId}.`);
     if(raw.subjectId!==subjectId)errors.push(`Mapel ID harus ${subjectId}.`);
     if(raw.semester&&!samaSemester(raw.semester,session.semester))errors.push(`File ini untuk ${raw.semester}, sedangkan yang dibuka ${session.semester}.`);
@@ -79,7 +109,7 @@ export function previewReportImport(session,subjectId,text){
     const score=angka(raw.score);const skipped=score===null;
     if(!skipped&&(!Number.isFinite(score)||score<0||score>100))errors.push('Nilai Manual harus 0 sampai 100.');
     if(student&&seen.has(student.id))errors.push('Siswa muncul lebih dari satu kali.');if(student)seen.add(student.id);
-    return {rowNumber:index+2,studentId:student?.id||null,studentName:student?.name||raw.name||'—',nis:raw.nis,nisn:raw.nisn,score,skipped:skipped&&!errors.length,valid:errors.length===0,errors};
+    return {rowNumber,studentId:student?.id||null,studentName:student?.name||raw.name||'—',nis:raw.nis,nisn:raw.nisn,score,skipped:skipped&&!errors.length,valid:errors.length===0,errors};
   });
   const invalidCount=rows.filter(row=>!row.valid).length;const skippedCount=rows.filter(row=>row.skipped).length;
   const validCount=rows.length-invalidCount-skippedCount;

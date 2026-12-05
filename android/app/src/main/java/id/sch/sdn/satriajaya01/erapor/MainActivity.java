@@ -58,7 +58,7 @@ public class MainActivity extends BridgeActivity {
         if (resultCode != RESULT_OK || data == null || document == null) return;
         Uri uri = data.getData();
         if (uri == null) return;
-        try (OutputStream stream = getContentResolver().openOutputStream(uri, "w")) {
+        try (OutputStream stream = getContentResolver().openOutputStream(uri, "wt")) {
             if (stream != null) stream.write(document);
         } catch (Exception ignored) {
             // The Storage Access Framework keeps existing application data untouched.
