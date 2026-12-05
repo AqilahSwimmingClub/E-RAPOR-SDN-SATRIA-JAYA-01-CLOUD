@@ -47,8 +47,8 @@ test('D. formulir di kertas pekat: teks tema lulus kontras; nama sekolah putih d
   }
   for(const w of daftar)for(const k of ['utama','utamaHover'])assert.ok(rasioKontras(putih,parseWarna(w[k]))>=4.5,`putih di ${k}`);
   const c=css(),esc=P.replace(/[[\]]/g,'\\$&');
-  assert.match(c,new RegExp(`${esc} \\.login-brand\\{[^}]*background:var\\(--papan-tema,linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)\\)`));
-  assert.match(c,new RegExp(`${esc} \\.login-credit\\{[^}]*background:var\\(--papan-tema,linear-gradient\\(135deg,var\\(--t-utama\\),var\\(--t-utama-hover\\)\\)\\)`));
+  assert.match(c,new RegExp(`${esc} \\.login-brand\\{[^}]*background:none;border:0;`));
+  assert.match(c,new RegExp(`${esc} \\.login-credit\\{[^}]*background:none;border:0;`));
   assert.ok(c.includes(`${P} .login-shell .role-btn:not(.active),`),'tombol peran aktif tidak ditimpa warna redup');
 });
 test('E. layar sempit: satu kolom, jendela gambar di atas, pengembang di kaki kartu',()=>{
@@ -59,7 +59,7 @@ test('E. layar sempit: satu kolom, jendela gambar di atas, pengembang di kaki ka
 test('F. pemilih tema punya tombol "Panel Gambar"; Kaca tidak dihitung di gaya ini',()=>{
   const ui=read('src/ui/theme-picker.js');
   assert.match(ui,/data-pilih-gaya="panel" aria-pressed="false">Panel Gambar<\/button>/);
-  assert.match(read('src/services/theme.js'),/const kaca=pref\.gayaMasuk==='kaca';/);
+  assert.match(read('src/services/theme.js'),/if\(pref\.gayaMasuk!=='kaca'\)return false;/);
 });
 test('G. v1.4.39: nama sekolah di kiri atas; gambar tampil UTUH (contain) di atas isian buram',()=>{
   const c=css();
@@ -99,4 +99,20 @@ test('J. v1.4.40: papan nama tidak hitam lagi dan tulisannya tidak terlalu besar
     assert.ok(maks<=19,`${g}: nama sekolah maksimal 19px (sebelumnya 24-36px)`);
     assert.ok(!/opacity/.test(c.slice(c.indexOf(`${X} .login-brand-app{`)).split('}')[0]),'teks kecil putih penuh');
   }
+});
+test('K. v1.4.42: tanpa papan di Panel & Bingkai (semua tema & foto); teks putih bergaris tepi gelap',()=>{
+  const c=css();
+  const blok=c.slice(c.indexOf('/* ======================================================= Tanpa papan (v1.4.42)'));
+  for(const g of ['panel','bingkai']){
+    const X=`html[data-tema][data-route="login"][data-gaya-masuk="${g}"]`;
+    assert.ok(blok.includes(`${X} .login-brand{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}`),g);
+    /* Setiap teks nama sekolah: putih + garis tepi 1px ke 8 arah + bayangan lembut. */
+    const aturan=blok.slice(blok.indexOf(`${X} .login-brand-app,`)).split('}')[0];
+    assert.match(aturan,/color:#fff;font-weight:800;text-shadow:1px 0 0 rgba\(0,0,0,\.9\),-1px 0 0 rgba\(0,0,0,\.9\),0 1px 0 rgba\(0,0,0,\.9\),0 -1px 0 rgba\(0,0,0,\.9\)/);
+    for(const k of ['login-brand-text strong','login-brand-tagline'])assert.ok(aturan.includes(`${X} .${k}`),k);
+  }
+  /* Pengembang di Panel (layar lebar) juga tanpa papan; di layar sempit tetap di atas kertas. */
+  assert.match(blok,/@media \(min-width:861px\)\{\s*html\[data-tema\]\[data-route="login"\]\[data-gaya-masuk="panel"\] \.login-credit\{background:none;border:0;/);
+  /* Kotak Masuk (formulir) tidak tersentuh blok ini. */
+  assert.ok(!blok.split('/* ======================================================= Jendela Atur Potongan')[0].includes('.login-shell'));
 });

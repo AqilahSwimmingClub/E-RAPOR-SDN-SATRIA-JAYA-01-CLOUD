@@ -192,19 +192,6 @@ export function kacaKartu(warna,latar){
   const tegas=kunci=>[teks[kunci],isian.teks[kunci],kartu2.teks[kunci]].reduce((a,b)=>Math.abs(luminansi(parseWarna(b))-luminansi(kartu.jadi[0]))>Math.abs(luminansi(parseWarna(a))-luminansi(kartu.jadi[0]))?b:a);
   return {kartu:kartu.latar,kartu2:kartu2.latar,isian:isian.latar,tinta:tegas('tinta'),redup:tegas('redup'),aksen:tegas('aksen')};
 }
-/* Papan nama gaya Panel Gambar & Bingkai Sobek (v1.4.41): warna utama tema (untuk Gambar Sendiri
-   diturunkan dari foto) yang dibuat SETIPIS mungkin. Tebalnya dicari dari bagian gambar di
-   belakang papan: papan paling tipis yang masih membuat teks putih >= 4,8 : 1 di atas latar
-   terburuk. Bila tidak ada yang cukup, papan pekat (pasangan utama/teks putih sudah diuji). */
-export function papanTipisTema(warna,latar,{min=0.42}={}){
-  const u=parseWarna(warna.utama),uh=parseWarna(warna.utamaHover);
-  let a=min;
-  for(;a<1;a=Math.round((a+0.04)*100)/100){
-    if(latar.every(dasar=>rasioKontras(PUTIH,campur({...u,a},dasar))>=KONTRAS_MINIMUM+0.3))break;
-  }
-  a=Math.min(1,a);
-  return {alfa:a,latar:`linear-gradient(135deg,${rgbaTeks(u,a)},${rgbaTeks(uh,a)})`};
-}
 /* Potongan piksel (RGBA) di dalam kotak sel [x0,y0,x1,y1) dari kanvas selebar w. */
 export function pikselKotak(data,w,h,x0,y0,x1,y1){
   x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(w,Math.ceil(x1));y1=Math.min(h,Math.ceil(y1));
@@ -612,8 +599,8 @@ export async function pasangKacaMasuk(panggung){
   const pref=bacaPreferensiTema();const warna=warnaUntuk(pref);
   const tema=temaById(pref.id);const gambar=pref.id===TEMA_SENDIRI?urlGambarSendiri:tema?.gambar;
   if(!warna||!gambar||!panggung.isConnected||!document.documentElement.dataset.tema)return false;
-  /* Gaya Bingkai & Panel: formulir di kertas pekat; hanya papan nama yang ditipiskan. */
-  const kaca=pref.gayaMasuk==='kaca';
+  /* Gaya Bingkai & Panel: formulir di kertas pekat, nama sekolah tanpa papan (v1.4.42). */
+  if(pref.gayaMasuk!=='kaca')return false;
   const alamat=/^data:/.test(gambar)?gambar:new URL(gambar,document.baseURI).href;
   const img=new Image();
   const dimuat=await new Promise(selesai=>{img.onload=()=>selesai(true);img.onerror=()=>selesai(false);img.src=alamat;});
@@ -634,15 +621,6 @@ export async function pasangKacaMasuk(panggung){
       data=ctx.getImageData(0,0,w,h).data;
     }catch{return;}
     const latarDi=el=>{const r=el.getBoundingClientRect();return rentangLatar(pikselKotak(data,w,h,r.left/SEL_KACA,r.top/SEL_KACA,r.right/SEL_KACA,r.bottom/SEL_KACA),pref.kecerahan,cadangan);};
-    if(!kaca){
-      /* Panel: gambar di jendela tampil utuh (letaknya beda dari latar layar), jadi dipakai
-         rentang terang-gelap SELURUH gambar. Bingkai: bagian gambar tepat di belakang papan. */
-      const seluruh=rentangLatar(data,pref.kecerahan,cadangan);
-      panggung.querySelectorAll('.login-brand,.login-credit').forEach(el=>{
-        const k=papanTipisTema(warna,pref.gayaMasuk==='panel'?seluruh:latarDi(el));
-        el.style.setProperty('--papan-tema',k.latar);el.dataset.papanTipis=String(k.alfa);});
-      return;
-    }
     panggung.querySelectorAll('.login-brand,.login-credit').forEach(el=>{const k=kacaPapan(warna,latarDi(el));
       el.style.setProperty('--kaca',k.latar);el.style.setProperty('--kaca-teks',k.teks);el.style.setProperty('--kaca-teks-redup',k.teksRedup);});
     const kotak=panggung.querySelector('.login-shell');
@@ -650,11 +628,7 @@ export async function pasangKacaMasuk(panggung){
       for(const [nama,nilai] of [['--kaca',k.kartu],['--kaca2',k.kartu2],['--kaca-isian',k.isian],['--kaca-tinta',k.tinta],['--kaca-redup',k.redup],['--kaca-aksen',k.aksen]])kotak.style.setProperty(nama,nilai);}
     panggung.dataset.kaca='1';
   };
-  if(!kaca){
-    ukur();
-    if(typeof ResizeObserver==='function'){let jeda=0;const pengamat=new ResizeObserver(()=>{clearTimeout(jeda);jeda=setTimeout(ukur,120);});pengamat.observe(panggung);}
-    return true;
-  }
+
   ukur();
   if(typeof ResizeObserver==='function'){
     let jeda=0;const pengamat=new ResizeObserver(()=>{clearTimeout(jeda);jeda=setTimeout(ukur,120);});
