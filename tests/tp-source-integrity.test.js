@@ -59,7 +59,8 @@ test('Koding & KA hanya berkatalog pada Fase C, sesuai jenjang SD',()=>{
 });
 
 test('Seluruh mapel katalog terdaftar pada daftar mapel aplikasi',()=>{
-  const dikenal=new Set(SUBJECTS_DEFAULT.map(subject=>subject.id));
+  /* 'seni' tetap dikenal sebagai mapel warisan (dihapus dari bawaan v1.4.27). */
+  const dikenal=new Set([...SUBJECTS_DEFAULT.map(subject=>subject.id),'seni']);
   for(const subjectId of subjectsWithDefaults())
     assert.ok(dikenal.has(subjectId),`${subjectId} dikenal aplikasi`);
 });

@@ -115,13 +115,19 @@ export function turunkanWarnaSendiri(rataRata){
 }
 
 /* ------------------------------------------------------------------ Preferensi perangkat */
+/* posisiX/posisiY (0-100) memilih bagian foto yang terlihat. Gambar selalu menutup layar
+   penuh tanpa gepeng (cover), jadi foto potret di laptop atau foto mendatar di HP pasti
+   terpotong; guru menggeser sendiri bagian yang ingin terlihat - misalnya wajah. */
+const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null});
+export function posisiAman(nilai){const n=Math.round(Number(nilai));return Number.isFinite(n)?Math.max(0,Math.min(100,n)):50;}
 export function bacaPreferensiTema(){
   try{
     const data=JSON.parse(localStorage.getItem(KUNCI_TEMA)||'null');
-    if(!data||!temaById(data.id))return {id:TEMA_BAWAAN,kecerahan:0,warnaSendiri:null};
+    if(!data||!temaById(data.id))return {...PREF_BAWAAN};
     const kecerahan=Math.max(-BATAS_KECERAHAN,Math.min(BATAS_KECERAHAN,Math.round(+data.kecerahan||0)));
-    return {id:data.id,kecerahan,warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null};
-  }catch{return {id:TEMA_BAWAAN,kecerahan:0,warnaSendiri:null};}
+    return {id:data.id,kecerahan,posisiX:posisiAman(data.posisiX),posisiY:posisiAman(data.posisiY),
+      warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null};
+  }catch{return {...PREF_BAWAAN};}
 }
 export function simpanPreferensiTema(pref){
   const sekarang=bacaPreferensiTema();
@@ -159,7 +165,7 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const gambar=pref.id===TEMA_SENDIRI?gambarSendiri:tema?.gambar;
   if(!tema||!warna||!gambar){
     delete root.dataset.tema;delete root.dataset.temaGelap;
-    [...VARIABEL_TEMA,'--t-gambar','--t-lapis'].forEach(nama=>root.style.removeProperty(nama));
+    [...VARIABEL_TEMA,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
     return;
   }
   root.dataset.tema=tema.id;
@@ -171,6 +177,8 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const alamat=/^data:/.test(gambar)?gambar:new URL(gambar,document.baseURI).href;
   root.style.setProperty('--t-gambar',`url("${String(alamat).replace(/"/g,'%22')}")`);
   root.style.setProperty('--t-lapis',lapisanKecerahan(pref.kecerahan));
+  /* Posisi hanya berlaku untuk foto guru; ilustrasi bawaan selalu di tengah. */
+  root.style.setProperty('--t-posisi',pref.id===TEMA_SENDIRI?`${posisiAman(pref.posisiX)}% ${posisiAman(pref.posisiY)}%`:'50% 50%');
 }
 
 /* Dipanggil sekali saat aplikasi dibuka. Tema bawaan dipasang seketika; gambar milik guru
@@ -246,7 +254,7 @@ export async function siapkanGambarSendiri(file){
   let r=0,g=0,b=0,n=0;
   for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];n++;}
   const blob=await new Promise((resolve,reject)=>kanvas.toBlob(hasil=>hasil?resolve(hasil):reject(new Error('Gambar tidak dapat diproses.')),'image/jpeg',0.85));
-  return {blob,rataRata:{r:r/n,g:g/n,b:b/n,a:1}};
+  return {blob,rataRata:{r:r/n,g:g/n,b:b/n,a:1},potret:h>w};
 }
 async function bacaBitmap(file){
   if(typeof createImageBitmap==='function'){
@@ -261,10 +269,11 @@ async function bacaBitmap(file){
   });
 }
 export async function simpanGambarSendiri(file){
-  const {blob,rataRata}=await siapkanGambarSendiri(file);
+  const {blob,rataRata,potret}=await siapkanGambarSendiri(file);
   await transaksi('readwrite',store=>store.put(blob,TEMA_SENDIRI));
   await gantiUrlSendiri(blob);
-  return {warnaSendiri:turunkanWarnaSendiri(rataRata)};
+  /* Foto potret: wajah biasanya sedikit di atas tengah, jadi titik awalnya digeser ke 40%. */
+  return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:potret?40:50};
 }
 
 export { DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI };

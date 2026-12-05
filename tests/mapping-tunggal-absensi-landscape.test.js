@@ -64,7 +64,7 @@ test('2. Nomor urut adalah satu deret tunggal 1..N tanpa nomor kembar',()=>{
     Array.from({length:SUBJECTS_DEFAULT.length},(_,i)=>i+1));
   assert.equal(new Set(urut.map(item=>item.order)).size,urut.length,'tidak ada nomor kembar');
   /* Seluruh mapel tetap ada; tidak ada yang hilang saat penomoran diubah. */
-  assert.equal(urut.length,12);
+  assert.equal(urut.length,11,'12 mapel dikurangi Seni dan Budaya yang dihapus v1.4.27');
   assert.deepEqual(urut.map(item=>item.id).sort(),SUBJECTS_DEFAULT.map(item=>item.id).sort());
 });
 
@@ -103,7 +103,7 @@ test('5. Mapping lama bernomor per kelompok tetap terbaca dan dinormalkan sekali
     order:item.group==='A'?item.order:item.order-jumlahA,
     active:item.id==='koding'?false:true}));
   const hasil=normalizeMappingOrder(lama);
-  assert.deepEqual(hasil.map(item=>item.order),Array.from({length:12},(_,i)=>i+1));
+  assert.deepEqual(hasil.map(item=>item.order),Array.from({length:11},(_,i)=>i+1));
   /* Urutan yang selama ini dilihat guru dipertahankan. */
   assert.deepEqual(hasil.map(item=>item.id),SUBJECTS_DEFAULT.map(item=>item.id));
   /* Status aktif, id, dan metadata kelompok tidak hilang. */
@@ -122,7 +122,7 @@ test('6. Mapping tersimpan bertahan lintas muat ulang dan tidak mengubah subject
   invalidateDbCache();
   const kembali=getSubjectMapping(sesi);
   assert.deepEqual(kembali.map(item=>item.id),diubah.map(item=>item.id),'urutan bertahan');
-  assert.deepEqual(kembali.map(item=>item.order),Array.from({length:12},(_,i)=>i+1));
+  assert.deepEqual(kembali.map(item=>item.order),Array.from({length:11},(_,i)=>i+1));
   assert.equal(kembali.find(item=>item.id==='sunda').active,false,'status aktif bertahan');
   assert.deepEqual(kembali.map(item=>item.id).sort(),SUBJECTS_DEFAULT.map(item=>item.id).sort(),
     'tidak ada subjectId yang berubah');

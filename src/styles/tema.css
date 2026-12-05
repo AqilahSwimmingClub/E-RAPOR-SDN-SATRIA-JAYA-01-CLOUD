@@ -38,7 +38,7 @@ html[data-tema] .app-shell,html[data-tema] .modal-backdrop{
 html[data-tema]:not([data-route="print"]) .app-shell{
   background-color:var(--t-kartu2);
   background-image:var(--t-lapis),var(--t-gambar);
-  background-size:cover,cover;background-position:center,center;background-repeat:no-repeat,no-repeat}
+  background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat}
 
 /* -------------------------------------------------- Papan: sidebar, topbar, footer */
 html[data-tema] .sidebar{background:var(--t-papan);border-right:1px solid var(--t-garis);color:var(--t-teks-papan);box-shadow:none}
@@ -144,6 +144,18 @@ html[data-tema] .digital-gauge-blue .digital-gauge-ring{--gauge-color:var(--t-ak
 html[data-tema] .digital-gauge-gold .digital-gauge-ring{--gauge-color:var(--t-utama-hover)}
 }
 
+/* Pita gambar di Dashboard: bagian foto/ilustrasi tema yang terlihat utuh, tanpa tertutup kartu.
+   Tingginya mengikuti layar supaya proporsional di HP, tablet, laptop, dan PC. */
+.tema-pita{display:none}
+@media screen{
+html[data-tema] .tema-pita{display:block;height:clamp(130px,26vh,280px);margin:0 0 16px;border-radius:var(--radius);
+  border:1px solid var(--t-garis);box-shadow:0 10px 26px rgba(0,0,0,.2);
+  background-image:var(--t-lapis),var(--t-gambar);background-size:cover,cover;
+  background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat}
+}
+@media (max-width:767px){html[data-tema] .tema-pita{height:clamp(120px,24vh,220px);margin-bottom:12px}}
+@media print{.tema-pita{display:none!important}}
+
 /* ======================================================== Jendela pemilih tema */
 .tombol-tema{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
   background:rgba(255,255,255,.8);border:1px solid var(--sky-line);color:var(--sky-ink)}
@@ -162,6 +174,10 @@ html[data-tema] .digital-gauge-gold .digital-gauge-ring{--gauge-color:var(--t-ut
 .pengaturan-tema .field{margin:0}
 .pengaturan-tema input[type=range]{width:100%;min-height:32px}
 .gambar-sendiri-aksi{display:flex;gap:8px;flex-wrap:wrap}
+.geser-gambar{display:grid;gap:4px;margin-top:10px}
+.geser-gambar[hidden]{display:none}
+.geser-gambar label{font-size:12px;font-weight:700}
+.geser-gambar input{width:100%;min-height:32px}
 @media (max-width:520px){
   .daftar-tema{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   .pilihan-tema .ket-tema{display:none}

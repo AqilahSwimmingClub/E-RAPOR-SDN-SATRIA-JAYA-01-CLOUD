@@ -279,8 +279,10 @@ test('12. Laporan naskah CP menghitung 29 terisi dan 7 gap yang dapat dijelaskan
 });
 
 test('13. Seluruh mapel yang wajib diaudit dikenal aplikasi dan sebaliknya',()=>{
-  const dikenal=new Set(SUBJECTS_DEFAULT.map(item=>item.id));
-  assert.equal(CP_SUBJECTS.length,SUBJECTS_DEFAULT.length);
+  /* 'seni' (Seni dan Budaya) dihapus dari mapel bawaan v1.4.27, tetapi tetap dikenal katalog CP
+     sebagai mapel WARISAN: sekolah yang sudah mengisi nilainya masih menyimpannya (nonaktif). */
+  const dikenal=new Set([...SUBJECTS_DEFAULT.map(item=>item.id),'seni']);
+  assert.equal(CP_SUBJECTS.length,SUBJECTS_DEFAULT.length+1);
   for(const subjectId of CP_SUBJECTS){
     assert.ok(dikenal.has(subjectId));
     assert.ok(TP_SOURCES[cpRegulationFor(subjectId).id]);

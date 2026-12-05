@@ -34,10 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.26 uses versionCode 65 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.26');
-  assert.equal(VERSION_CODE,65);
+test('release v1.4.27 uses versionCode 66 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.27');
+  assert.equal(VERSION_CODE,66);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.27 menambah geser posisi & pita foto untuk Gambar Sendiri, dan menghapus mapel
+     Seni dan Budaya. Penghapusannya hanya mengubah isi daftar Mapping (yang sudah berisi nilai
+     cukup dinonaktifkan), jadi bentuk database tidak berubah.
 
      Rilis 1.4.26 menambah Tema Tampilan per perangkat (7 tema bergambar + Gambar Sendiri).
      Pilihan tema disimpan di luar database rapor, jadi bentuk database tidak berubah.
@@ -147,10 +151,10 @@ test('release v1.4.26 uses versionCode 65 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.26-TEMA-TAMPILAN');
-  /* Rilis sebelumnya bergeser ke 1.4.25 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.27-FOTO-SENDIRI-TANPA-SENI-BUDAYA');
+  /* Rilis sebelumnya bergeser ke 1.4.26 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.25',versionCode:64});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.26',versionCode:65});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

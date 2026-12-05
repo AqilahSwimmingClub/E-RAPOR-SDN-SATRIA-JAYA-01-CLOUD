@@ -103,7 +103,7 @@ test('J. hasil cetak tidak pernah ikut tema',()=>{
 
 test('K. latar responsif: cover dan center di semua ukuran layar',()=>{
   const css=read('src/styles/tema.css');
-  assert.match(css,/background-size:cover,cover;background-position:center,center/);
+  assert.match(css,/background-size:cover,cover;background-position:center,var\(--t-posisi,center\)/);
   for(const tema of temaBergambar)assert.match(read(tema.gambar),/preserveAspectRatio="xMidYMid slice"/,tema.id);
   assert.match(css,/\.daftar-tema\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(150px,1fr\)\)/);
   assert.match(css,/@media \(max-width:520px\)\{\s*\.daftar-tema\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -148,4 +148,21 @@ test('O. alamat gambar tema dijadikan alamat penuh, bukan relatif terhadap src/s
   const src=read('src/services/theme.js');
   assert.match(src,/new URL\(gambar,document\.baseURI\)\.href/);
   assert.doesNotMatch(read('src/styles/tema.css'),/url\(['"]?assets\//,'CSS tema tidak memakai alamat relatif');
+});
+
+test('P. Gambar Sendiri dapat digeser supaya bagian penting foto (mis. wajah) terlihat',async()=>{
+  const {posisiAman}=await import('../src/services/theme.js');
+  assert.equal(posisiAman(-5),0);assert.equal(posisiAman(140),100);assert.equal(posisiAman('x'),50);assert.equal(posisiAman(25),25);
+  assert.match(read('src/styles/tema.css'),/background-position:center,var\(--t-posisi,center\)/);
+  const picker=read('src/ui/theme-picker.js');
+  assert.match(picker,/data-posisi="posisiX"/);assert.match(picker,/data-posisi="posisiY"/);
+  assert.match(read('src/services/theme.js'),/posisiY:potret\?40:50/,'foto potret mulai sedikit di atas tengah');
+});
+
+test('Q. pita gambar Dashboard hanya tampil saat tema bergambar aktif dan tidak pernah tercetak',()=>{
+  assert.match(read('src/pages/dashboard.js'),/<div class="tema-pita" aria-hidden="true"><\/div>/);
+  const css=read('src/styles/tema.css');
+  assert.match(css,/\.tema-pita\{display:none\}/,'tampilan bawaan tidak berubah');
+  assert.match(css,/html\[data-tema\] \.tema-pita\{display:block;height:clamp\(/);
+  assert.match(css,/@media print\{\.tema-pita\{display:none!important\}\}/);
 });

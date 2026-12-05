@@ -57,14 +57,16 @@ export const SUBJECTS_DEFAULT = [
   { id:'mtk', group:'A', groupLabel:'Kelompok Mata Pelajaran Wajib', name:'Matematika', active:true, order:5 },
   { id:'ipas', group:'A', groupLabel:'Kelompok Mata Pelajaran Wajib', name:'Ilmu Pengetahuan Alam dan Sosial (IPAS)', active:true, order:6 },
   { id:'pjok', group:'A', groupLabel:'Kelompok Mata Pelajaran Wajib', name:'Pendidikan Jasmani, Olahraga, dan Kesehatan', active:true, order:7 },
-  { id:'seni', group:'A', groupLabel:'Kelompok Mata Pelajaran Wajib', name:'Seni dan Budaya', active:true, order:8 },
-  { id:'seni_rupa', group:'A', groupLabel:'Kelompok Mata Pelajaran Wajib', name:'Seni Rupa', active:true, order:9 },
-  { id:'bing', group:'B', groupLabel:'Kelompok Mata Pelajaran Pilihan', name:'Bahasa Inggris', active:true, order:10 },
-  { id:'sunda', group:'B', groupLabel:'Kelompok Mata Pelajaran Pilihan', parent:'Muatan Lokal', name:'Bahasa Sunda', active:true, order:11 },
+  /* Seni dan Budaya ('seni') DIHAPUS sejak v1.4.27 atas permintaan pemilik: ia hanya label
+     payung tanpa naskah CP resmi, sehingga baris rapornya selalu tanpa deskripsi. Seni Rupa
+     tetap ada. Pembersihan pada instalasi lama ada di hapusMapelSeniDanBudaya() (seed.js). */
+  { id:'seni_rupa', group:'A', groupLabel:'Kelompok Mata Pelajaran Wajib', name:'Seni Rupa', active:true, order:8 },
+  { id:'bing', group:'B', groupLabel:'Kelompok Mata Pelajaran Pilihan', name:'Bahasa Inggris', active:true, order:9 },
+  { id:'sunda', group:'B', groupLabel:'Kelompok Mata Pelajaran Pilihan', parent:'Muatan Lokal', name:'Bahasa Sunda', active:true, order:10 },
   /* Koding dan Kecerdasan Artifisial BUKAN muatan lokal: CP-nya ditetapkan secara nasional
      lewat Panduan Mata Pelajaran Koding dan Kecerdasan Artifisial. Ia mata pelajaran pilihan,
      dan pada jenjang SD baru berlaku mulai Fase C. */
-  { id:'koding', group:'B', groupLabel:'Kelompok Mata Pelajaran Pilihan', name:'Koding dan Kecerdasan Artifisial', active:true, order:12 },
+  { id:'koding', group:'B', groupLabel:'Kelompok Mata Pelajaran Pilihan', name:'Koding dan Kecerdasan Artifisial', active:true, order:11 },
 ];
 
 export const ASSESSMENT_DEFAULT = {

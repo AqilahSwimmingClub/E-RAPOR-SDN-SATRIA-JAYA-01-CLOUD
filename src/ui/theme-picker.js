@@ -44,6 +44,10 @@ export function bukaPemilihTema(){
           <button class="btn btn-light" type="button" data-hapus-gambar>${icon('trash',17)} Hapus Gambar</button>
         </div>
         <input type="file" accept="image/*" hidden data-berkas-gambar/>
+        <div class="geser-gambar" data-geser-gambar>
+          <label for="geser-x">Geser gambar kiri - kanan</label><input id="geser-x" type="range" min="0" max="100" step="5" data-posisi="posisiX"/>
+          <label for="geser-y">Geser gambar atas - bawah</label><input id="geser-y" type="range" min="0" max="100" step="5" data-posisi="posisiY"/>
+        </div>
         <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca.</span></div>
     </div>
     <div class="modal-actions"><button class="btn btn-light" type="button" data-tema-bawaan>Kembalikan Tampilan Bawaan</button><button class="btn btn-primary" type="button" data-tema-selesai>Selesai</button></div>
@@ -59,6 +63,8 @@ export function bukaPemilihTema(){
     slider.value=String(pref.kecerahan);
     slider.disabled=pref.id===TEMA_BAWAAN;
     overlay.querySelector('[data-hapus-gambar]').disabled=!urlGambarSendiriSaatIni();
+    overlay.querySelector('[data-geser-gambar]').hidden=pref.id!==TEMA_SENDIRI;
+    overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
   };
   const terapkan=perubahan=>{pref=simpanPreferensiTema(perubahan);pasangTema(pref);gambar();};
 
@@ -69,13 +75,16 @@ export function bukaPemilihTema(){
     terapkan({id});
   });
   slider.addEventListener('input',()=>{pref=simpanPreferensiTema({kecerahan:+slider.value});pasangTema(pref);});
+  overlay.querySelectorAll('[data-posisi]').forEach(input=>input.addEventListener('input',()=>{
+    pref=simpanPreferensiTema({[input.dataset.posisi]:+input.value});pasangTema(pref);
+  }));
   overlay.querySelector('[data-pilih-gambar]').onclick=()=>berkas.click();
   berkas.addEventListener('change',async()=>{
     const file=berkas.files?.[0];berkas.value='';
     if(!file)return;
     try{
-      const {warnaSendiri}=await simpanGambarSendiri(file);
-      terapkan({id:TEMA_SENDIRI,warnaSendiri});
+      const {warnaSendiri,posisiX,posisiY}=await simpanGambarSendiri(file);
+      terapkan({id:TEMA_SENDIRI,warnaSendiri,posisiX,posisiY});
       toast('Gambar dipasang sebagai tema.');
     }catch(error){toast(error?.message||'Gambar tidak dapat dipasang.','error');}
   });

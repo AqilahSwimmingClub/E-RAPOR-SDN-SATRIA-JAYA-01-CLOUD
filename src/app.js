@@ -47,7 +47,7 @@ import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
 import { muatTemaAwal } from './services/theme.js';
 import { runAppMigrations } from './services/migrations.js';
-import { ensureDefaultSubjects } from './services/seed.js';
+import { ensureDefaultSubjects, hapusMapelSeniDanBudaya } from './services/seed.js';
 
 const app=document.querySelector('#app');
 let startupError=null;
@@ -83,6 +83,8 @@ const klienLan=(()=>{try{return modeLanAktif();}catch{return false;}})();
 if(!klienLan){
   try{runAppMigrations();}catch(error){startupError=error;}
   if(!startupError){try{ensureDefaultSubjects();}catch{}}
+  /* v1.4.27: Seni dan Budaya dihapus; yang sudah berisi nilai hanya dinonaktifkan. */
+  if(!startupError){try{hapusMapelSeniDanBudaya();}catch{}}
 }
 let session=startupError?null:getSession();
 let expiryTimer=null;
