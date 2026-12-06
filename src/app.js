@@ -45,7 +45,7 @@ import { closeOpenDialogs, el, escapeHtml, toast } from './ui/dom.js';
 import { ringkasanDeskripsi, selaraskanRaporTersimpan } from './services/report-bulk.js';
 import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
-import { muatTemaAwal } from './services/theme.js';
+import { bukaTiraiTema, muatTemaAwal, pasangKacaMasuk, pasangLatarGerak } from './services/theme.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects, hapusMapelSeniDanBudaya } from './services/seed.js';
 
@@ -132,6 +132,10 @@ function scheduleSessionExpiry(activeSession){
 function mount(requestedRoute){
   /* Jendela milik halaman sebelumnya tidak boleh menutupi halaman yang baru dibuka. */
   closeOpenDialogs();
+  /* Tema tampilan berlaku di halaman aplikasi dan halaman Masuk (v1.4.31). Aktivasi Pemilik,
+     Aktivasi Lisensi, dan Setup Awal - halaman sekali pakai - tetap memakai tampilan aslinya.
+     Penanda dicabut di awal setiap perpindahan dan dipasang lagi oleh halaman yang ikut tema. */
+  document.documentElement.removeAttribute('data-di-aplikasi');
   session=getSession();
   refreshLicenseState();
   scheduleSessionExpiry(session);
@@ -176,12 +180,17 @@ function mount(requestedRoute){
   document.documentElement.dataset.route=route;
   app.innerHTML='';
   if(route==='login'){
+    document.documentElement.setAttribute('data-di-aplikasi','');
     app.append(renderLogin({onSuccess:(s)=>{session=s;navigate('dashboard')},
       onActivate:()=>navigate('activation'),
       /* Lisensi ternyata sudah dicabut ketika pengguna mencoba masuk: aplikasi kembali ke
          halaman Aktivasi Lisensi. Tidak ada data yang dihapus - hanya hak aksesnya yang
          diputus sampai lisensi dipulihkan atau License Key baru dimasukkan. */
       onLicenseBlocked:()=>{refreshLicenseState();navigate('login');}}));
+    /* Tema Gambar Sendiri yang bergerak hanya diputar di halaman Masuk (v1.4.34). */
+    pasangLatarGerak(app.querySelector('.login-stage')).catch(()=>{});
+    /* Papan & kotak Masuk tembus pandang, setipis yang masih terbaca di atas gambar itu (v1.4.36). */
+    pasangKacaMasuk(app.querySelector('.login-stage')).catch(()=>{});
     return;
   }
   if(route==='activation'){
@@ -218,6 +227,7 @@ function mount(requestedRoute){
   const content=terkunciLisensi?limitedNotice()
     :terkunciAdmin?readinessNotice(session)
     :terkunciPenugasan?assignmentNotice():pageFor(route,session);
+  document.documentElement.setAttribute('data-di-aplikasi','');
   app.append(renderLayout({session,route,onNavigate:navigate,onLogout:()=>navigate('login'),content,
     /* Masa tenggang offline yang sedang berjalan diberi tahu secara ringan lewat baris status
        yang sama, tanpa menutup satu pun halaman: aplikasi masih berjalan penuh. */
@@ -346,6 +356,8 @@ if(startupError){
   const message=document.createElement('p');message.className='login-error';message.textContent=startupError.message;
   const help=document.createElement('p');help.className='muted';help.textContent='Data lama sudah dipulihkan dari snapshot otomatis. Tutup aplikasi, buat salinan backup bila memungkinkan, lalu hubungi pengelola aplikasi.';
   card.append(title,message,help);page.append(card);app.append(page);
+  /* Pesan kegagalan tidak boleh tertahan tirai anti-kedip tema. */
+  bukaTiraiTema();
 }else{
   /* Tema tampilan perangkat ini (v1.4.26). Hanya tampilan layar; kegagalannya berakhir di tema
      bawaan dan tidak pernah menahan aplikasi. */

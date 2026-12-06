@@ -166,7 +166,11 @@ test('Gaya cetak Tahap 15 memecah halaman dokumen dan menjaga tabel leger tetap 
   const css=read('src/styles/app.css');
   assert.match(css,/\.document-sheet\+\.document-sheet\{break-before:page/);
   assert.match(css,/\.leger-table-card\{display:block!important/);
-  assert.match(css,/\.leger-table th,\.leger-table td\{min-width:0!important[^}]*white-space:normal!important/);
+  /* v1.4.29: sel isi tidak lagi dilipat (nama panjang membuat baris berbeda tinggi dan Leger
+     tumpah ke lembar 2). Ukuran huruf dihitung leger-layout.js supaya tetap satu baris utuh;
+     hanya kepala tabel yang boleh dilipat. */
+  assert.match(css,/\.leger-table th,\.leger-table td\{min-width:0!important[^}]*white-space:nowrap!important/);
+  assert.match(css,/\.leger-table thead th\{height:var\(--lg-kepala1,5mm\);white-space:normal!important/);
 });
 
 test('Cover memakai logo Tut Wuri Handayani dan lambang daerah, bukan logo aplikasi',()=>{

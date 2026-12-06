@@ -14,8 +14,9 @@ const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
 const temaBergambar=DAFTAR_TEMA.filter(tema=>tema.warna);
 
-test('A. tujuh tema bergambar + Gambar Sendiri + tampilan bawaan',()=>{
-  assert.deepEqual(DAFTAR_TEMA.map(tema=>tema.id),['langit','sakura','malam','pantai','sekolah','angkasa','hutan','batik','sendiri']);
+test('A. 21 tema bergambar + Gambar Sendiri + tampilan bawaan',()=>{
+  assert.deepEqual(DAFTAR_TEMA.map(tema=>tema.id),['langit','sakura','malam','pantai','sekolah','angkasa','hutan','batik',
+    'peta','kibor','citacita','danau','pondok','sains','kimia','matematika','papantulis','coretan','doodle','biruilmu','purnama','negeri','sendiri']);
   assert.equal(DAFTAR_TEMA[0].id,TEMA_BAWAAN);
   assert.equal(DAFTAR_TEMA.at(-1).id,TEMA_SENDIRI);
   for(const tema of temaBergambar)assert.ok(existsSync(new URL(tema.gambar,root)),`${tema.gambar} ada`);
@@ -84,7 +85,7 @@ test('H. CSS tema hanya memakai variabel - tidak ada warna teks atau papan yang 
 test('I. tombol utama, tab aktif, dan menu aktif memakai pasangan warna tema',()=>{
   const css=read('src/styles/tema.css');
   assert.match(css,/\.btn-primary\{background:var\(--t-utama\)\}/);
-  assert.match(css,/\.btn-primary,html\[data-tema\] \.btn-primary:hover\{color:var\(--t-teks-utama\)/);
+  assert.match(css,/\.btn-primary,html\[data-tema\]\[data-di-aplikasi\] \.btn-primary:hover\{color:var\(--t-teks-utama\)/);
   assert.match(css,/\.tab\.active\{background:var\(--t-utama\);color:var\(--t-teks-utama\)/);
   assert.match(css,/\.nav-item\.active\{background:var\(--t-aktif\);color:var\(--t-teks-aktif\)/);
   assert.match(css,/\.btn-light\{background:var\(--t-isian\);border-color:var\(--t-garis\);color:var\(--t-tinta\)\}/);
@@ -97,7 +98,7 @@ test('J. hasil cetak tidak pernah ikut tema',()=>{
   assert.ok(awal>0);
   const sebelum=css.slice(0,awal).replace(/\/\*[\s\S]*?\*\//g,'').trim();
   assert.equal(sebelum,'','tidak ada aturan tema di luar @media screen');
-  assert.match(css,/html\[data-tema\]:not\(\[data-route="print"\]\) \.app-shell/,'halaman Cetak Nilai tetap putih di layar');
+  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\]:not\(\[data-route="print"\]\) \.app-shell/,'halaman Cetak Nilai tetap putih di layar');
   assert.match(css,/@media print\{\.tombol-tema\{display:none!important\}\}/);
 });
 
@@ -156,13 +157,45 @@ test('P. Gambar Sendiri dapat digeser supaya bagian penting foto (mis. wajah) te
   assert.match(read('src/styles/tema.css'),/background-position:center,var\(--t-posisi,center\)/);
   const picker=read('src/ui/theme-picker.js');
   assert.match(picker,/data-posisi="posisiX"/);assert.match(picker,/data-posisi="posisiY"/);
-  assert.match(read('src/services/theme.js'),/posisiY:potret\?40:50/,'foto potret mulai sedikit di atas tengah');
+  /* Tanpa potongan (cara lama) foto potret mulai sedikit di atas tengah; dengan potongan (1.4.32)
+     titik tengah potongan pilihan guru tepat di tengah layar. */
+  assert.match(read('src/services/theme.js'),/posisiY:potong\?50:\(potret\?40:50\)/,'foto potret mulai sedikit di atas tengah');
 });
 
 test('Q. pita gambar Dashboard hanya tampil saat tema bergambar aktif dan tidak pernah tercetak',()=>{
   assert.match(read('src/pages/dashboard.js'),/<div class="tema-pita" aria-hidden="true"><\/div>/);
   const css=read('src/styles/tema.css');
   assert.match(css,/\.tema-pita\{display:none\}/,'tampilan bawaan tidak berubah');
-  assert.match(css,/html\[data-tema\] \.tema-pita\{display:block;height:clamp\(/);
+  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\] \.tema-pita\{display:block;height:clamp\(/);
   assert.match(css,/@media print\{\.tema-pita\{display:none!important\}\}/);
+});
+
+test('R. tema berlaku di aplikasi dan halaman Masuk; halaman sekali pakai tetap asli',()=>{
+  const css=read('src/styles/tema.css');const app=read('src/app.js');
+  /* Aturan umum tema mensyaratkan penanda data-di-aplikasi (atau khusus halaman Masuk). */
+  const tanpaPenanda=css.match(/html\[data-tema\](?!\[data-di-aplikasi\]|\[data-route="login"\])/g)||[];
+  assert.equal(tanpaPenanda.length,0,'tidak ada aturan tema yang bocor ke Aktivasi/Lisensi/Setup Awal');
+  assert.match(app,/document\.documentElement\.removeAttribute\('data-di-aplikasi'\);\n  session=getSession\(\);/,'penanda dicabut setiap pindah halaman');
+  assert.match(app,/if\(route==='login'\)\{\n    document\.documentElement\.setAttribute\('data-di-aplikasi',''\);\n    app\.append\(renderLogin\(/);
+  assert.match(app,/document\.documentElement\.setAttribute\('data-di-aplikasi',''\);\n  app\.append\(renderLayout\(/);
+  for(const gerbang of ['renderLicenseActivation','renderSchoolSetup','renderOwnerActivation']){
+    const i=app.indexOf(`app.append(${gerbang}(`);const potong=app.slice(Math.max(0,i-160),i);
+    assert.ok(i>0&&!potong.includes("setAttribute('data-di-aplikasi'"),`${gerbang} tidak ikut tema`);
+  }
+});
+
+test('S. halaman Masuk memakai gambar & warna tema yang sama, kolom isian satu warna',()=>{
+  /* v1.4.36: papan & kotak Masuk berupa kaca (--kaca-*), papan pekat tema tetap jadi cadangan. */
+  const css=read('src/styles/tema.css');const L='html\\[data-tema\\]\\[data-route="login"\\]';
+  assert.match(css,new RegExp(`${L} \\.login-stage\\{\\s*background-color:var\\(--t-kartu2\\);background-image:var\\(--t-lapis\\),var\\(--t-gambar\\)`),'gambar tema / foto sendiri + kecerahan');
+  assert.match(css,/background-position:center,var\(--t-posisi,center\)/);
+  assert.match(css,new RegExp(`${L} \\.login-shell \\.role-btn\\.active\\{background:var\\(--t-utama\\);color:var\\(--t-teks-utama\\)`));
+  assert.match(css,new RegExp(`${L} \\.login-submit\\{background:var\\(--t-utama\\);color:var\\(--t-teks-utama\\)`));
+  assert.match(css,new RegExp(`${L} \\.login-field\\{background:var\\(--kaca-isian,var\\(--t-isian\\)\\)`));
+  assert.match(css,/html\[data-tema\]\[data-di-aplikasi\]\[data-route="login"\] \.login-shell \.input,[\s\S]{0,200}\{background:transparent;border:0;box-shadow:none;color:var\(--kaca-tinta,var\(--t-tinta\)\)\}/,'tidak ada kotak putih di dalam kolom isian');
+  assert.match(css,new RegExp(`${L} \\.login-brand,${L} \\.login-credit\\{\\s*background:var\\(--kaca,var\\(--t-papan\\)\\)`),'tulisan di atas gambar diberi papan');
+  assert.match(css,new RegExp(`${L} \\.login-brand-text strong,${L} \\.login-credit-name\\{color:var\\(--kaca-teks,var\\(--t-teks-papan\\)\\)`));
+  assert.match(css,new RegExp(`${L} \\.login-veil\\{display:none\\}`));
+  /* Semua aturan halaman Masuk hanya untuk layar. */
+  const i=css.indexOf('Halaman Masuk ikut tema');assert.ok(css.slice(i).includes('@media screen{'));
 });

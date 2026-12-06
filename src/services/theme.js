@@ -13,6 +13,18 @@ export const BATAS_KECERAHAN=60;
 const DB_GAMBAR='erapor-tema';
 const STORE_GAMBAR='gambar';
 const SISI_GAMBAR_MAKS=1920;
+/* Salinan gambar ASLI (sebelum dipotong) disimpan sedikit lebih besar, supaya guru dapat
+   mengatur ulang potongan kapan saja tanpa memilih foto lagi dan tanpa gambar makin buram. */
+const SISI_ASLI_MAKS=2560;
+const KUNCI_ASLI=`${TEMA_SENDIRI}-asli`;
+/* Gambar bergerak (v1.4.34): berkas aslinya (GIF / WEBP / PNG animasi, atau video MP4 / WEBM)
+   disimpan apa adanya, karena kanvas hanya bisa menyimpan satu bingkai. */
+const KUNCI_GERAK=`${TEMA_SENDIRI}-gerak`;
+export const JENIS_GERAK=Object.freeze(['animasi','video']);
+export const BATAS_GERAK_MB=15;
+/* Gaya halaman Masuk saat tema aktif: papan kaca, bingkai dengan kertas bertepi sobek (v1.4.37),
+   atau panel gambar di dalam kartu besar (v1.4.38). */
+export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel']);
 
 /* ------------------------------------------------------------------ Hitungan warna (murni) */
 export function parseWarna(teks){
@@ -118,15 +130,114 @@ export function turunkanWarnaSendiri(rataRata){
 /* posisiX/posisiY (0-100) memilih bagian foto yang terlihat. Gambar selalu menutup layar
    penuh tanpa gepeng (cover), jadi foto potret di laptop atau foto mendatar di HP pasti
    terpotong; guru menggeser sendiri bagian yang ingin terlihat - misalnya wajah. */
-const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null});
+const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null,bergerak:null,gayaMasuk:'kaca'});
+/* ------------------------------------------------------------------ Papan kaca halaman Masuk (v1.4.36)
+   Papan identitas sekolah, papan pengembang, dan kotak Masuk dibuat tembus pandang (kaca buram).
+   Seberapa tembus dihitung dari GAMBAR YANG TERPASANG: bagian tergelap dan terterang gambar
+   (setelah lapisan kecerahan, diberi cadangan ke arah hitam/putih) dipakai sebagai latar
+   terburuk, lalu dipilih papan paling tipis yang masih membuat SEMUA teksnya >= 4,5 : 1 di atas
+   kedua latar itu. Gambar terang dengan teks gelap = papan sangat tipis; gambar yang belang
+   terang-gelap = papan lebih pekat. Tidak pernah lebih pekat dari papan tema aslinya. */
+const SASARAN_KACA=KONTRAS_MINIMUM+0.5;
+function rgbaTeks({r,g,b},a){return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Math.round(a*100)/100})`;}
+/* Warna tergelap & terterang dari piksel kecil (RGBA), sudah diberi lapisan kecerahan dan
+   cadangan (0..1) ke arah hitam/putih. */
+export function rentangLatar(data,kecerahan=0,cadangan=0.15){
+  let gelap=null,terang=null,lg=2,lt=-1;
+  for(let i=0;i+3<data.length;i+=4){
+    const c={r:data[i],g:data[i+1],b:data[i+2],a:1},l=luminansi(c);
+    if(l<lg){lg=l;gelap=c;}if(l>lt){lt=l;terang=c;}
+  }
+  if(!gelap)return [HITAM,PUTIH];
+  const k=Math.max(-BATAS_KECERAHAN,Math.min(BATAS_KECERAHAN,+kecerahan||0));
+  const lapis=x=>k?campur({...(k<0?HITAM:PUTIH),a:Math.abs(k)/100},x):x;
+  return [campur({...HITAM,a:cadangan},lapis(gelap)),campur({...PUTIH,a:cadangan},lapis(terang))];
+}
+/* Papan kaca setipis TARGET; teks yang belum terbaca di atasnya dipertegas sedikit demi sedikit
+   (rona tetap sama, hanya lebih gelap di papan terang / lebih terang di papan gelap). Bila teks
+   sudah tidak bisa dipertegas lagi, papan dipekatkan bertahap. */
+export function kacaDanTeks(papan,teks,latar,{target=0.6,min=0.3}={}){
+  const p=typeof papan==='string'?parseWarna(papan):papan;const maks=Math.max(min,p.a??1);
+  for(let a=Math.max(min,Math.min(target,maks));;a=Math.min(maks,Math.round((a+0.03)*100)/100)){
+    const jadi=latar.map(dasar=>campur({...p,a},dasar));
+    const gelapkan=Math.max(...jadi.map(luminansi))>0.18;
+    const hasil={};let semua=true;
+    for(const [kunci,warna] of Object.entries(teks)){
+      let w=warna;
+      for(let langkah=0;langkah<45;langkah++){
+        const d=parseWarna(w);
+        if(jadi.every(x=>rasioKontras(d,x)>=SASARAN_KACA))break;
+        const {h,s:sat,l}=keHsl(d);const lBaru=gelapkan?l-0.025:l+0.025;
+        if(lBaru<0||lBaru>1){w=null;break;}
+        w=hsl(h,sat,lBaru);
+      }
+      if(!w||!jadi.every(x=>rasioKontras(parseWarna(w),x)>=SASARAN_KACA)){semua=false;break;}
+      hasil[kunci]=w;
+    }
+    if(semua)return {latar:rgbaTeks(p,a),alfa:a,teks:hasil,jadi};
+    if(a>=maks)return {latar:rgbaTeks(p,maks),alfa:maks,teks:{...teks},jadi};
+  }
+}
+export function kacaPapan(warna,latar){
+  const k=kacaDanTeks(warna.papan,{teksPapan:warna.teksPapan,teksPapanRedup:warna.teksPapanRedup},latar,{target:0.55});
+  return {latar:k.latar,teks:k.teks.teksPapan,teksRedup:k.teks.teksPapanRedup};
+}
+export function kacaKartu(warna,latar){
+  const kartu=kacaDanTeks(warna.kartu,{tinta:warna.tinta,redup:warna.redup,aksen:warna.aksen},latar,{target:0.62});
+  const teks=kartu.teks;
+  /* Bagian dalam (kolom isian, pilihan peran, catatan, versi) berdiri di atas kartu kaca. */
+  const dalam=kunci=>kacaDanTeks(warna[kunci],teks,kartu.jadi,{target:0.45,min:0.2});
+  const isian=dalam('isian'),kartu2=dalam('kartu2');
+  /* Teks dipakai di kartu DAN di bagian dalam: ambil versi yang paling tegas dari ketiganya. */
+  const tegas=kunci=>[teks[kunci],isian.teks[kunci],kartu2.teks[kunci]].reduce((a,b)=>Math.abs(luminansi(parseWarna(b))-luminansi(kartu.jadi[0]))>Math.abs(luminansi(parseWarna(a))-luminansi(kartu.jadi[0]))?b:a);
+  return {kartu:kartu.latar,kartu2:kartu2.latar,isian:isian.latar,tinta:tegas('tinta'),redup:tegas('redup'),aksen:tegas('aksen')};
+}
+/* Potongan piksel (RGBA) di dalam kotak sel [x0,y0,x1,y1) dari kanvas selebar w. */
+export function pikselKotak(data,w,h,x0,y0,x1,y1){
+  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(w,Math.ceil(x1));y1=Math.min(h,Math.ceil(y1));
+  const hasil=[];
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*w+x)*4;hasil.push(data[i],data[i+1],data[i+2],255);}
+  return hasil;
+}
+
 export function posisiAman(nilai){const n=Math.round(Number(nilai));return Number.isFinite(n)?Math.max(0,Math.min(100,n)):50;}
+/* ------------------------------------------------------------------ Potongan gambar (murni)
+   Potongan disimpan sebagai pecahan 0..1 dari lebar/tinggi gambar asli: {x,y,w,h}. */
+export const POTONGAN_MIN=0.08;
+export const POTONGAN_PENUH=Object.freeze({x:0,y:0,w:1,h:1});
+const pecahan=(n,bawaan)=>{const v=Number(n);return Number.isFinite(v)?v:bawaan;};
+export function potonganAman(p){
+  const w=Math.min(1,Math.max(POTONGAN_MIN,pecahan(p?.w,1))),h=Math.min(1,Math.max(POTONGAN_MIN,pecahan(p?.h,1)));
+  const x=Math.min(1-w,Math.max(0,pecahan(p?.x,0))),y=Math.min(1-h,Math.max(0,pecahan(p?.y,0)));
+  const bulat=n=>Math.round(n*10000)/10000;
+  return {x:bulat(x),y:bulat(y),w:bulat(w),h:bulat(h)};
+}
+/* Potongan terbesar dengan rasio layar tertentu (lebar/tinggi dalam piksel), berpusat di titik
+   (cx,cy) pecahan, untuk gambar berukuran lebar x tinggi piksel. */
+export function potonganRasio(rasio,lebar,tinggi,cx=0.5,cy=0.5){
+  if(!(rasio>0)||!(lebar>0)||!(tinggi>0))return {...POTONGAN_PENUH};
+  let w=1,h=(lebar/rasio)/tinggi;
+  if(h>1){h=1;w=(tinggi*rasio)/lebar;}
+  return potonganAman({x:cx-w/2,y:cy-h/2,w,h});
+}
+/* Gaya latar 'cover' untuk menampilkan potongan pada kotak W x H piksel (pratinjau layar). */
+export function gayaPratinjauPotongan(potong,lebar,tinggi,W,H){
+  const p=potonganAman(potong);const cw=p.w*lebar,ch=p.h*tinggi;
+  const s=Math.max(W/cw,H/ch);const cx=(p.x+p.w/2)*lebar,cy=(p.y+p.h/2)*tinggi;
+  const r=n=>Math.round(n*100)/100;
+  return {ukuran:`${r(lebar*s)}px ${r(tinggi*s)}px`,posisi:`${r(W/2-cx*s)}px ${r(H/2-cy*s)}px`};
+}
+
 export function bacaPreferensiTema(){
   try{
     const data=JSON.parse(localStorage.getItem(KUNCI_TEMA)||'null');
     if(!data||!temaById(data.id))return {...PREF_BAWAAN};
     const kecerahan=Math.max(-BATAS_KECERAHAN,Math.min(BATAS_KECERAHAN,Math.round(+data.kecerahan||0)));
     return {id:data.id,kecerahan,posisiX:posisiAman(data.posisiX),posisiY:posisiAman(data.posisiY),
-      warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null};
+      warnaSendiri:data.warnaSendiri&&typeof data.warnaSendiri==='object'?data.warnaSendiri:null,
+      potongan:data.potongan?potonganAman(data.potongan):null,
+      bergerak:JENIS_GERAK.includes(data.bergerak)?data.bergerak:null,
+      gayaMasuk:GAYA_MASUK.includes(data.gayaMasuk)?data.gayaMasuk:'kaca'};
   }catch{return {...PREF_BAWAAN};}
 }
 export function simpanPreferensiTema(pref){
@@ -164,11 +275,12 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const warna=warnaUntuk(pref);
   const gambar=pref.id===TEMA_SENDIRI?gambarSendiri:tema?.gambar;
   if(!tema||!warna||!gambar){
-    delete root.dataset.tema;delete root.dataset.temaGelap;
+    delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;
     [...VARIABEL_TEMA,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
     return;
   }
   root.dataset.tema=tema.id;
+  root.dataset.gayaMasuk=GAYA_MASUK.includes(pref.gayaMasuk)?pref.gayaMasuk:'kaca';
   if(tema.gelap)root.dataset.temaGelap='1';else delete root.dataset.temaGelap;
   for(const [kunci,nilai] of Object.entries(warna))root.style.setProperty(`--t-${kebab(kunci)}`,nilai);
   /* Alamat gambar dijadikan alamat penuh. url() relatif di dalam variabel CSS dibaca relatif
@@ -183,15 +295,47 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
 
 /* Dipanggil sekali saat aplikasi dibuka. Tema bawaan dipasang seketika; gambar milik guru
    dimuat dari IndexedDB lalu dipasang begitu siap. Kegagalan apa pun berakhir di Langit Biru. */
-export async function muatTemaAwal(){
+let janjiTemaAwal=null;
+/* Anti-kedip (v1.4.43): index.html menahan #app tak terlihat (kelas tema-memuat) bila tema
+   tersimpan bukan Langit Biru. Tirai dibuka setelah tema DAN gambarnya siap, atau paling lambat
+   BATAS_TIRAI_MS, apa pun yang terjadi - aplikasi tidak pernah tertahan tersembunyi. */
+export const BATAS_TIRAI_MS=1500;
+export function bukaTiraiTema(){
+  if(typeof document==='undefined')return;
+  document.documentElement.classList.remove('tema-memuat');
+}
+function tungguGambar(alamat,batas=BATAS_TIRAI_MS){
+  return new Promise(selesai=>{
+    if(!alamat||typeof Image==='undefined'){selesai(false);return;}
+    const img=new Image();
+    const jam=setTimeout(()=>selesai(false),batas);
+    img.onload=()=>{clearTimeout(jam);selesai(true);};
+    img.onerror=()=>{clearTimeout(jam);selesai(false);};
+    try{img.src=/^data:/.test(alamat)?alamat:new URL(alamat,document.baseURI).href;}
+    catch{clearTimeout(jam);selesai(false);}
+  });
+}
+export function muatTemaAwal(){
+  const pengaman=typeof setTimeout==='function'?setTimeout(bukaTiraiTema,BATAS_TIRAI_MS):null;
+  janjiTemaAwal=muatTemaAwalSekarang().finally(()=>{
+    if(pengaman!==null)clearTimeout(pengaman);
+    bukaTiraiTema();
+  });
+  return janjiTemaAwal;
+}
+async function muatTemaAwalSekarang(){
   const pref=bacaPreferensiTema();
   pasangTema(pref);
-  if(pref.id!==TEMA_SENDIRI)return;
+  if(pref.id!==TEMA_SENDIRI){
+    await tungguGambar(temaById(pref.id)?.gambar);
+    return;
+  }
   try{
     const blob=await bacaGambarSendiri();
     if(!blob)return;
     await gantiUrlSendiri(blob);
     pasangTema(pref);
+    await tungguGambar(urlGambarSendiri);
   }catch(error){console.warn('Gambar tema tidak dapat dimuat:',error?.message||error);}
 }
 
@@ -234,26 +378,44 @@ async function transaksi(mode,kerja){
 }
 export async function bacaGambarSendiri(){return (await transaksi('readonly',store=>store.get(TEMA_SENDIRI)))||null;}
 export async function hapusGambarSendiri(){
-  await transaksi('readwrite',store=>store.delete(TEMA_SENDIRI));
+  await transaksi('readwrite',store=>{store.delete(KUNCI_ASLI);store.delete(KUNCI_GERAK);return store.delete(TEMA_SENDIRI);});
   await gantiUrlSendiri(null);
 }
 
 /* Foto dari galeri diperkecil (sisi terpanjang 1920px, JPEG) supaya ringan di HP lama, lalu
    rata-rata warnanya dihitung untuk menurunkan warna tombol dan papan. */
-export async function siapkanGambarSendiri(file){
+function keJpeg(kanvas,mutu=0.85){
+  return new Promise((resolve,reject)=>kanvas.toBlob(hasil=>hasil?resolve(hasil):reject(new Error('Gambar tidak dapat diproses.')),'image/jpeg',mutu));
+}
+function cekBerkasGambar(file){
   if(!file||!/^image\//.test(file.type||''))throw new Error('Pilih berkas gambar (JPG, PNG, atau WEBP).');
+}
+/* Salinan asli yang diperkecil seperlunya (sisi terpanjang 2560px). */
+export async function siapkanGambarAsli(file){
+  cekBerkasGambar(file);
   const bitmap=await bacaBitmap(file);
-  const skala=Math.min(1,SISI_GAMBAR_MAKS/Math.max(bitmap.width,bitmap.height));
-  const w=Math.max(1,Math.round(bitmap.width*skala)),h=Math.max(1,Math.round(bitmap.height*skala));
+  const skala=Math.min(1,SISI_ASLI_MAKS/Math.max(bitmap.width,bitmap.height));
+  const kanvas=document.createElement('canvas');
+  kanvas.width=Math.max(1,Math.round(bitmap.width*skala));kanvas.height=Math.max(1,Math.round(bitmap.height*skala));
+  kanvas.getContext('2d').drawImage(bitmap,0,0,kanvas.width,kanvas.height);bitmap.close?.();
+  return keJpeg(kanvas,0.9);
+}
+export async function siapkanGambarSendiri(file,{potong=null}={}){
+  cekBerkasGambar(file);
+  const bitmap=await bacaBitmap(file);
+  const p=potonganAman(potong||POTONGAN_PENUH);
+  const sx=p.x*bitmap.width,sy=p.y*bitmap.height,sw=Math.max(1,p.w*bitmap.width),sh=Math.max(1,p.h*bitmap.height);
+  const skala=Math.min(1,SISI_GAMBAR_MAKS/Math.max(sw,sh));
+  const w=Math.max(1,Math.round(sw*skala)),h=Math.max(1,Math.round(sh*skala));
   const kanvas=document.createElement('canvas');kanvas.width=w;kanvas.height=h;
-  const ctx=kanvas.getContext('2d');ctx.drawImage(bitmap,0,0,w,h);
+  const ctx=kanvas.getContext('2d');ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,w,h);
   bitmap.close?.();
   const kecil=document.createElement('canvas');kecil.width=24;kecil.height=24;
   const kctx=kecil.getContext('2d');kctx.drawImage(kanvas,0,0,24,24);
   const px=kctx.getImageData(0,0,24,24).data;
   let r=0,g=0,b=0,n=0;
   for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2];n++;}
-  const blob=await new Promise((resolve,reject)=>kanvas.toBlob(hasil=>hasil?resolve(hasil):reject(new Error('Gambar tidak dapat diproses.')),'image/jpeg',0.85));
+  const blob=await keJpeg(kanvas);
   return {blob,rataRata:{r:r/n,g:g/n,b:b/n,a:1},potret:h>w};
 }
 async function bacaBitmap(file){
@@ -268,12 +430,241 @@ async function bacaBitmap(file){
     img.src=url;
   });
 }
-export async function simpanGambarSendiri(file){
-  const {blob,rataRata,potret}=await siapkanGambarSendiri(file);
-  await transaksi('readwrite',store=>store.put(blob,TEMA_SENDIRI));
+/* Memasang gambar milik guru. Tanpa potongan (cara lama) seluruh gambar dipakai. Dengan
+   potongan, bagian yang dipilih guru di jendela Atur Potongan menjadi latar dan titik
+   tengahnya tepat di tengah layar. Salinan asli ikut disimpan untuk potong ulang. */
+export async function simpanGambarSendiri(file,{potong=null}={}){
+  const asli=await siapkanGambarAsli(file);
+  const {blob,rataRata,potret}=await siapkanGambarSendiri(asli,{potong});
+  await transaksi('readwrite',store=>{store.put(asli,KUNCI_ASLI);return store.put(blob,TEMA_SENDIRI);});
   await gantiUrlSendiri(blob);
-  /* Foto potret: wajah biasanya sedikit di atas tengah, jadi titik awalnya digeser ke 40%. */
-  return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:potret?40:50};
+  /* Foto potret tanpa potongan: wajah biasanya sedikit di atas tengah, jadi titik awalnya 40%. */
+  return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:potong?50:(potret?40:50),potongan:potong?potonganAman(potong):null};
+}
+/* Sumber untuk potong ulang: salinan asli; gambar dari versi lama (belum punya salinan asli)
+   memakai gambar yang sedang terpasang. */
+export async function bacaGambarAsliSendiri(){
+  return (await transaksi('readonly',store=>store.get(KUNCI_ASLI)))||await bacaGambarSendiri();
+}
+export async function potongUlangGambarSendiri(potong){
+  const asli=await bacaGambarAsliSendiri();
+  if(!asli)throw new Error('Belum ada gambar sendiri. Pilih gambar dari galeri dulu.');
+  const {blob,rataRata}=await siapkanGambarSendiri(asli,{potong});
+  await transaksi('readwrite',store=>{store.put(asli,KUNCI_ASLI);return store.put(blob,TEMA_SENDIRI);});
+  await gantiUrlSendiri(blob);
+  return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:50,potongan:potonganAman(potong)};
+}
+
+/* ------------------------------------------------------------------ Gambar bergerak (v1.4.34)
+   Bergerak HANYA di halaman Masuk. Di dalam aplikasi latar tetap memakai bingkai diam yang sudah
+   dipotong (tidak berubah sama sekali dari tema foto biasa), jadi pekerjaan menilai dan
+   mencetak tidak terganggu dan tidak menguras baterai. */
+const teksByte=(b,i,n)=>String.fromCharCode(...b.subarray(i,i+n));
+/* 'animasi' | 'video' | null dari isi berkas (bukan dari nama berkas). */
+export function jenisGambarGerak(bytes,type=''){
+  if(/^video\/(mp4|webm)$/i.test(type))return 'video';
+  const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes||[]);
+  if(b.length<16)return null;
+  if(teksByte(b,0,3)==='GIF'){
+    let bingkai=0;
+    for(let i=0;i<b.length-2;i++)if(b[i]===0x21&&b[i+1]===0xF9&&b[i+2]===0x04&&++bingkai>1)return 'animasi';
+    return null;
+  }
+  if(teksByte(b,0,4)==='RIFF'&&teksByte(b,8,4)==='WEBP')return teksByte(b,12,4)==='VP8X'&&(b[20]&0x02)?'animasi':null;
+  if(b[0]===0x89&&teksByte(b,1,3)==='PNG'){
+    for(let i=8;i+8<=b.length;){
+      const panjang=((b[i]<<24)|(b[i+1]<<16)|(b[i+2]<<8)|b[i+3])>>>0,jenis=teksByte(b,i+4,4);
+      if(jenis==='acTL')return 'animasi';
+      if(jenis==='IDAT'||jenis==='IEND')return null;
+      i+=12+panjang;
+    }
+  }
+  return null;
+}
+export async function periksaGambarGerak(file){
+  if(!file)return null;
+  if(/^video\//i.test(file.type||''))return /^video\/(mp4|webm)$/i.test(file.type)?'video':null;
+  if(!/^image\/(gif|webp|png|apng)$/i.test(file.type||''))return null;
+  const buffer=await (file.arrayBuffer?file.arrayBuffer():new Response(file).arrayBuffer());
+  return jenisGambarGerak(new Uint8Array(buffer),file.type);
+}
+/* Bingkai diam dari video (untuk jendela potong & latar di dalam aplikasi). */
+export async function bingkaiVideo(file){
+  const url=await keDataUrl(file);
+  const video=document.createElement('video');
+  video.muted=true;video.playsInline=true;video.preload='auto';
+  const tunggu=(nama,ms=20000)=>new Promise((resolve,reject)=>{
+    const t=setTimeout(()=>reject(new Error('Video terlalu lama dibuka.')),ms);
+    video.addEventListener(nama,()=>{clearTimeout(t);resolve();},{once:true});
+    video.addEventListener('error',()=>{clearTimeout(t);reject(new Error('Video tidak dapat dibuka di perangkat ini. Gunakan MP4 (H.264) atau WEBM.'));},{once:true});
+  });
+  const dimuat=tunggu('loadeddata');video.src=url;await dimuat;
+  if(!video.videoWidth||!video.videoHeight)throw new Error('Video tidak memiliki gambar.');
+  const sesudah=tunggu('seeked');video.currentTime=Math.min(0.1,(video.duration||1)/2);await sesudah;
+  const skala=Math.min(1,SISI_ASLI_MAKS/Math.max(video.videoWidth,video.videoHeight));
+  const kanvas=document.createElement('canvas');
+  kanvas.width=Math.max(1,Math.round(video.videoWidth*skala));kanvas.height=Math.max(1,Math.round(video.videoHeight*skala));
+  kanvas.getContext('2d').drawImage(video,0,0,kanvas.width,kanvas.height);
+  video.removeAttribute('src');video.load();
+  return keJpeg(kanvas,0.9);
+}
+/* Pita hitam (letterbox) di tepi gambar/video, misalnya rekaman layar HP: video lanskap di
+   dalam bingkai potret. Mengembalikan potongan awal tanpa pita itu, atau null bila tidak ada.
+   data = RGBA ImageData.data berukuran w x h (kecil, cukup untuk mendeteksi). */
+export function batasIsiGambar(data,w,h,ambang=28){
+  if(!data||!(w>0)||!(h>0))return null;
+  const gelap=i=>Math.max(data[i],data[i+1],data[i+2])<ambang;
+  const barisHitam=y=>{let n=0;for(let x=0;x<w;x++)if(gelap((y*w+x)*4))n++;return n>=w*0.98;};
+  const kolomHitam=(x,y0,y1)=>{let n=0;for(let y=y0;y<y1;y++)if(gelap((y*w+x)*4))n++;return n>=(y1-y0)*0.98;};
+  let atas=0,bawah=h,kiri=0,kanan=w;
+  while(atas<h&&barisHitam(atas))atas++;
+  while(bawah>atas&&barisHitam(bawah-1))bawah--;
+  while(kiri<w&&kolomHitam(kiri,atas,bawah))kiri++;
+  while(kanan>kiri&&kolomHitam(kanan-1,atas,bawah))kanan--;
+  const pw=(kanan-kiri)/w,ph=(bawah-atas)/h;
+  /* Tidak ada pita, pita terlalu tipis (<3%), atau gambarnya memang hampir hitam semua. */
+  if(pw*ph<0.15||(pw>0.97&&ph>0.97))return null;
+  /* Sedikit masuk ke dalam supaya tepi pita yang samar tidak ikut terlihat. */
+  const sisip=0.004;
+  return potonganAman({x:kiri/w+(kiri?sisip:0),y:atas/h+(atas?sisip:0),w:pw-(kiri?sisip:0)-(kanan<w?sisip:0),h:ph-(atas?sisip:0)-(bawah<h?sisip:0)});
+}
+export async function deteksiPitaHitam(file){
+  const bitmap=await bacaBitmap(file);
+  const lebar=bitmap.width||bitmap.naturalWidth,tinggi=bitmap.height||bitmap.naturalHeight;
+  const skala=Math.min(1,160/Math.max(lebar,tinggi));
+  const w=Math.max(1,Math.round(lebar*skala)),h=Math.max(1,Math.round(tinggi*skala));
+  const kanvas=document.createElement('canvas');kanvas.width=w;kanvas.height=h;
+  const ctx=kanvas.getContext('2d');ctx.drawImage(bitmap,0,0,w,h);bitmap.close?.();
+  return batasIsiGambar(ctx.getImageData(0,0,w,h).data,w,h);
+}
+export async function simpanGerakSendiri(file){
+  if(!file){await transaksi('readwrite',store=>store.delete(KUNCI_GERAK));return null;}
+  if(file.size>BATAS_GERAK_MB*1024*1024)throw new Error(`Berkas bergerak terlalu besar (maksimal ${BATAS_GERAK_MB} MB).`);
+  await transaksi('readwrite',store=>store.put(file,KUNCI_GERAK));
+  return file;
+}
+export async function bacaGerakSendiri(){return (await transaksi('readonly',store=>store.get(KUNCI_GERAK)))||null;}
+
+/* Kotak (px) tempat gambar bergerak dipasang di layar W x H: sama persis dengan latar diam
+   (potongan + geser kiri-kanan/atas-bawah, 'cover'), jadi bingkai yang terlihat tidak meloncat
+   saat gambar mulai bergerak. */
+export function kotakLatarGerak(potong,lebar,tinggi,W,H,posisiX=50,posisiY=50,{utuh=false}={}){
+  const p=potonganAman(potong||POTONGAN_PENUH);const cw=p.w*lebar,ch=p.h*tinggi;
+  /* utuh (gaya Panel Gambar): bagian yang dipilih guru tampil seluruhnya di tengah kotak (contain);
+     selebihnya dipangkas dengan "potong", supaya pita hitam yang sudah dibuang tidak muncul lagi. */
+  const s=utuh?Math.min(W/cw,H/ch):Math.max(W/cw,H/ch);
+  const px=utuh?50:posisiAman(posisiX),py=utuh?50:posisiAman(posisiY);
+  const kiri=(W-cw*s)*px/100-p.x*lebar*s,atas=(H-ch*s)*py/100-p.y*tinggi*s;
+  const r=n=>Math.round(n*100)/100+0;
+  const k={kiri:r(kiri),atas:r(atas),lebar:r(lebar*s),tinggi:r(tinggi*s)};
+  if(utuh)k.potong=`inset(${r(p.y*tinggi*s)}px ${r((1-p.x-p.w)*lebar*s)}px ${r((1-p.y-p.h)*tinggi*s)}px ${r(p.x*lebar*s)}px)`;
+  return k;
+}
+
+/* Dipanggil oleh halaman Masuk. Tidak melakukan apa-apa bila tema bukan Gambar Sendiri, gambar
+   tidak bergerak, perangkat meminta "kurangi animasi", atau berkas gagal dibuka: halaman Masuk
+   tetap memakai latar diam yang sudah terpasang di belakangnya. */
+export async function pasangLatarGerak(panggung){
+  if(!panggung||typeof document==='undefined')return null;
+  const pref=bacaPreferensiTema();
+  if(pref.id!==TEMA_SENDIRI||!pref.bergerak)return null;
+  if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return null;
+  /* Saat aplikasi baru dibuka, bingkai diam milik guru mungkin belum selesai dimuat. */
+  await janjiTemaAwal?.catch(()=>{});
+  let blob=null;
+  try{blob=await bacaGerakSendiri();}catch{return null;}
+  if(!blob)return null;
+  const url=await keDataUrl(blob).catch(()=>null);
+  if(!url||!panggung.isConnected||document.documentElement.dataset.tema!==TEMA_SENDIRI)return null;
+  panggung.querySelectorAll('.latar-gerak').forEach(e=>e.remove());
+  /* Gaya Panel Gambar: video diputar di dalam jendela gambar kartu, tampil utuh. */
+  const utuh=pref.gayaMasuk==='panel';
+  const tempat=utuh&&panggung.querySelector('.login-layout')||panggung;
+  const wadah=document.createElement('div');
+  wadah.className='latar-gerak';wadah.setAttribute('aria-hidden','true');wadah.dataset.jenis=pref.bergerak;
+  const video=pref.bergerak==='video';
+  const media=document.createElement(video?'video':'img');
+  if(video){
+    /* Selalu tanpa suara, walau videonya bermusik: dibisukan dan volume 0. */
+    Object.assign(media,{muted:true,defaultMuted:true,volume:0,loop:true,autoplay:true,playsInline:true,disableRemotePlayback:true});
+    media.setAttribute('muted','');media.setAttribute('playsinline','');media.setAttribute('disablepictureinpicture','');
+    media.addEventListener('volumechange',()=>{if(!media.muted||media.volume)Object.assign(media,{muted:true,volume:0});});
+  }
+  else{media.alt='';media.decoding='async';}
+  const ukuran=()=>video?[media.videoWidth,media.videoHeight]:[media.naturalWidth,media.naturalHeight];
+  const atur=()=>{
+    const [nw,nh]=ukuran(),W=wadah.clientWidth,H=wadah.clientHeight;
+    if(!nw||!nh||!W||!H)return;
+    const k=kotakLatarGerak(pref.potongan,nw,nh,W,H,pref.posisiX,pref.posisiY,{utuh});
+    Object.assign(media.style,{left:`${k.kiri}px`,top:`${k.atas}px`,width:`${k.lebar}px`,height:`${k.tinggi}px`,clipPath:k.potong||''});
+    wadah.classList.add('siap');
+  };
+  media.addEventListener(video?'loadedmetadata':'load',atur);
+  media.addEventListener('error',()=>wadah.remove());
+  wadah.append(media);
+  tempat.prepend(wadah);
+  const pengamat=typeof ResizeObserver==='function'?new ResizeObserver(atur):null;
+  pengamat?.observe(wadah);
+  media.src=url;
+  if(video){
+    const putar=()=>media.play?.().catch(()=>{});
+    putar();
+    /* Bila WebView menolak putar otomatis, sentuhan pertama di halaman memutarnya. */
+    panggung.addEventListener('pointerdown',putar,{once:true});
+  }
+  return wadah;
+}
+
+/* Papan kaca halaman Masuk (v1.4.36). Latar di layar digambar ulang kecil-kecil (1 sel = 12px,
+   seukuran blur kaca), lalu untuk SETIAP papan diambil bagian gambar yang tepat di belakangnya.
+   Diukur ulang bila ukuran layar berubah (HP diputar, jendela diubah). Tanpa tema, tanpa gambar,
+   atau bila gambar tak bisa dibaca: tidak ada yang diubah, papan tetap pekat seperti sebelumnya. */
+const SEL_KACA=12;
+export async function pasangKacaMasuk(panggung){
+  if(!panggung||typeof document==='undefined'||typeof Image!=='function')return false;
+  await janjiTemaAwal?.catch(()=>{});
+  const pref=bacaPreferensiTema();const warna=warnaUntuk(pref);
+  const tema=temaById(pref.id);const gambar=pref.id===TEMA_SENDIRI?urlGambarSendiri:tema?.gambar;
+  if(!warna||!gambar||!panggung.isConnected||!document.documentElement.dataset.tema)return false;
+  /* Gaya Bingkai & Panel: formulir di kertas pekat, nama sekolah tanpa papan (v1.4.42). */
+  if(pref.gayaMasuk!=='kaca')return false;
+  const alamat=/^data:/.test(gambar)?gambar:new URL(gambar,document.baseURI).href;
+  const img=new Image();
+  const dimuat=await new Promise(selesai=>{img.onload=()=>selesai(true);img.onerror=()=>selesai(false);img.src=alamat;});
+  if(!dimuat||!panggung.isConnected)return false;
+  const cadangan=pref.id===TEMA_SENDIRI&&pref.bergerak?0.45:0.2;
+  const posX=pref.id===TEMA_SENDIRI?pref.posisiX:50,posY=pref.id===TEMA_SENDIRI?pref.posisiY:50;
+  const ukur=()=>{
+    if(!panggung.isConnected)return;
+    const W=innerWidth,H=innerHeight;const w=Math.max(1,Math.ceil(W/SEL_KACA)),h=Math.max(1,Math.ceil(H/SEL_KACA));
+    const nw=img.naturalWidth||img.width,nh=img.naturalHeight||img.height;if(!nw||!nh)return;
+    let data;
+    try{
+      const kanvas=document.createElement('canvas');kanvas.width=w;kanvas.height=h;
+      const ctx=kanvas.getContext('2d',{willReadFrequently:true});
+      /* SVG tanpa ukuran asli dibaca 300x150 oleh sebagian browser: cukup untuk rata-rata kasar. */
+      const k=kotakLatarGerak(null,nw,nh,W,H,posX,posY);
+      ctx.drawImage(img,k.kiri/SEL_KACA,k.atas/SEL_KACA,k.lebar/SEL_KACA,k.tinggi/SEL_KACA);
+      data=ctx.getImageData(0,0,w,h).data;
+    }catch{return;}
+    const latarDi=el=>{const r=el.getBoundingClientRect();return rentangLatar(pikselKotak(data,w,h,r.left/SEL_KACA,r.top/SEL_KACA,r.right/SEL_KACA,r.bottom/SEL_KACA),pref.kecerahan,cadangan);};
+    panggung.querySelectorAll('.login-brand,.login-credit').forEach(el=>{const k=kacaPapan(warna,latarDi(el));
+      el.style.setProperty('--kaca',k.latar);el.style.setProperty('--kaca-teks',k.teks);el.style.setProperty('--kaca-teks-redup',k.teksRedup);});
+    const kotak=panggung.querySelector('.login-shell');
+    if(kotak){const k=kacaKartu(warna,latarDi(kotak));
+      for(const [nama,nilai] of [['--kaca',k.kartu],['--kaca2',k.kartu2],['--kaca-isian',k.isian],['--kaca-tinta',k.tinta],['--kaca-redup',k.redup],['--kaca-aksen',k.aksen]])kotak.style.setProperty(nama,nilai);}
+    panggung.dataset.kaca='1';
+  };
+
+  ukur();
+  if(typeof ResizeObserver==='function'){
+    let jeda=0;const pengamat=new ResizeObserver(()=>{clearTimeout(jeda);jeda=setTimeout(ukur,120);});
+    /* Layar berubah, atau kotak Masuk memanjang (pilih Guru, pesan galat muncul). */
+    pengamat.observe(panggung);panggung.querySelectorAll('.login-shell,.login-brand,.login-credit').forEach(el=>pengamat.observe(el));
+  }
+  /* Kotak Masuk ikut bergeser saat kolom berubah (mis. pesan galat muncul). */
+  panggung.addEventListener('transitionend',ukur);
+  return true;
 }
 
 export { DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI };

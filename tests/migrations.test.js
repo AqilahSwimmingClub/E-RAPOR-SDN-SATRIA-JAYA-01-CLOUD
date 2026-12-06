@@ -34,10 +34,55 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.28 uses versionCode 67 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.28');
-  assert.equal(VERSION_CODE,67);
+test('release v1.4.43 uses versionCode 82 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.43');
+  assert.equal(VERSION_CODE,82);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.43: tanpa kedip tampilan bawaan saat aplikasi dibuka dengan tema tersimpan.
+     Hanya tampilan; database tetap.
+
+     Rilis 1.4.42: nama sekolah & pengembang di gaya Panel/Bingkai tanpa papan (transparan).
+     Hanya tampilan; database tetap.
+
+     Rilis 1.4.41: 14 tema ilustrasi baru dan papan nama halaman Masuk yang tipis & senada.
+     Tema disimpan per perangkat (localStorage), bukan di database; database tetap.
+
+     Rilis 1.4.40: papan nama sekolah gaya Panel & Bingkai memakai warna tema (bukan hitam)
+     dan tulisannya diperkecil. Hanya tampilan; database tetap.
+
+     Rilis 1.4.39: gaya Panel Gambar menampilkan foto/video utuh (tidak terpotong) dan nama
+     sekolah di kiri atas. Hanya tampilan; database tetap.
+
+     Rilis 1.4.38: pilihan gaya halaman Masuk ketiga "Panel Gambar" (preferensi tema
+     perangkat). Database tetap.
+
+     Rilis 1.4.37: pilihan gaya halaman Masuk "Bingkai Sobek" (preferensi tema perangkat).
+     Database tetap.
+
+     Rilis 1.4.36: papan & kotak halaman Masuk menjadi kaca tembus pandang yang tebalnya
+     dihitung dari gambar tema. Hanya tampilan; database tetap.
+
+     Rilis 1.4.35: video tema selalu tanpa suara dan pita hitam rekaman layar HP dibuang
+     otomatis dari potongan awal. Database tetap.
+
+     Rilis 1.4.34 menambah tema Gambar Sendiri yang bergerak (GIF/animasi/video) khusus di
+     halaman Masuk. Berkasnya tersimpan di IndexedDB tema, bukan di database rapor.
+
+     Rilis 1.4.33 (audit) menyamakan mapel Leger dengan mapel rapor untuk siswa yang agamanya
+     belum diisi. Hanya cara menghitung; database tetap.
+
+     Rilis 1.4.32 menambah jendela Atur Potongan Gambar untuk tema gambar sendiri. Gambar dan
+     potongannya tersimpan di IndexedDB/localStorage tema, bukan di database rapor.
+
+     Rilis 1.4.31 membuat halaman Masuk ikut tema (gambar, foto sendiri, warna tombol & kolom).
+     Hanya CSS dan penanda di <html>; database tetap.
+
+     Rilis 1.4.30 membatasi tema tampilan hanya pada halaman aplikasi; halaman Login tetap
+     asli. Hanya CSS dan penanda di <html>; database tetap.
+
+     Rilis 1.4.29 merapikan Leger: kolom NO/NAMA yang menempel, mapel agama lain tidak ikut
+     dihitung, dan cetak selalu satu lembar. Hanya cara menampilkan/menghitung; database tetap.
 
      Rilis 1.4.28 membuat Leger tercetak A4 landscape juga di Android (orientasi diteruskan
      ke dialog cetak). Bentuk database tidak berubah.
@@ -154,10 +199,10 @@ test('release v1.4.28 uses versionCode 67 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.28-LEGER-LANDSCAPE');
-  /* Rilis sebelumnya bergeser ke 1.4.27 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.43-TANPA-KEDIP');
+  /* Rilis sebelumnya bergeser ke 1.4.42 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.27',versionCode:66});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.42',versionCode:81});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

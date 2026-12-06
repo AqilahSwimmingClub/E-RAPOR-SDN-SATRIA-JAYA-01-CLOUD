@@ -2,10 +2,11 @@
    maupun Guru, di HP, tablet, laptop, dan PC. Setiap pilihan langsung terlihat di belakang
    jendela dan langsung tersimpan di perangkat ini. */
 import { el, escapeHtml, toast } from './dom.js';
+import { bukaPemotongGambar } from './image-cropper.js';
 import { icon } from './icons.js';
 import {
   BATAS_KECERAHAN, DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
-  hapusGambarSendiri, muatTemaAwal, pasangTema, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
+  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
 
 function contohWarna(warna){
@@ -18,7 +19,7 @@ function kartuTema(tema,pref){
   const urlSendiri=tema.id===TEMA_SENDIRI?urlGambarSendiriSaatIni():null;
   const latar=tema.gambar?`url('${tema.gambar}')`:urlSendiri?`url('${urlSendiri}')`:tema.contoh;
   const warna=tema.id===TEMA_SENDIRI?warnaUntuk(pref.id===TEMA_SENDIRI?pref:{...pref,id:TEMA_SENDIRI}):tema.warna;
-  const ket=tema.id===TEMA_SENDIRI&&!urlSendiri?'Belum ada gambar - ketuk untuk memilih':tema.keterangan;
+  const ket=tema.id===TEMA_SENDIRI&&!urlSendiri?'Belum ada gambar - ketuk untuk memilih':tema.id===TEMA_SENDIRI&&pref.bergerak?'Bergerak di halaman Masuk, diam di dalam aplikasi':tema.keterangan;
   return `<button type="button" class="pilihan-tema" data-pilih-tema="${tema.id}" aria-pressed="${dipilih}">
     <span class="contoh-tema" style="background-image:${escapeHtml(latar)}">${tema.id===TEMA_SENDIRI&&!urlSendiri?`<span style="display:grid;place-items:center;height:100%;color:#40505c">${icon('image',30)}</span>`:''}</span>
     <span class="tanda-tema">${icon('check',15)}</span>
@@ -38,17 +39,25 @@ export function bukaPemilihTema(){
       <div class="field"><label for="kecerahan-tema">Kecerahan gambar latar</label>
         <input id="kecerahan-tema" type="range" min="${-BATAS_KECERAHAN}" max="${BATAS_KECERAHAN}" step="5" data-kecerahan-tema/>
         <span class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>Lebih gelap</span><span>Normal</span><span>Lebih terang</span></span></div>
+      <div class="field"><label>Gaya halaman Masuk</label>
+        <div class="pilihan-gaya-masuk" role="group" aria-label="Gaya halaman Masuk">
+          <button type="button" class="tab" data-pilih-gaya="kaca" aria-pressed="false">Kaca</button>
+          <button type="button" class="tab" data-pilih-gaya="bingkai" aria-pressed="false">Bingkai Sobek</button>
+          <button type="button" class="tab" data-pilih-gaya="panel" aria-pressed="false">Panel Gambar</button>
+        </div>
+        <span class="muted" style="font-size:11px;line-height:1.5">Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek. Panel Gambar: kartu besar dengan jendela gambar di kiri dan formulir di kanan.</span></div>
       <div class="field"><label>Gambar Sendiri</label>
         <div class="gambar-sendiri-aksi">
           <button class="btn btn-primary" type="button" data-pilih-gambar>${icon('image',17)} Pilih Gambar dari Galeri</button>
+          <button class="btn btn-light" type="button" data-atur-potongan>${icon('image',17)} Atur Potongan</button>
           <button class="btn btn-light" type="button" data-hapus-gambar>${icon('trash',17)} Hapus Gambar</button>
         </div>
-        <input type="file" accept="image/*" hidden data-berkas-gambar/>
+        <input type="file" accept="image/*,video/mp4,video/webm" hidden data-berkas-gambar/>
         <div class="geser-gambar" data-geser-gambar>
           <label for="geser-x">Geser gambar kiri - kanan</label><input id="geser-x" type="range" min="0" max="100" step="5" data-posisi="posisiX"/>
           <label for="geser-y">Geser gambar atas - bawah</label><input id="geser-y" type="range" min="0" max="100" step="5" data-posisi="posisiY"/>
         </div>
-        <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca.</span></div>
+        <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca. Gambar bergerak (GIF, atau video MP4/WEBM maksimal ${BATAS_GERAK_MB} MB) hanya bergerak di halaman Masuk; di dalam aplikasi tetap diam.</span></div>
     </div>
     <div class="modal-actions"><button class="btn btn-light" type="button" data-tema-bawaan>Kembalikan Tampilan Bawaan</button><button class="btn btn-primary" type="button" data-tema-selesai>Selesai</button></div>
   </div></div>`);
@@ -63,8 +72,10 @@ export function bukaPemilihTema(){
     slider.value=String(pref.kecerahan);
     slider.disabled=pref.id===TEMA_BAWAAN;
     overlay.querySelector('[data-hapus-gambar]').disabled=!urlGambarSendiriSaatIni();
+    overlay.querySelector('[data-atur-potongan]').disabled=!urlGambarSendiriSaatIni();
     overlay.querySelector('[data-geser-gambar]').hidden=pref.id!==TEMA_SENDIRI;
     overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
+    overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.pilihGaya===pref.gayaMasuk));b.disabled=pref.id===TEMA_BAWAAN;});
   };
   const terapkan=perubahan=>{pref=simpanPreferensiTema(perubahan);pasangTema(pref);gambar();};
 
@@ -78,19 +89,49 @@ export function bukaPemilihTema(){
   overlay.querySelectorAll('[data-posisi]').forEach(input=>input.addEventListener('input',()=>{
     pref=simpanPreferensiTema({[input.dataset.posisi]:+input.value});pasangTema(pref);
   }));
+  overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>b.addEventListener('click',()=>terapkan({gayaMasuk:b.dataset.pilihGaya})));
   overlay.querySelector('[data-pilih-gambar]').onclick=()=>berkas.click();
+  /* Gambar baru: jendela Atur Potongan dibuka DULU. Batal = tidak ada yang berubah. */
+  let sibuk=false;
   berkas.addEventListener('change',async()=>{
     const file=berkas.files?.[0];berkas.value='';
-    if(!file)return;
+    if(!file||sibuk)return;
+    sibuk=true;
     try{
-      const {warnaSendiri,posisiX,posisiY}=await simpanGambarSendiri(file);
-      terapkan({id:TEMA_SENDIRI,warnaSendiri,posisiX,posisiY});
-      toast('Gambar dipasang sebagai tema.');
+      if(!/^image\//.test(file.type||'')&&!/^video\/(mp4|webm)$/i.test(file.type||''))throw new Error('Pilih berkas gambar (JPG, PNG, WEBP, GIF) atau video MP4/WEBM.');
+      /* Gambar bergerak: jendela potong & latar di dalam aplikasi memakai bingkai diamnya. */
+      const bergerak=await periksaGambarGerak(file);
+      const diam=bergerak==='video'?await bingkaiVideo(file):file;
+      /* Pita hitam di tepi (rekaman layar HP) langsung dibuang dari potongan awal. */
+      const awal=await deteksiPitaHitam(diam).catch(()=>null);
+      const potong=await bukaPemotongGambar({sumber:diam,potongan:awal,judul:bergerak?'Atur Potongan Gambar Bergerak':undefined});
+      if(!potong)return;
+      const hasil=await simpanGambarSendiri(diam,{potong});
+      let gerak=null,catatan='';
+      try{if(bergerak){await simpanGerakSendiri(file);gerak=bergerak;}else await simpanGerakSendiri(null);}
+      catch(error){catatan=` ${error?.message||'Berkas bergerak tidak dapat disimpan.'} Dipasang sebagai gambar diam.`;try{await simpanGerakSendiri(null);}catch{}}
+      terapkan({id:TEMA_SENDIRI,...hasil,bergerak:gerak});
+      toast(gerak?'Gambar bergerak dipasang. Bergerak di halaman Masuk, diam di dalam aplikasi.':`Gambar dipasang sebagai tema.${catatan}`,catatan?'warning':undefined);
     }catch(error){toast(error?.message||'Gambar tidak dapat dipasang.','error');}
+    finally{sibuk=false;}
   });
+  /* Potong ulang dari salinan asli, tanpa memilih foto lagi. */
+  overlay.querySelector('[data-atur-potongan]').onclick=async()=>{
+    if(sibuk)return;sibuk=true;
+    try{
+      const sumber=await bacaGambarAsliSendiri();
+      if(!sumber){toast('Belum ada gambar sendiri. Pilih gambar dari galeri dulu.','error');return;}
+      const potong=await bukaPemotongGambar({sumber,potongan:pref.potongan});
+      if(!potong)return;
+      const hasil=await potongUlangGambarSendiri(potong);
+      terapkan({id:TEMA_SENDIRI,...hasil});
+      toast('Potongan gambar diperbarui.');
+    }catch(error){toast(error?.message||'Potongan tidak dapat disimpan.','error');}
+    finally{sibuk=false;}
+  };
   overlay.querySelector('[data-hapus-gambar]').onclick=async()=>{
     try{await hapusGambarSendiri();}catch{}
-    terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null});
+    terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null,potongan:null,bergerak:null});
     toast('Gambar sendiri dihapus dari perangkat ini.');
   };
   overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0});

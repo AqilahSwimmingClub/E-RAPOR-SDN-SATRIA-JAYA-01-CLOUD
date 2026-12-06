@@ -11,10 +11,15 @@
    (--t-teks-papan, --t-tinta, --t-teks-utama, --t-teks-aktif). Pasangan ini diuji kontras
    >= 4,5 : 1 di tests/tema-tampilan.test.js, termasuk di atas latar hitam dan putih. */
 @media screen{
+/* -------------------------------------------------- Anti-kedip saat aplikasi dibuka (v1.4.43) */
+/* Kelas dipasang skrip kecil di <head> index.html sebelum aplikasi digambar, dan dilepas
+   setelah tema tersimpan (termasuk gambarnya) terpasang. Hanya menyembunyikan, tidak mengubah
+   isi atau data; pratinjau cetak tidak terpengaruh karena berada di @media screen. */
+html.tema-memuat #app{visibility:hidden}
 /* -------------------------------------------------- Variabel lama ikut warna tema */
 /* Hanya di dalam kerangka aplikasi dan jendela: halaman Masuk, Setup Awal, dan Aktivasi tetap
    memakai tampilan resminya sendiri. */
-html[data-tema] .app-shell,html[data-tema] .modal-backdrop{
+html[data-tema][data-di-aplikasi] .app-shell,html[data-tema][data-di-aplikasi] .modal-backdrop{
   --maroon:var(--t-utama);--maroon-2:var(--t-utama-hover);
   --ink:var(--t-tinta);--muted:var(--t-redup);--light-ink:var(--t-tinta);--light-muted:var(--t-redup);
   --teks-utama:var(--t-tinta);--teks-kedua:var(--t-redup);
@@ -35,125 +40,125 @@ html[data-tema] .app-shell,html[data-tema] .modal-backdrop{
 /* Gambar menutup layar penuh (cover) pada HP potret, tablet, laptop, maupun PC; yang berubah
    hanya bagian yang terpotong, gambarnya tidak pernah gepeng. Halaman Cetak Nilai tetap putih
    supaya tepi kertas di layar menyatu dengan kertasnya. */
-html[data-tema]:not([data-route="print"]) .app-shell{
+html[data-tema][data-di-aplikasi]:not([data-route="print"]) .app-shell{
   background-color:var(--t-kartu2);
   background-image:var(--t-lapis),var(--t-gambar);
   background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat}
 
 /* -------------------------------------------------- Papan: sidebar, topbar, footer */
-html[data-tema] .sidebar{background:var(--t-papan);border-right:1px solid var(--t-garis);color:var(--t-teks-papan);box-shadow:none}
-html[data-tema] .brand-title{color:var(--t-teks-papan)}
-html[data-tema] .brand-sub,html[data-tema] .nav-section{color:var(--t-teks-papan-redup)}
-html[data-tema] .brand-mark{background:var(--t-papan-hover);color:var(--t-teks-papan);border-color:var(--t-garis)}
-html[data-tema] .nav-group-toggle,html[data-tema] .nav-item{color:var(--t-teks-papan)}
-html[data-tema] .nav-group-toggle:hover,html[data-tema] .nav-item:hover,
-html[data-tema] .nav-group.active-ancestor>.nav-group-toggle:not(.active){background:var(--t-papan-hover);color:var(--t-teks-papan)}
-html[data-tema] .nav-group-toggle.active,html[data-tema] .nav-item.active{background:var(--t-aktif);color:var(--t-teks-aktif);border:1px solid transparent;box-shadow:0 6px 16px rgba(0,0,0,.18)}
-html[data-tema] .nav-group-toggle:focus-visible,html[data-tema] .nav-item:focus-visible{outline:2px solid var(--t-aktif)}
-html[data-tema] .sidebar-footer{border-top-color:var(--t-garis)}
-html[data-tema] .logout-btn,html[data-tema] .logout-btn:hover{color:var(--t-teks-papan)}
-html[data-tema] .logout-btn:hover{background:var(--t-papan-hover)}
+html[data-tema][data-di-aplikasi] .sidebar{background:var(--t-papan);border-right:1px solid var(--t-garis);color:var(--t-teks-papan);box-shadow:none}
+html[data-tema][data-di-aplikasi] .brand-title{color:var(--t-teks-papan)}
+html[data-tema][data-di-aplikasi] .brand-sub,html[data-tema][data-di-aplikasi] .nav-section{color:var(--t-teks-papan-redup)}
+html[data-tema][data-di-aplikasi] .brand-mark{background:var(--t-papan-hover);color:var(--t-teks-papan);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .nav-group-toggle,html[data-tema][data-di-aplikasi] .nav-item{color:var(--t-teks-papan)}
+html[data-tema][data-di-aplikasi] .nav-group-toggle:hover,html[data-tema][data-di-aplikasi] .nav-item:hover,
+html[data-tema][data-di-aplikasi] .nav-group.active-ancestor>.nav-group-toggle:not(.active){background:var(--t-papan-hover);color:var(--t-teks-papan)}
+html[data-tema][data-di-aplikasi] .nav-group-toggle.active,html[data-tema][data-di-aplikasi] .nav-item.active{background:var(--t-aktif);color:var(--t-teks-aktif);border:1px solid transparent;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+html[data-tema][data-di-aplikasi] .nav-group-toggle:focus-visible,html[data-tema][data-di-aplikasi] .nav-item:focus-visible{outline:2px solid var(--t-aktif)}
+html[data-tema][data-di-aplikasi] .sidebar-footer{border-top-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .logout-btn,html[data-tema][data-di-aplikasi] .logout-btn:hover{color:var(--t-teks-papan)}
+html[data-tema][data-di-aplikasi] .logout-btn:hover{background:var(--t-papan-hover)}
 
-html[data-tema] .topbar{background:var(--t-papan);border-bottom:1px solid var(--t-garis);color:var(--t-teks-papan)}
-html[data-tema] .page-title,html[data-tema] .profile-text strong{color:var(--t-teks-papan)}
-html[data-tema] .page-sub,html[data-tema] .profile-text span{color:var(--t-teks-papan-redup)}
-html[data-tema] .mobile-menu,html[data-tema] .semester-chip,html[data-tema] .tombol-tema,
-html[data-tema] .topbar .btn-light{background:var(--t-papan-hover);color:var(--t-teks-papan);border:1px solid var(--t-garis)}
-html[data-tema] .topbar .btn-light:hover,html[data-tema] .tombol-tema:hover{background:var(--t-papan-hover);filter:brightness(.96)}
-html[data-tema] .footer{background:var(--t-papan);color:var(--t-teks-papan-redup);border-top:1px solid var(--t-garis);text-shadow:none}
-html[data-tema] .avatar-placeholder{background:var(--t-aktif);color:var(--t-teks-aktif)}
-html[data-tema] .drawer-backdrop{background:rgba(0,0,0,.45)}
+html[data-tema][data-di-aplikasi] .topbar{background:var(--t-papan);border-bottom:1px solid var(--t-garis);color:var(--t-teks-papan)}
+html[data-tema][data-di-aplikasi] .page-title,html[data-tema][data-di-aplikasi] .profile-text strong{color:var(--t-teks-papan)}
+html[data-tema][data-di-aplikasi] .page-sub,html[data-tema][data-di-aplikasi] .profile-text span{color:var(--t-teks-papan-redup)}
+html[data-tema][data-di-aplikasi] .mobile-menu,html[data-tema][data-di-aplikasi] .semester-chip,html[data-tema][data-di-aplikasi] .tombol-tema,
+html[data-tema][data-di-aplikasi] .topbar .btn-light{background:var(--t-papan-hover);color:var(--t-teks-papan);border:1px solid var(--t-garis)}
+html[data-tema][data-di-aplikasi] .topbar .btn-light:hover,html[data-tema][data-di-aplikasi] .tombol-tema:hover{background:var(--t-papan-hover);filter:brightness(.96)}
+html[data-tema][data-di-aplikasi] .footer{background:var(--t-papan);color:var(--t-teks-papan-redup);border-top:1px solid var(--t-garis);text-shadow:none}
+html[data-tema][data-di-aplikasi] .avatar-placeholder{background:var(--t-aktif);color:var(--t-teks-aktif)}
+html[data-tema][data-di-aplikasi] .drawer-backdrop{background:rgba(0,0,0,.45)}
 
 /* -------------------------------------------------- Judul halaman berdiri di atas gambar */
 /* Judul dan keterangan halaman dulu ditulis langsung di atas latar. Di atas gambar bertema,
    teks seperti itu bisa tenggelam, jadi judul diberi papan sendiri yang sewarna sidebar. */
-html[data-tema] .page-head{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:14px 16px;box-shadow:0 8px 22px rgba(0,0,0,.14)}
-html[data-tema] .page-head h1{color:var(--t-teks-papan);text-shadow:none}
-html[data-tema] .page-head p{color:var(--t-teks-papan-redup);text-shadow:none}
-html[data-tema] .print-toolbar{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:10px 12px;color:var(--t-teks-papan-redup)}
-html[data-tema] .print-toolbar>span{color:var(--t-teks-papan-redup)}
-html[data-tema] .license-banner{background:var(--t-papan);color:var(--t-teks-papan);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .page-head{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:14px 16px;box-shadow:0 8px 22px rgba(0,0,0,.14)}
+html[data-tema][data-di-aplikasi] .page-head h1{color:var(--t-teks-papan);text-shadow:none}
+html[data-tema][data-di-aplikasi] .page-head p{color:var(--t-teks-papan-redup);text-shadow:none}
+html[data-tema][data-di-aplikasi] .print-toolbar{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:10px 12px;color:var(--t-teks-papan-redup)}
+html[data-tema][data-di-aplikasi] .print-toolbar>span{color:var(--t-teks-papan-redup)}
+html[data-tema][data-di-aplikasi] .license-banner{background:var(--t-papan);color:var(--t-teks-papan);border-color:var(--t-garis)}
 
 /* -------------------------------------------------- Kartu dan panel */
-html[data-tema] .card,html[data-tema] .modal-card,html[data-tema] .stat-card,html[data-tema] .saved-table-card,
-html[data-tema] .users-table-card,html[data-tema] .cocurricular-table-card,html[data-tema] .intracurricular-table-card,
-html[data-tema] .reference-subject-card,html[data-tema] .admin-status-detail,html[data-tema] .empty-state,
-html[data-tema] .module-filter,html[data-tema] .report-tabs,html[data-tema] .promotion-list,html[data-tema] .completion-subject,
-html[data-tema] .admin-class-status,html[data-tema] .student-table-card,html[data-tema] .leger-table-card,
-html[data-tema] .import-preview-table,html[data-tema] .wide-table-card,html[data-tema] .master-data-layout,
-html[data-tema] .objective-card,html[data-tema] .attitude-list article,html[data-tema] .dash-stat,html[data-tema] .dash-panel,
-html[data-tema] .dash-hero{
+html[data-tema][data-di-aplikasi] .card,html[data-tema][data-di-aplikasi] .modal-card,html[data-tema][data-di-aplikasi] .stat-card,html[data-tema][data-di-aplikasi] .saved-table-card,
+html[data-tema][data-di-aplikasi] .users-table-card,html[data-tema][data-di-aplikasi] .cocurricular-table-card,html[data-tema][data-di-aplikasi] .intracurricular-table-card,
+html[data-tema][data-di-aplikasi] .reference-subject-card,html[data-tema][data-di-aplikasi] .admin-status-detail,html[data-tema][data-di-aplikasi] .empty-state,
+html[data-tema][data-di-aplikasi] .module-filter,html[data-tema][data-di-aplikasi] .report-tabs,html[data-tema][data-di-aplikasi] .promotion-list,html[data-tema][data-di-aplikasi] .completion-subject,
+html[data-tema][data-di-aplikasi] .admin-class-status,html[data-tema][data-di-aplikasi] .student-table-card,html[data-tema][data-di-aplikasi] .leger-table-card,
+html[data-tema][data-di-aplikasi] .import-preview-table,html[data-tema][data-di-aplikasi] .wide-table-card,html[data-tema][data-di-aplikasi] .master-data-layout,
+html[data-tema][data-di-aplikasi] .objective-card,html[data-tema][data-di-aplikasi] .attitude-list article,html[data-tema][data-di-aplikasi] .dash-stat,html[data-tema][data-di-aplikasi] .dash-panel,
+html[data-tema][data-di-aplikasi] .dash-hero{
   background:var(--t-kartu);border-color:var(--t-garis);color:var(--t-tinta);box-shadow:var(--kaca-bayang)}
-html[data-tema] .card .card,html[data-tema] .modal-card .card,html[data-tema] .dash-panel .card,
-html[data-tema] .subject-row,html[data-tema] .detail-grid>div,html[data-tema] .preview-item,
-html[data-tema] .attendance-count,html[data-tema] .about-facts>div{background:var(--t-kartu2);border-color:var(--t-garis)}
-html[data-tema] .modal-card{background:var(--t-isian)}
-html[data-tema] .modal-backdrop{background:rgba(0,0,0,.5)}
-html[data-tema] .card h3,html[data-tema] .section-head h3,html[data-tema] .modal-card h3,html[data-tema] .modal-head h3,
-html[data-tema] .dash-hero h1,html[data-tema] .dash-stat-value,html[data-tema] .dash-panel-head h3,
-html[data-tema] .dash-bar-name,html[data-tema] .dash-bar-value,html[data-tema] .stat-value,
-html[data-tema] .subject-row .subject-name,html[data-tema] .field label{color:var(--t-tinta)}
-html[data-tema] .section-head p,html[data-tema] .modal-head p,html[data-tema] .modal-card p,html[data-tema] .dash-hero p,
-html[data-tema] .dash-stat-label,html[data-tema] .dash-stat-foot,html[data-tema] .dash-panel-head p,html[data-tema] .dash-empty,
-html[data-tema] .dash-axis,html[data-tema] .stat-label,html[data-tema] .stat-foot,html[data-tema] .muted,
-html[data-tema] .switch,html[data-tema] .subject-row .subject-parent,html[data-tema] .subject-row .subject-order{color:var(--t-redup)}
+html[data-tema][data-di-aplikasi] .card .card,html[data-tema][data-di-aplikasi] .modal-card .card,html[data-tema][data-di-aplikasi] .dash-panel .card,
+html[data-tema][data-di-aplikasi] .subject-row,html[data-tema][data-di-aplikasi] .detail-grid>div,html[data-tema][data-di-aplikasi] .preview-item,
+html[data-tema][data-di-aplikasi] .attendance-count,html[data-tema][data-di-aplikasi] .about-facts>div{background:var(--t-kartu2);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .modal-card{background:var(--t-isian)}
+html[data-tema][data-di-aplikasi] .modal-backdrop{background:rgba(0,0,0,.5)}
+html[data-tema][data-di-aplikasi] .card h3,html[data-tema][data-di-aplikasi] .section-head h3,html[data-tema][data-di-aplikasi] .modal-card h3,html[data-tema][data-di-aplikasi] .modal-head h3,
+html[data-tema][data-di-aplikasi] .dash-hero h1,html[data-tema][data-di-aplikasi] .dash-stat-value,html[data-tema][data-di-aplikasi] .dash-panel-head h3,
+html[data-tema][data-di-aplikasi] .dash-bar-name,html[data-tema][data-di-aplikasi] .dash-bar-value,html[data-tema][data-di-aplikasi] .stat-value,
+html[data-tema][data-di-aplikasi] .subject-row .subject-name,html[data-tema][data-di-aplikasi] .field label{color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi] .section-head p,html[data-tema][data-di-aplikasi] .modal-head p,html[data-tema][data-di-aplikasi] .modal-card p,html[data-tema][data-di-aplikasi] .dash-hero p,
+html[data-tema][data-di-aplikasi] .dash-stat-label,html[data-tema][data-di-aplikasi] .dash-stat-foot,html[data-tema][data-di-aplikasi] .dash-panel-head p,html[data-tema][data-di-aplikasi] .dash-empty,
+html[data-tema][data-di-aplikasi] .dash-axis,html[data-tema][data-di-aplikasi] .stat-label,html[data-tema][data-di-aplikasi] .stat-foot,html[data-tema][data-di-aplikasi] .muted,
+html[data-tema][data-di-aplikasi] .switch,html[data-tema][data-di-aplikasi] .subject-row .subject-parent,html[data-tema][data-di-aplikasi] .subject-row .subject-order{color:var(--t-redup)}
 
 /* -------------------------------------------------- Tabel */
-html[data-tema] .data-table th,html[data-tema] .data-table th.cell-actions{background:var(--t-kartu2);color:var(--t-tinta);border-bottom-color:var(--t-garis)}
-html[data-tema] .data-table td{color:var(--t-tinta);border-bottom-color:var(--t-garis)}
-html[data-tema] .data-table td>span{color:var(--t-redup)}
-html[data-tema] .data-table tbody tr:hover td{background:var(--t-rona)}
-html[data-tema] .data-table .cell-actions{background:var(--t-kartu)}
+html[data-tema][data-di-aplikasi] .data-table th,html[data-tema][data-di-aplikasi] .data-table th.cell-actions{background:var(--t-kartu2);color:var(--t-tinta);border-bottom-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .data-table td{color:var(--t-tinta);border-bottom-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .data-table td>span{color:var(--t-redup)}
+html[data-tema][data-di-aplikasi] .data-table tbody tr:hover td{background:var(--t-rona)}
+html[data-tema][data-di-aplikasi] .data-table .cell-actions{background:var(--t-kartu)}
 
 /* -------------------------------------------------- Tombol: selalu sewarna tema */
-html[data-tema] .btn-primary,html[data-tema] .btn-primary:hover{color:var(--t-teks-utama);border-color:transparent}
-html[data-tema] .btn-primary{background:var(--t-utama)}
-html[data-tema] .btn-primary:hover{background:var(--t-utama-hover)}
-html[data-tema] .btn-light{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
-html[data-tema] .btn-light:hover{background:var(--t-kartu2)}
-html[data-tema] .tab{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
-html[data-tema] .tab.active{background:var(--t-utama);color:var(--t-teks-utama);border-color:var(--t-utama)}
-html[data-tema] .role-switch{background:var(--t-kartu2)}
-html[data-tema] .role-btn{color:var(--t-redup)}
-html[data-tema] .role-btn.active{background:var(--t-utama);color:var(--t-teks-utama)}
+html[data-tema][data-di-aplikasi] .btn-primary,html[data-tema][data-di-aplikasi] .btn-primary:hover{color:var(--t-teks-utama);border-color:transparent}
+html[data-tema][data-di-aplikasi] .btn-primary{background:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .btn-primary:hover{background:var(--t-utama-hover)}
+html[data-tema][data-di-aplikasi] .btn-light{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi] .btn-light:hover{background:var(--t-kartu2)}
+html[data-tema][data-di-aplikasi] .tab{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi] .tab.active{background:var(--t-utama);color:var(--t-teks-utama);border-color:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .role-switch{background:var(--t-kartu2)}
+html[data-tema][data-di-aplikasi] .role-btn{color:var(--t-redup)}
+html[data-tema][data-di-aplikasi] .role-btn.active{background:var(--t-utama);color:var(--t-teks-utama)}
 
 /* -------------------------------------------------- Isian */
-html[data-tema] .input,html[data-tema] .password-wrap,html[data-tema] .password-toggle{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
-html[data-tema] .input:focus{border-color:var(--t-utama);background:var(--t-isian);box-shadow:0 0 0 3px var(--t-rona)}
-html[data-tema] .readonly{background:var(--t-kartu2);color:var(--t-redup)}
-html[data-tema] select.input option{background:var(--t-isian);color:var(--t-tinta)}
-html[data-tema] input[type=checkbox],html[data-tema] input[type=radio],html[data-tema] input[type=range],
-html[data-tema] .switch input{accent-color:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .input,html[data-tema][data-di-aplikasi] .password-wrap,html[data-tema][data-di-aplikasi] .password-toggle{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi] .input:focus{border-color:var(--t-utama);background:var(--t-isian);box-shadow:0 0 0 3px var(--t-rona)}
+html[data-tema][data-di-aplikasi] .readonly{background:var(--t-kartu2);color:var(--t-redup)}
+html[data-tema][data-di-aplikasi] select.input option{background:var(--t-isian);color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi] input[type=checkbox],html[data-tema][data-di-aplikasi] input[type=radio],html[data-tema][data-di-aplikasi] input[type=range],
+html[data-tema][data-di-aplikasi] .switch input{accent-color:var(--t-utama)}
 
 /* -------------------------------------------------- Lencana, ikon, dan grafik */
-html[data-tema] .badge-a,html[data-tema] .badge-active,html[data-tema] .stat-icon,html[data-tema] .placeholder-icon,
-html[data-tema] .dash-stat-icon,html[data-tema] .dash-chip{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
-html[data-tema] .badge-inactive{background:var(--t-isian);color:var(--t-redup);border-color:var(--t-garis)}
-html[data-tema] .student-photo,html[data-tema] .student-initials,html[data-tema] .reference-class-grid article>span{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
-html[data-tema] .student-total strong,html[data-tema] .leger-card-list b{color:var(--t-aksen)}
-html[data-tema] .bar,html[data-tema] .dash-bar-track{background:var(--t-rona)}
-html[data-tema] .bar>span{background:var(--t-utama)}
-html[data-tema] .dash-donut-track{stroke:var(--t-rona)}
-html[data-tema] .dash-grid{stroke:var(--t-garis)}
-html[data-tema] .dash-line,html[data-tema] .dash-dot{stroke:var(--t-utama)}
-html[data-tema] .dash-dot{fill:var(--t-isian)}
-html[data-tema] .dash-fill-top{stop-color:var(--t-utama)}
-html[data-tema] .dash-stat-cyan,html[data-tema] .dash-stat-teal,html[data-tema] .dash-stat-purple,html[data-tema] .dash-stat-amber{border-color:var(--t-garis)}
-html[data-tema] .digital-gauge-ring{background:conic-gradient(var(--gauge-color) calc(var(--gauge-value)*1%),var(--t-kartu2) 0);box-shadow:inset 0 0 0 1px var(--t-garis),0 8px 24px rgba(0,0,0,.1)}
-html[data-tema] .digital-gauge-blue .digital-gauge-ring{--gauge-color:var(--t-aksen)}
-html[data-tema] .digital-gauge-gold .digital-gauge-ring{--gauge-color:var(--t-utama-hover)}
+html[data-tema][data-di-aplikasi] .badge-a,html[data-tema][data-di-aplikasi] .badge-active,html[data-tema][data-di-aplikasi] .stat-icon,html[data-tema][data-di-aplikasi] .placeholder-icon,
+html[data-tema][data-di-aplikasi] .dash-stat-icon,html[data-tema][data-di-aplikasi] .dash-chip{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .badge-inactive{background:var(--t-isian);color:var(--t-redup);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .student-photo,html[data-tema][data-di-aplikasi] .student-initials,html[data-tema][data-di-aplikasi] .reference-class-grid article>span{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .student-total strong,html[data-tema][data-di-aplikasi] .leger-card-list b{color:var(--t-aksen)}
+html[data-tema][data-di-aplikasi] .bar,html[data-tema][data-di-aplikasi] .dash-bar-track{background:var(--t-rona)}
+html[data-tema][data-di-aplikasi] .bar>span{background:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .dash-donut-track{stroke:var(--t-rona)}
+html[data-tema][data-di-aplikasi] .dash-grid{stroke:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .dash-line,html[data-tema][data-di-aplikasi] .dash-dot{stroke:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .dash-dot{fill:var(--t-isian)}
+html[data-tema][data-di-aplikasi] .dash-fill-top{stop-color:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .dash-stat-cyan,html[data-tema][data-di-aplikasi] .dash-stat-teal,html[data-tema][data-di-aplikasi] .dash-stat-purple,html[data-tema][data-di-aplikasi] .dash-stat-amber{border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .digital-gauge-ring{background:conic-gradient(var(--gauge-color) calc(var(--gauge-value)*1%),var(--t-kartu2) 0);box-shadow:inset 0 0 0 1px var(--t-garis),0 8px 24px rgba(0,0,0,.1)}
+html[data-tema][data-di-aplikasi] .digital-gauge-blue .digital-gauge-ring{--gauge-color:var(--t-aksen)}
+html[data-tema][data-di-aplikasi] .digital-gauge-gold .digital-gauge-ring{--gauge-color:var(--t-utama-hover)}
 }
 
 /* Pita gambar di Dashboard: bagian foto/ilustrasi tema yang terlihat utuh, tanpa tertutup kartu.
    Tingginya mengikuti layar supaya proporsional di HP, tablet, laptop, dan PC. */
 .tema-pita{display:none}
 @media screen{
-html[data-tema] .tema-pita{display:block;height:clamp(130px,26vh,280px);margin:0 0 16px;border-radius:var(--radius);
+html[data-tema][data-di-aplikasi] .tema-pita{display:block;height:clamp(130px,26vh,280px);margin:0 0 16px;border-radius:var(--radius);
   border:1px solid var(--t-garis);box-shadow:0 10px 26px rgba(0,0,0,.2);
   background-image:var(--t-lapis),var(--t-gambar);background-size:cover,cover;
   background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat}
 }
-@media (max-width:767px){html[data-tema] .tema-pita{height:clamp(120px,24vh,220px);margin-bottom:12px}}
+@media (max-width:767px){html[data-tema][data-di-aplikasi] .tema-pita{height:clamp(120px,24vh,220px);margin-bottom:12px}}
 @media print{.tema-pita{display:none!important}}
 
 /* ======================================================== Jendela pemilih tema */
@@ -184,3 +189,278 @@ html[data-tema] .tema-pita{display:block;height:clamp(130px,26vh,280px);margin:0
   .gambar-sendiri-aksi .btn{flex:1}
 }
 @media print{.tombol-tema{display:none!important}}
+
+/* Leger (v1.4.29): kolom NO/NAMA yang menempel saat digulir harus PEKAT di setiap tema, juga
+   saat baris disentuh, supaya angka mapel tidak menembus nama siswa. Warna kartu tema yang
+   sedikit tembus pandang dilapis di atas warna isian tema yang pekat. */
+@media screen{
+html[data-tema][data-di-aplikasi] .leger-table td.leger-no,html[data-tema][data-di-aplikasi] .leger-table td.leger-name{background:linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian)}
+html[data-tema][data-di-aplikasi] .leger-table thead .leger-no,html[data-tema][data-di-aplikasi] .leger-table thead .leger-name{background:linear-gradient(var(--t-kartu2),var(--t-kartu2)),var(--t-isian)}
+html[data-tema][data-di-aplikasi] .leger-table tbody tr:hover td.leger-no,html[data-tema][data-di-aplikasi] .leger-table tbody tr:hover td.leger-name{background:linear-gradient(var(--t-rona),var(--t-rona)),linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian)}
+html[data-tema][data-di-aplikasi] .leger-table .leger-na{color:var(--t-redup)}
+/* Judul Leger di atas tabel berada langsung di atas gambar tema: diberi papan agar terbaca. */
+html[data-tema][data-di-aplikasi] .document-leger .leger-heading{background:var(--t-papan);border:1px solid var(--t-garis);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+html[data-tema][data-di-aplikasi] .document-leger .leger-heading strong{color:var(--t-teks-papan)}
+html[data-tema][data-di-aplikasi] .document-leger .leger-heading span{color:var(--t-teks-papan-redup)}
+}
+
+/* ======================================================= Halaman Masuk ikut tema (v1.4.31)
+   Latar memakai gambar tema yang sama dengan Dashboard (ilustrasi bawaan tema atau foto milik
+   guru, lengkap dengan kecerahan & posisi geser). Kartu, tombol peran, kolom isian, dan tombol
+   MASUK memakai pasangan warna tema yang sudah diuji kontrasnya. Tulisan identitas sekolah dan
+   pengembang yang berdiri di atas gambar diberi papan tema agar selalu terbaca, apa pun
+   gambarnya. "Kembalikan Tampilan Bawaan" mengembalikan halaman Masuk ke tampilan aslinya. */
+@media screen{
+html[data-tema][data-route="login"] .login-stage{
+  background-color:var(--t-kartu2);background-image:var(--t-lapis),var(--t-gambar);
+  background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat;color:var(--t-tinta)}
+html[data-tema][data-route="login"] .login-veil{display:none}
+/* Gambar Sendiri yang bergerak (v1.4.34): hanya di halaman Masuk, di atas latar diam yang sama
+   (jadi saat berkas masih dimuat atau gagal diputar, tampilan tetap utuh) dan di bawah isi
+   halaman. Lapisan kecerahan ikut di atasnya. */
+.latar-gerak{display:none}
+html[data-tema][data-route="login"] .latar-gerak{display:block;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .35s ease}
+html[data-tema][data-route="login"] .latar-gerak.siap{opacity:1}
+html[data-tema][data-route="login"] .latar-gerak>img,html[data-tema][data-route="login"] .latar-gerak>video{position:absolute;display:block;max-width:none;max-height:none;object-fit:fill;margin:0;border:0}
+html[data-tema][data-route="login"] .latar-gerak::after{content:"";position:absolute;inset:0;background-image:var(--t-lapis)}
+html[data-tema][data-route="login"] .login-brand,html[data-tema][data-route="login"] .login-credit{
+  background:var(--kaca,var(--t-papan));border:1px solid var(--t-garis);border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.16);
+  padding:10px 14px;width:max-content;max-width:100%}
+html[data-tema][data-route="login"] .login-credit{padding-left:18px}
+/* Papan kaca (v1.4.36): tebal-tipisnya (--kaca, --kaca2, --kaca-isian) dihitung per papan dari
+   bagian gambar yang tepat di belakangnya (pasangKacaMasuk), jadi tiap gambar - bawaan, foto
+   sendiri, maupun yang bergerak - mendapat papan setipis yang masih jelas terbaca. Blur di
+   belakang kaca meratakan gambar sehingga huruf tidak bertabrakan dengan detail gambar. */
+html[data-tema][data-route="login"] .login-stage[data-kaca] .login-brand,
+html[data-tema][data-route="login"] .login-stage[data-kaca] .login-credit,
+html[data-tema][data-route="login"] .login-stage[data-kaca] .login-shell{-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.28)}
+html[data-tema][data-route="login"] .login-credit::before{background:var(--t-aktif);left:8px;top:10px;bottom:10px}
+html[data-tema][data-route="login"] .login-brand-app,html[data-tema][data-route="login"] .login-credit-lead{color:var(--kaca-teks-redup,var(--t-teks-papan-redup));text-shadow:none}
+html[data-tema][data-route="login"] .login-brand-text strong,html[data-tema][data-route="login"] .login-credit-name{color:var(--kaca-teks,var(--t-teks-papan));text-shadow:none}
+html[data-tema][data-route="login"] .login-brand-tagline,html[data-tema][data-route="login"] .login-credit-role,
+html[data-tema][data-route="login"] .login-credit-copy{color:var(--kaca-teks-redup,var(--t-teks-papan-redup));text-shadow:none}
+html[data-tema][data-route="login"] .login-logo-fallback{background:var(--t-papan-hover);border-color:var(--t-garis);color:var(--t-teks-papan)}
+
+html[data-tema][data-route="login"] .login-shell{background:var(--kaca,var(--t-kartu));border-color:var(--t-garis);box-shadow:0 22px 46px rgba(0,0,0,.2)}
+html[data-tema][data-route="login"] .login-shell-head h2{color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-route="login"] .login-shell-head p{color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-help{background:var(--kaca2,var(--t-kartu2));border-color:var(--t-garis);color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-shell .role-switch{background:var(--kaca2,var(--t-kartu2));border-color:var(--t-garis)}
+html[data-tema][data-route="login"] .login-shell .role-btn{background:transparent;color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-shell .role-btn.active{background:var(--t-utama);color:var(--t-teks-utama);box-shadow:0 5px 14px rgba(0,0,0,.18)}
+/* Satu kolom isian = satu warna. Bingkai (.login-field) memegang warna isian tema; kotak input
+   di dalamnya selalu bening, jadi tidak ada lagi kotak putih di dalam kolom. */
+html[data-tema][data-route="login"] .login-field{background:var(--kaca-isian,var(--t-isian));border-color:var(--t-garis)}
+html[data-tema][data-route="login"] .login-field:focus-within{background:var(--t-isian);border-color:var(--t-utama);box-shadow:0 0 0 3px var(--t-rona)}
+html[data-tema][data-route="login"] .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle{color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-field:focus-within .login-field-icon,html[data-tema][data-route="login"] .login-shell .password-toggle:hover{color:var(--kaca-aksen,var(--t-aksen))}
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .input,
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .input:focus,
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{background:transparent;border:0;box-shadow:none;color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-di-aplikasi][data-route="login"] .login-shell .password-toggle{color:var(--kaca-redup,var(--t-redup))}
+html[data-tema][data-route="login"] .login-shell .input::placeholder{color:var(--kaca-redup,var(--t-redup));opacity:1}
+html[data-tema][data-route="login"] .login-shell select.input option{background:var(--t-isian);color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-route="login"] .login-submit{background:var(--t-utama);color:var(--t-teks-utama);box-shadow:0 12px 26px rgba(0,0,0,.2)}
+html[data-tema][data-route="login"] .login-submit:hover{background:var(--t-utama-hover);filter:none;box-shadow:0 14px 30px rgba(0,0,0,.24)}
+html[data-tema][data-route="login"] .login-link{color:var(--kaca-aksen,var(--t-aksen))}
+html[data-tema][data-route="login"] .login-link:hover{color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-route="login"] .login-ghost{background:var(--t-isian);border-color:var(--t-garis);color:var(--kaca-tinta,var(--t-tinta))}
+html[data-tema][data-route="login"] .login-ghost:hover{background:var(--t-kartu2)}
+html[data-tema][data-route="login"] .login-version{background:var(--kaca2,var(--t-kartu2));border-color:var(--t-garis);color:var(--kaca-aksen,var(--t-aksen))}
+
+/* ======================================================= Gaya halaman Masuk "Panel Gambar" (v1.4.38)
+   Pilihan ketiga. Satu kartu besar membulat: kiri sebuah jendela gambar (logo & nama sekolah di
+   tengahnya, identitas pengembang di pojok bawah), kanan formulir Masuk di atas kertas pekat.
+   Jendela itu benar-benar bening (warna kartu berasal dari bayangan pseudo-elemen), sehingga foto
+   maupun VIDEO tema terlihat bergerak di dalamnya. Di luar kartu: gambar di kiri, bidang terang
+   miring di kanan. Hanya penataan ulang dengan CSS: isi & fungsi formulir tidak berubah. */
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-stage{display:flex;padding:clamp(12px,3vw,40px)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-stage::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(104deg,transparent 0 63%,var(--t-isian) 63.1%)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout{position:relative;isolation:isolate;margin:auto;width:min(1120px,100%);min-height:min(660px,calc(100dvh - 2*clamp(12px,3vw,40px)));
+  border-radius:34px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.35);
+  --kolom:min(430px,46%);--tepi:16px;
+  grid-template-columns:minmax(0,1fr) var(--kolom);grid-template-rows:1fr auto;grid-template-areas:"brand kartu" "kredit kartu";
+  gap:0;padding:var(--tepi)}
+/* Jendela bening berpojok bulat; bayangannya yang sangat lebar mengecat sisa kartu dengan kertas. */
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout::before{content:"";position:absolute;z-index:-1;top:var(--tepi);bottom:var(--tepi);left:var(--tepi);
+  width:calc(100% - var(--kolom) - 2*var(--tepi));border-radius:26px;box-shadow:0 0 0 3000px var(--t-isian);
+  background-image:var(--t-lapis),var(--t-gambar);background-size:cover,contain;background-position:center,center;background-repeat:no-repeat,no-repeat}
+/* Gambar ditampilkan UTUH di jendela (contain, v1.4.39): sisa ruang diisi salinan gambar yang sama
+   yang diburamkan, jadi tidak ada bagian foto yang terpotong dan tidak ada pita kosong. */
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout::after{content:"";position:absolute;z-index:-2;top:var(--tepi);bottom:var(--tepi);left:var(--tepi);
+  width:calc(100% - var(--kolom) - 2*var(--tepi));border-radius:26px;pointer-events:none;
+  background-image:var(--t-lapis),var(--t-gambar);background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat;
+  filter:blur(22px) brightness(.82)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout>.latar-gerak{position:absolute;inset:auto;z-index:-1;top:var(--tepi);bottom:var(--tepi);left:var(--tepi);
+  width:calc(100% - var(--kolom) - 2*var(--tepi));border-radius:26px}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand{grid-area:brand;align-self:start;justify-self:start;flex-direction:row;text-align:left;gap:12px;margin:22px;
+  background:none;border:0;border-radius:16px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.25);padding:8px 14px 8px 9px;max-width:calc(100% - 44px)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-mark .login-logo{width:clamp(34px,3.2vw,42px);height:clamp(34px,3.2vw,42px)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-app{color:#fff;font-size:9.5px}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-text strong{color:#fff;font-size:clamp(14px,1.25vw,17px);line-height:1.2;text-shadow:none}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-tagline{color:#fff;font-size:9.5px;margin-top:2px}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit{grid-area:kredit;align-self:end;justify-self:start;margin:0 0 18px 18px;
+  background:none;border:0;border-radius:14px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:none;padding:9px 14px 9px 22px}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit::before{left:10px;background:rgba(255,255,255,.7)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-copy{color:#fff}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-name{color:#fff}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-card-slot{grid-area:kartu;justify-self:stretch;align-self:center;width:auto;padding:clamp(18px,3vw,36px) clamp(18px,2.6vw,34px)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;max-width:360px;margin:0 auto}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell-head{text-align:center}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell-head h2{font-size:clamp(24px,2.4vw,32px);color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell-head p,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell .role-btn:not(.active),html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell .password-toggle{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-field,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-field:focus-within{background:var(--t-isian);border:1px solid var(--t-garis);border-radius:12px}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-field:focus-within{border-color:var(--t-utama);box-shadow:0 0 0 3px var(--t-rona)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell .role-switch,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-version{background:var(--t-kartu2);border-color:var(--t-garis)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell .input,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell .input:focus{color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-shell .input::placeholder{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-link,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-version{color:var(--t-aksen)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-submit{border-radius:12px}
+/* Layar sempit: jendela gambar di atas (berisi nama sekolah), formulir di bawahnya, pengembang
+   di kaki kartu. */
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-stage{padding:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-stage::before{display:none}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout{min-height:0;border-radius:26px;--tepi:12px;grid-template-columns:minmax(0,1fr);
+    --jendela:clamp(200px,calc((100vw - 44px)*.5625),460px);
+    grid-template-rows:var(--jendela) auto auto;grid-template-areas:"brand" "kartu" "kredit"}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout::before,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout::after,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-layout>.latar-gerak{width:auto;right:var(--tepi);bottom:auto;height:var(--jendela);border-radius:20px}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand{margin:12px;padding:8px 14px 8px 8px}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-mark .login-logo{width:32px;height:32px}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-text strong{font-size:clamp(13px,3.8vw,16px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-card-slot{padding:18px 8px 8px}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit{justify-self:center;margin:4px 0 6px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-copy{color:var(--t-redup)}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-name{color:var(--t-tinta)}
+}
+
+/* ======================================================= Gaya halaman Masuk "Bingkai Sobek" (v1.4.37)
+   Pilihan kedua selain Kaca. Gambar tema dibingkai di tengah layar (luar bingkai diredupkan),
+   formulir Masuk berdiri di atas kertas pekat bertepi sobek di kiri, dan nama sekolah tampil besar
+   di atas gambar pada papan gelap. Hanya penataan ulang dengan CSS: isi, urutan, dan fungsi
+   formulir Masuk tidak berubah. Warna kertas, kolom, dan teks memakai pasangan warna tema yang
+   sudah diuji kontrasnya (kartu, kartu2, tinta, redup, aksen). Gambar bergerak ikut terlihat
+   di dalam bingkai karena bingkai itu bening. */
+/* Flex + margin:auto = tengah yang aman: bila bingkai lebih tinggi dari layar (pesan galat
+   muncul, layar pendek), halaman menggulir dan bagian atas tidak pernah terpotong. */
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-stage{display:flex;padding:clamp(12px,3vw,40px)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{position:relative;isolation:isolate;width:min(1160px,100%);min-height:min(700px,calc(100dvh - 2*clamp(12px,3vw,40px)));
+  margin:auto;border-radius:22px;overflow:hidden;
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.38),0 30px 70px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.18);
+  --kertas:clamp(360px,40%,470px);
+  grid-template-columns:var(--kertas) minmax(0,1fr);grid-template-rows:1fr auto;
+  grid-template-areas:"kartu ." "kredit brand";gap:0 28px;padding:0 clamp(18px,3vw,40px) clamp(18px,3vw,34px) 0}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--kertas) + 74px);z-index:-1;
+  background:linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian);
+  clip-path:polygon(0 0,calc(100% - 35px) 0.0%,calc(100% - 25px) 0.6%,calc(100% - 43px) 1.8%,calc(100% - 37px) 2.7%,calc(100% - 45px) 3.6%,calc(100% - 39px) 4.2%,calc(100% - 51px) 5.4%,calc(100% - 52px) 7.1%,calc(100% - 41px) 8.4%,calc(100% - 57px) 8.9%,calc(100% - 43px) 9.5%,calc(100% - 61px) 10.7%,calc(100% - 55px) 11.3%,calc(100% - 56px) 12.5%,calc(100% - 51px) 14.3%,calc(100% - 50px) 16.1%,calc(100% - 41px) 16.7%,calc(100% - 43px) 17.9%,calc(100% - 32px) 18.7%,calc(100% - 40px) 19.6%,calc(100% - 39px) 21.4%,calc(100% - 27px) 22.5%,calc(100% - 37px) 23.2%,calc(100% - 38px) 25.0%,calc(100% - 42px) 26.8%,calc(100% - 28px) 27.4%,calc(100% - 42px) 28.6%,calc(100% - 40px) 30.4%,calc(100% - 35px) 31.4%,calc(100% - 45px) 32.1%,calc(100% - 49px) 33.9%,calc(100% - 37px) 34.9%,calc(100% - 47px) 35.7%,calc(100% - 34px) 36.9%,calc(100% - 43px) 37.5%,calc(100% - 35px) 39.3%,calc(100% - 33px) 41.1%,calc(100% - 31px) 42.9%,calc(100% - 23px) 43.9%,calc(100% - 20px) 44.6%,calc(100% - 14px) 45.3%,calc(100% - 13px) 46.4%,calc(100% - 8px) 48.2%,calc(100% - 0px) 49.4%,calc(100% - 4px) 50.0%,calc(100% - 0px) 51.2%,calc(100% - 9px) 51.8%,calc(100% - 8px) 53.6%,calc(100% - 0px) 54.7%,calc(100% - 15px) 55.4%,calc(100% - 9px) 56.1%,calc(100% - 14px) 57.1%,calc(100% - 4px) 57.9%,calc(100% - 13px) 58.9%,calc(100% - 5px) 59.9%,calc(100% - 23px) 60.7%,calc(100% - 25px) 62.5%,calc(100% - 28px) 64.3%,calc(100% - 15px) 65.4%,calc(100% - 32px) 66.1%,calc(100% - 28px) 67.9%,calc(100% - 22px) 68.8%,calc(100% - 23px) 69.6%,calc(100% - 16px) 70.3%,calc(100% - 21px) 71.4%,calc(100% - 16px) 72.1%,calc(100% - 18px) 73.2%,calc(100% - 12px) 74.4%,calc(100% - 20px) 75.0%,calc(100% - 13px) 75.8%,calc(100% - 20px) 76.8%,calc(100% - 7px) 78.0%,calc(100% - 22px) 78.6%,calc(100% - 16px) 79.2%,calc(100% - 24px) 80.4%,calc(100% - 11px) 81.0%,calc(100% - 24px) 82.1%,calc(100% - 32px) 83.9%,calc(100% - 22px) 84.5%,calc(100% - 39px) 85.7%,calc(100% - 48px) 87.5%,calc(100% - 50px) 89.3%,calc(100% - 43px) 90.4%,calc(100% - 54px) 91.1%,calc(100% - 55px) 92.9%,calc(100% - 43px) 94.1%,calc(100% - 60px) 94.6%,calc(100% - 61px) 96.4%,calc(100% - 54px) 98.2%,calc(100% - 46px) 98.8%,calc(100% - 47px) 100.0%,0 100%);filter:drop-shadow(0 0 0 transparent)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-card-slot{justify-self:stretch;align-self:center;width:auto;padding:clamp(18px,3vw,34px) clamp(20px,3vw,38px) 8px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;max-width:380px;margin:0 auto}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell-head{text-align:left}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-crest-row{justify-content:flex-start}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell-head h2{font-size:clamp(22px,2.2vw,28px);letter-spacing:.02em;color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell-head p,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .role-btn:not(.active),html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .password-toggle{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field:focus-within,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .role-switch,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-version{background:var(--t-kartu2)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field{border-color:transparent;border-radius:999px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-field:focus-within{border-color:var(--t-utama)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .input,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .input:focus{color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-shell .input::placeholder{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-link,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-version{color:var(--t-aksen)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-submit{border-radius:999px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit{align-self:end;justify-self:start;margin:0 0 0 clamp(20px,3vw,38px);background:none;border:0;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 0 14px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit::before{left:0}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-copy{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit-name{color:var(--t-tinta)}
+/* Nama sekolah di atas gambar tanpa papan (v1.4.42), lihat blok "Tanpa papan" di bawah. */
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand{align-self:end;justify-self:end;text-align:right;flex-direction:row-reverse;gap:16px;
+  background:none;border:0;border-radius:16px;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 24px rgba(0,0,0,.25);padding:9px 16px;max-width:min(100%,520px)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-app{color:#fff;font-size:9.5px}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-text strong{color:#fff;font-size:clamp(15px,1.45vw,19px);line-height:1.2;letter-spacing:.01em;text-shadow:none}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-mark .login-logo{width:clamp(36px,3.2vw,44px);height:clamp(36px,3.2vw,44px)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-tagline{color:#fff;font-size:9.5px;margin-top:2px}
+/* Layar sempit (HP, tablet tegak): bingkai memenuhi layar, kertas menjadi kartu pekat di tengah,
+   nama sekolah di atas, pengembang di bawah pada kertas yang sama warnanya. */
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-stage{padding:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{min-height:calc(100dvh - 20px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;
+    grid-template-areas:"brand" "kartu" "kredit";gap:12px;padding:14px;border-radius:18px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout::before{display:none}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand{justify-self:center;width:min(460px,100%);flex-direction:row;text-align:left;padding:12px 14px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-text strong{font-size:clamp(13px,3.8vw,16px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-card-slot,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit{background:linear-gradient(var(--t-kartu),var(--t-kartu)),var(--t-isian);border-radius:18px;box-shadow:0 12px 28px rgba(0,0,0,.22)}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-card-slot{padding:18px 16px 12px;align-self:center;justify-self:center;width:min(460px,100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit{justify-self:center;width:min(460px,100%);margin:0;padding:10px 14px 10px 22px}
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-credit::before{left:10px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{min-height:0;grid-template-columns:var(--kertas) minmax(0,1fr);grid-template-rows:1fr auto;grid-template-areas:"kartu ." "kredit brand"}
+}
+/* ======================================================= Tanpa papan (v1.4.42)
+   Permintaan pemilik: di gaya Panel Gambar & Bingkai Sobek, logo, nama sekolah, slogan, dan
+   pengembang berdiri langsung di atas gambar TANPA papan (transparan), untuk semua tema maupun
+   Gambar Sendiri. Agar tetap terbaca di gambar seterang apa pun, tulisan putih diberi lingkaran
+   garis tepi gelap 1px + bayangan lembut di sekeliling setiap huruf (bukan papan). Formulir tidak berubah. */
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-app,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-text strong,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-tagline{color:#fff;font-weight:800;text-shadow:1px 0 0 rgba(0,0,0,.9),-1px 0 0 rgba(0,0,0,.9),0 1px 0 rgba(0,0,0,.9),0 -1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),-1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.75),0 0 16px rgba(0,0,0,.55)}
+html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-brand-mark .login-logo{filter:drop-shadow(0 0 1px rgba(0,0,0,.7)) drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-app,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-text strong,html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-tagline{color:#fff;font-weight:800;text-shadow:1px 0 0 rgba(0,0,0,.9),-1px 0 0 rgba(0,0,0,.9),0 1px 0 rgba(0,0,0,.9),0 -1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),-1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.75),0 0 16px rgba(0,0,0,.55)}
+html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-mark .login-logo{filter:drop-shadow(0 0 1px rgba(0,0,0,.7)) drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+@media (min-width:861px){
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 0 14px}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit::before{left:0;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.8)}
+  html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-name,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="panel"] .login-credit-copy{color:#fff;font-weight:800;text-shadow:1px 0 0 rgba(0,0,0,.9),-1px 0 0 rgba(0,0,0,.9),0 1px 0 rgba(0,0,0,.9),0 -1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),-1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.75),0 0 16px rgba(0,0,0,.55)}
+}
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand{padding:0}
+}
+}
+
+/* ======================================================= Jendela Atur Potongan Gambar (v1.4.32)
+   Berlaku dengan atau tanpa tema. Panggung menyesuaikan tinggi layar, jadi tombol Pasang tetap
+   terjangkau di HP potret, HP mendatar, tablet, laptop, dan PC. */
+.pemotong-gambar{width:min(760px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;background-color:#f3fbfb}
+.pilihan-rasio,.pilihan-gaya-masuk{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.pilihan-rasio .tab,.pilihan-gaya-masuk .tab{min-height:36px;padding:7px 12px;font-size:12px}
+.pilihan-rasio .tab[aria-pressed="true"],.pilihan-gaya-masuk .tab[aria-pressed="true"]{background:var(--maroon,#7d1d3f);border-color:var(--maroon,#7d1d3f);color:#fff}
+/* Di dalam aplikasi bertema, aturan .tab tema lebih kuat; pilihan yang aktif tetap ditandai. */
+html[data-tema][data-di-aplikasi] .pilihan-rasio .tab[aria-pressed="true"],html[data-tema][data-di-aplikasi] .pilihan-gaya-masuk .tab[aria-pressed="true"]{background:var(--t-utama);border-color:var(--t-utama);color:var(--t-teks-utama)}
+.panggung-potong{position:relative;height:clamp(200px,48vh,440px);border-radius:14px;overflow:hidden;
+  background:#1d232b repeating-conic-gradient(#232a33 0 25%,#1b2027 0 50%) 0 0/18px 18px;touch-action:none;user-select:none;-webkit-user-select:none}
+.panggung-potong img{position:absolute;display:block;max-width:none;pointer-events:none}
+.bingkai-potong{position:absolute;box-shadow:0 0 0 9999px rgba(8,12,18,.58);outline:2px solid #fff;outline-offset:-1px;cursor:move;touch-action:none}
+.bingkai-potong:focus-visible{outline:3px solid #ffd54a}
+.garis-pertiga{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.55) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.55) 0 calc(66.66% + .5px),transparent 0),
+    linear-gradient(180deg,transparent calc(33.33% - .5px),rgba(255,255,255,.55) 0 calc(33.33% + .5px),transparent 0 calc(66.66% - .5px),rgba(255,255,255,.55) 0 calc(66.66% + .5px),transparent 0)}
+/* Pegangan sudut besar (28px) agar mudah diraih jari; titik putih yang terlihat 14px. */
+.pegangan-potong{position:absolute;width:28px;height:28px;margin:-14px;touch-action:none}
+.pegangan-potong::after{content:'';position:absolute;inset:7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.pegangan-nw{left:0;top:0;cursor:nwse-resize}.pegangan-ne{right:0;top:0;cursor:nesw-resize}
+.pegangan-sw{left:0;bottom:0;cursor:nesw-resize}.pegangan-se{right:0;bottom:0;cursor:nwse-resize}
+.pratinjau-potong{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:14px;margin:12px 0 4px}
+.pratinjau-potong figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pratinjau-potong figcaption{font-size:11px;font-weight:700;color:var(--ink,#1f2a30)}
+.layar-pratinjau{border-radius:8px;border:3px solid #26313b;background-color:#26313b;background-repeat:no-repeat;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.layar-hp{border-radius:10px}
+@media (max-width:520px){.pemotong-gambar .modal-actions{flex-wrap:wrap}.pemotong-gambar .modal-actions .btn{flex:1 1 auto}}
+/* HP mendatar & layar pendek: panggung di kiri, pratinjau dan tombol di kanan, sehingga
+   tombol Pasang Gambar terlihat tanpa menggulir. */
+@media (max-height:520px) and (min-width:600px){
+  .pemotong-gambar{width:min(920px,100%);display:grid;grid-template-columns:minmax(0,1fr) 220px;column-gap:14px;
+    grid-template-areas:"kepala kepala" "rasio rasio" "panggung pratinjau" "panggung aksi";grid-template-rows:auto auto 1fr auto}
+  .pemotong-gambar{padding-top:12px;padding-bottom:12px}
+  .pemotong-gambar>.modal-head{grid-area:kepala;margin-bottom:2px}.pemotong-gambar>.modal-head h3{font-size:16px}.pemotong-gambar>.modal-head p{display:none}
+  .pemotong-gambar>.pilihan-rasio{grid-area:rasio;margin:0 0 8px}
+  .pemotong-gambar>.panggung-potong{grid-area:panggung;height:calc(100vh - 140px);height:calc(100dvh - 140px);min-height:150px}
+  .pemotong-gambar>.pratinjau-potong{grid-area:pratinjau;margin:0;align-content:start;align-items:flex-end;flex-wrap:nowrap;gap:6px}
+  .pemotong-gambar .pratinjau-potong figure{zoom:.58}.pemotong-gambar .pratinjau-potong figcaption{font-size:15px}
+  .pemotong-gambar>.modal-actions{grid-area:aksi;flex-direction:column;align-items:stretch;gap:6px;margin-top:8px}
+  .pemotong-gambar>.modal-actions .btn{width:100%;min-height:36px;padding:6px 10px}
+}
+@media (max-height:520px) and (max-width:599px){.panggung-potong{height:clamp(160px,56vh,320px)}}
+@media print{[data-pemotong-gambar]{display:none!important}}
