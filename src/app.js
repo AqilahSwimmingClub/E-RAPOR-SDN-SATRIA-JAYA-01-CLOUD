@@ -45,7 +45,7 @@ import { closeOpenDialogs, el, escapeHtml, toast } from './ui/dom.js';
 import { ringkasanDeskripsi, selaraskanRaporTersimpan } from './services/report-bulk.js';
 import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
-import { muatTemaAwal, pasangKacaMasuk, pasangLatarGerak } from './services/theme.js';
+import { bukaTiraiTema, muatTemaAwal, pasangKacaMasuk, pasangLatarGerak } from './services/theme.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects, hapusMapelSeniDanBudaya } from './services/seed.js';
 
@@ -356,6 +356,8 @@ if(startupError){
   const message=document.createElement('p');message.className='login-error';message.textContent=startupError.message;
   const help=document.createElement('p');help.className='muted';help.textContent='Data lama sudah dipulihkan dari snapshot otomatis. Tutup aplikasi, buat salinan backup bila memungkinkan, lalu hubungi pengelola aplikasi.';
   card.append(title,message,help);page.append(card);app.append(page);
+  /* Pesan kegagalan tidak boleh tertahan tirai anti-kedip tema. */
+  bukaTiraiTema();
 }else{
   /* Tema tampilan perangkat ini (v1.4.26). Hanya tampilan layar; kegagalannya berakhir di tema
      bawaan dan tidak pernah menahan aplikasi. */

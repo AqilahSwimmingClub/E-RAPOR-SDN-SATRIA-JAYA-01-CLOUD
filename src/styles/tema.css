@@ -11,6 +11,11 @@
    (--t-teks-papan, --t-tinta, --t-teks-utama, --t-teks-aktif). Pasangan ini diuji kontras
    >= 4,5 : 1 di tests/tema-tampilan.test.js, termasuk di atas latar hitam dan putih. */
 @media screen{
+/* -------------------------------------------------- Anti-kedip saat aplikasi dibuka (v1.4.43) */
+/* Kelas dipasang skrip kecil di <head> index.html sebelum aplikasi digambar, dan dilepas
+   setelah tema tersimpan (termasuk gambarnya) terpasang. Hanya menyembunyikan, tidak mengubah
+   isi atau data; pratinjau cetak tidak terpengaruh karena berada di @media screen. */
+html.tema-memuat #app{visibility:hidden}
 /* -------------------------------------------------- Variabel lama ikut warna tema */
 /* Hanya di dalam kerangka aplikasi dan jendela: halaman Masuk, Setup Awal, dan Aktivasi tetap
    memakai tampilan resminya sendiri. */

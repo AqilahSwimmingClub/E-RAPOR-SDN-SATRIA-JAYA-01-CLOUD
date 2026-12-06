@@ -296,19 +296,46 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
 /* Dipanggil sekali saat aplikasi dibuka. Tema bawaan dipasang seketika; gambar milik guru
    dimuat dari IndexedDB lalu dipasang begitu siap. Kegagalan apa pun berakhir di Langit Biru. */
 let janjiTemaAwal=null;
+/* Anti-kedip (v1.4.43): index.html menahan #app tak terlihat (kelas tema-memuat) bila tema
+   tersimpan bukan Langit Biru. Tirai dibuka setelah tema DAN gambarnya siap, atau paling lambat
+   BATAS_TIRAI_MS, apa pun yang terjadi - aplikasi tidak pernah tertahan tersembunyi. */
+export const BATAS_TIRAI_MS=1500;
+export function bukaTiraiTema(){
+  if(typeof document==='undefined')return;
+  document.documentElement.classList.remove('tema-memuat');
+}
+function tungguGambar(alamat,batas=BATAS_TIRAI_MS){
+  return new Promise(selesai=>{
+    if(!alamat||typeof Image==='undefined'){selesai(false);return;}
+    const img=new Image();
+    const jam=setTimeout(()=>selesai(false),batas);
+    img.onload=()=>{clearTimeout(jam);selesai(true);};
+    img.onerror=()=>{clearTimeout(jam);selesai(false);};
+    try{img.src=/^data:/.test(alamat)?alamat:new URL(alamat,document.baseURI).href;}
+    catch{clearTimeout(jam);selesai(false);}
+  });
+}
 export function muatTemaAwal(){
-  janjiTemaAwal=muatTemaAwalSekarang();
+  const pengaman=typeof setTimeout==='function'?setTimeout(bukaTiraiTema,BATAS_TIRAI_MS):null;
+  janjiTemaAwal=muatTemaAwalSekarang().finally(()=>{
+    if(pengaman!==null)clearTimeout(pengaman);
+    bukaTiraiTema();
+  });
   return janjiTemaAwal;
 }
 async function muatTemaAwalSekarang(){
   const pref=bacaPreferensiTema();
   pasangTema(pref);
-  if(pref.id!==TEMA_SENDIRI)return;
+  if(pref.id!==TEMA_SENDIRI){
+    await tungguGambar(temaById(pref.id)?.gambar);
+    return;
+  }
   try{
     const blob=await bacaGambarSendiri();
     if(!blob)return;
     await gantiUrlSendiri(blob);
     pasangTema(pref);
+    await tungguGambar(urlGambarSendiri);
   }catch(error){console.warn('Gambar tema tidak dapat dimuat:',error?.message||error);}
 }
 

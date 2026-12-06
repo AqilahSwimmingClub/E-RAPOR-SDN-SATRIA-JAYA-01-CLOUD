@@ -15,6 +15,16 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./assets/app-icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="./assets/app-icon-192.png" />
+  <!-- Anti-kedip tema (v1.4.43): bila guru memakai tema selain Langit Biru, isi aplikasi
+       ditahan tak terlihat sampai tema & gambarnya siap, supaya tampilan bawaan tidak sempat
+       muncul sekejap. Dibuka oleh src/services/theme.js; batas 3 detik di sini adalah pengaman
+       bila skrip aplikasi gagal dimuat, jadi aplikasi tidak pernah tertahan tersembunyi. -->
+  <script>
+    (function(){try{var p=JSON.parse(localStorage.getItem('erapor:tema-tampilan')||'null');
+      if(!p||typeof p.id!=='string'||p.id==='langit')return;
+      var r=document.documentElement;r.classList.add('tema-memuat');
+      setTimeout(function(){r.classList.remove('tema-memuat');},3000);}catch(e){}})();
+  </script>
   <link rel="stylesheet" href="./src/styles/app.css" />
   <link rel="stylesheet" href="./src/styles/tema.css" />
   <title>e-Rapor</title>
