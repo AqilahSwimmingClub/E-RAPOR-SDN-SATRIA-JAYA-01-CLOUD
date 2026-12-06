@@ -34,11 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.49 uses versionCode 88 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.49');
-  assert.equal(VERSION_CODE,88);
+test('release v1.4.50 uses versionCode 89 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.50');
+  assert.equal(VERSION_CODE,89);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.4.50: garis kaki rapor memakai margin printer Android yang sebenarnya supaya tidak
+     meloncat ke halaman berikutnya. Tidak ada bentuk data yang berubah.
      Rilis 1.4.49: garis kaki rapor turun ke dasar halaman terakhir tiap siswa, dan dialog
      cetak Android langsung memakai kertas A4. Tidak ada bentuk data yang berubah.
      Rilis 1.4.48: membuka Nilai Rapor setelah CP/TP diganti tidak tersendat lagi (simpanan
@@ -216,10 +218,10 @@ test('release v1.4.49 uses versionCode 88 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.49-KAKI-RAPOR-A4');
-  /* Rilis sebelumnya bergeser ke 1.4.48 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.50-KAKI-MARGIN-PRINTER');
+  /* Rilis sebelumnya bergeser ke 1.4.49 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.48',versionCode:87});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.49',versionCode:88});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

@@ -1,5 +1,5 @@
 import { APP_NAME } from '../data/app-identity.js';
-import { aturKakiRapor, pasangKakiRaporSaatCetak } from './kaki-rapor.js';
+import { aturKakiRapor, aturKakiRaporAndroid, pasangKakiRaporSaatCetak } from './kaki-rapor.js';
 /* Preview dokumen selalu tersedia DI DALAM aplikasi sebelum dialog cetak perangkat dibuka.
    Electron/Chromium memang tidak menyertakan print preview bawaan, sehingga dialog Windows
    menampilkan "This app doesn't support print preview". Preview palsu tidak dibuat; alurnya
@@ -27,7 +27,9 @@ export function orientasiCetak(){
 
 export function printCurrentDocument({title=APP_NAME,savePdf=false}={}){
   /* Garis kaki rapor diturunkan ke dasar halaman terakhir tiap siswa (v1.4.49). */
-  try{aturKakiRapor();}catch{/* posisi lama tetap dipakai */}
+  /* Di Android margin printer baru diketahui setelah dialog terbuka; dialog lalu menghitung
+     ulang lewat eRaporAturKakiRapor (v1.4.50). */
+  try{if(globalThis.NativePrint)aturKakiRaporAndroid();else aturKakiRapor();}catch{/* posisi lama tetap dipakai */}
   if(globalThis.desktopBridge?.printCurrent){
     /* Simpan PDF memakai printToPDF Electron; Cetak membuka dialog perangkat setelah
        dokumennya lebih dulu ditampilkan di aplikasi. */

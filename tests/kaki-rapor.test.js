@@ -44,7 +44,7 @@ test('C. Tanpa lembar rapor atau tanpa dokumen, tidak ada yang diubah',()=>{
 
 test('D. Dihitung sebelum setiap cetak dan pada Ctrl+P; aturannya hanya untuk cetak',()=>{
   const layanan=read('src/services/print-service.js');
-  assert.match(layanan,/export function printCurrentDocument\([^)]*\)\{\s*\/\*[^*]*\*\/\s*try\{aturKakiRapor\(\);\}catch/);
+  assert.match(layanan,/export function printCurrentDocument\([^)]*\)\{\s*\/\*[^*]*\*\/\s*\/\*[^*]*\*\/\s*try\{if\(globalThis\.NativePrint\)aturKakiRaporAndroid\(\);else aturKakiRapor\(\);\}catch/);
   assert.match(layanan,/pasangKakiRaporSaatCetak\(\);/);
   const gaya=read('src/styles/app.css');
   const cetak=gaya.indexOf('.report-a4 .document-foot.kaki-dasar{');
@@ -62,4 +62,31 @@ test('E. Android membuka dialog cetak dengan kertas A4',()=>{
   const java=read('android/app/src/main/java/id/sch/sdn/satriajaya01/erapor/MainActivity.java');
   assert.match(java,/ISO_A4\.asPortrait\(\)/);
   assert.doesNotMatch(java,/PrintAttributes attributes = null;/);
+});
+
+/* v1.4.50: di tablet pemilik garis kaki meloncat sendirian ke halaman berikutnya karena printer
+   Android menambah margin atas-bawahnya sendiri. Dialog cetak kini mengirim ukuran kertas dan
+   margin printer; margin printer dan @page dijumlahkan supaya garis kaki tidak pernah meloncat. */
+test('F. Area cetak Android = kertas dikurangi margin printer DAN margin @page',async()=>{
+  const { halamanAndroid, PRINTER_ANDROID_AWAL }=await import('../src/services/kaki-rapor.js');
+  const h=halamanAndroid({lebar:210,tinggi:297,atas:10,bawah:10,kiri:0,kanan:0},'@media print{@page{size:A4 portrait;margin:10mm 0}}');
+  dekat(h.tinggiIsi,257);dekat(h.lebarIsi,210);
+  /* Margin printer kosong/tidak sah dianggap 0, ukuran kertas jatuh ke @page. */
+  const k=halamanAndroid({atas:'x',bawah:-5},'@media print{@page{size:A4 portrait;margin:10mm 0}}');
+  dekat(k.tinggiIsi,277);dekat(k.lebar,210);
+  /* Sebelum dialog terbuka dipakai perkiraan aman 12,7mm atas-bawah. */
+  dekat(halamanAndroid(PRINTER_ANDROID_AWAL,'@media print{@page{size:A4 portrait;margin:10mm 0}}').tinggiIsi,277-25.4);
+});
+
+test('G. Dialog cetak Android menghitung ulang garis kaki sebelum halaman disusun',()=>{
+  const java=read('android/app/src/main/java/id/sch/sdn/satriajaya01/erapor/MainActivity.java');
+  assert.match(java,/new AdaptorCetakRapor\(webView, webView\.createPrintDocumentAdapter\(jobName\)\)/);
+  assert.match(java,/public void onLayout\([^)]*\)\s*\{[\s\S]*getMinMargins\(\)[\s\S]*eRaporAturKakiRapor[\s\S]*evaluateJavascript\(js, hasil -> lanjut\.run\(\)\)/);
+  /* Dialog tidak boleh tertahan bila halaman tidak menjawab. */
+  assert.match(java,/webView\.postDelayed\(lanjut, 3000\)/);
+  assert.match(java,/asli\.onLayout\(oldAttributes, newAttributes, cancellationSignal, callback, extras\)/);
+  assert.match(java,/asli\.onWrite\(pages, destination, cancellationSignal, callback\)/);
+  const kaki=read('src/services/kaki-rapor.js');
+  assert.match(kaki,/globalThis\.eRaporAturKakiRapor=printer=>aturKakiRaporAndroid\(printer\)/);
+  assert.match(read('src/services/print-service.js'),/if\(globalThis\.NativePrint\)aturKakiRaporAndroid\(\);else aturKakiRapor\(\);/);
 });

@@ -4,7 +4,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
 import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.Settings;
 import android.util.Base64;
@@ -20,6 +24,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 public class MainActivity extends BridgeActivity {
     private static final int SAVE_DOCUMENT_REQUEST = 6011;
@@ -105,8 +110,54 @@ public class MainActivity extends BridgeActivity {
             PrintAttributes attributes = new PrintAttributes.Builder()
                 .setMediaSize(kertas)
                 .build();
-            manager.print(jobName, getBridge().getWebView().createPrintDocumentAdapter(jobName), attributes);
+            WebView webView = getBridge().getWebView();
+            manager.print(jobName, new AdaptorCetakRapor(webView, webView.createPrintDocumentAdapter(jobName)), attributes);
         });
+    }
+
+    /* GARIS KAKI RAPOR MENGIKUTI MARGIN PRINTER YANG SEBENARNYA (v1.4.50).
+       Setiap kali guru memilih printer atau ukuran kertas di dialog cetak, Android memanggil
+       onLayout dengan ukuran kertas dan margin minimum printer itu. Ukuran tersebut diteruskan ke
+       halaman (src/services/kaki-rapor.js) supaya jarak garis kaki dihitung ulang dengan area
+       cetak yang benar, baru kemudian WebView menyusun halamannya. Bila halaman tidak menjawab,
+       pencetakan tetap berjalan seperti biasa. */
+    private static final class AdaptorCetakRapor extends PrintDocumentAdapter {
+        private final WebView webView;
+        private final PrintDocumentAdapter asli;
+        AdaptorCetakRapor(WebView webView, PrintDocumentAdapter asli) { this.webView = webView; this.asli = asli; }
+        @Override public void onStart() { asli.onStart(); }
+        @Override public void onFinish() { asli.onFinish(); }
+        @Override public void onWrite(PageRange[] pages, ParcelFileDescriptor destination, CancellationSignal cancellationSignal, WriteResultCallback callback) {
+            asli.onWrite(pages, destination, cancellationSignal, callback);
+        }
+        @Override public void onLayout(PrintAttributes oldAttributes, PrintAttributes newAttributes, CancellationSignal cancellationSignal, LayoutResultCallback callback, Bundle extras) {
+            String js = "0";
+            try {
+                PrintAttributes.MediaSize kertas = newAttributes.getMediaSize();
+                PrintAttributes.Margins margin = newAttributes.getMinMargins();
+                if (kertas != null) {
+                    double lebar = kertas.getWidthMils() * 0.0254, tinggi = kertas.getHeightMils() * 0.0254;
+                    double atas = margin == null ? 0 : margin.getTopMils() * 0.0254, bawah = margin == null ? 0 : margin.getBottomMils() * 0.0254;
+                    double kiri = margin == null ? 0 : margin.getLeftMils() * 0.0254, kanan = margin == null ? 0 : margin.getRightMils() * 0.0254;
+                    js = String.format(Locale.US,
+                        "(function(){try{return globalThis.eRaporAturKakiRapor?globalThis.eRaporAturKakiRapor({lebar:%.2f,tinggi:%.2f,atas:%.2f,bawah:%.2f,kiri:%.2f,kanan:%.2f}):-1}catch(e){return -2}})()",
+                        lebar, tinggi, atas, bawah, kiri, kanan);
+                }
+            } catch (RuntimeException ignored) { js = "0"; }
+            final boolean[] selesai = { false };
+            Runnable lanjut = () -> {
+                if (selesai[0]) return;
+                selesai[0] = true;
+                asli.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras);
+            };
+            try {
+                webView.evaluateJavascript(js, hasil -> lanjut.run());
+                /* Pengaman: dialog cetak tidak boleh tertahan bila halaman tidak menjawab. */
+                webView.postDelayed(lanjut, 3000);
+            } catch (RuntimeException gagal) {
+                lanjut.run();
+            }
+        }
     }
 
     private static final class NativeFileIOBridge {

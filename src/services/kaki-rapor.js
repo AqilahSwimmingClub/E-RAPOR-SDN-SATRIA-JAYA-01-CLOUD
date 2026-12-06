@@ -1,4 +1,4 @@
-/* GARIS KAKI RAPOR DI DASAR KERTAS (v1.4.49).
+/* GARIS KAKI RAPOR DI DASAR KERTAS (v1.4.49, area cetak Android v1.4.50).
 
    Permintaan pemilik: garis kaki "Kelas | Nama | NIS" tidak lagi menggantung di tengah kertas
    tepat di bawah tanda tangan, tetapi turun ke dasar halaman terakhir rapor tiap siswa. Isi,
@@ -92,12 +92,12 @@ function tiruMediaCetak(dokumen,lebarPx,tinggiPx){
 
 /* Menurunkan garis kaki setiap lembar rapor ke dasar halaman terakhirnya. Mengembalikan jumlah
    lembar yang garis kakinya diturunkan. */
-export function aturKakiRapor(dokumen=globalThis.document){
+export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberikan=null,cadanganMm=CADANGAN_MM}={}){
   if(!dokumen?.querySelectorAll)return 0;
   const lembar=[...dokumen.querySelectorAll('.report-a4')].filter(el=>el.querySelector(':scope > .document-foot'));
   for(const el of lembar){const kaki=el.querySelector(':scope > .document-foot');kaki.classList.remove('kaki-dasar');kaki.style.removeProperty('--kaki-rapor');}
   if(!lembar.length)return 0;
-  const halaman=ukuranHalamanCetak(dokumen.getElementById(ID_GAYA_HALAMAN)?.textContent||'');
+  const halaman=halamanDiberikan||ukuranHalamanCetak(dokumen.getElementById(ID_GAYA_HALAMAN)?.textContent||'');
   const lebarPx=halaman.lebarIsi*PX_PER_MM,tinggiPx=halaman.tinggiIsi*PX_PER_MM;
   if(!(lebarPx>100&&tinggiPx>100))return 0;
   const jendela=dokumen.defaultView||globalThis;
@@ -135,7 +135,7 @@ export function aturKakiRapor(dokumen=globalThis.document){
     pulihMedia();
     try{jendela.scrollTo?.(gulir[0],gulir[1]);}catch{/* tidak penting */}
   }
-  const cadangan=CADANGAN_MM*PX_PER_MM;
+  const cadangan=cadanganMm*PX_PER_MM;
   let diturunkan=0;
   for(const item of hasil){
     if(!item||!(item.sisa>cadangan))continue;
@@ -146,10 +146,35 @@ export function aturKakiRapor(dokumen=globalThis.document){
   return diturunkan;
 }
 
+/* AREA CETAK ANDROID (v1.4.50).
+   Di tablet pemilik, printer Android menambah margin atas-bawahnya sendiri (sekitar 20mm),
+   sehingga garis kaki yang dihitung dengan @page saja terdorong sendirian ke halaman berikutnya.
+   Dialog cetak Android kini mengirim ukuran kertas dan margin minimum printer yang dipilih
+   (MainActivity.AdaptorCetakRapor). Belum pasti apakah WebView menjumlahkan margin printer
+   dengan margin @page atau hanya memakai salah satunya, jadi keduanya DIJUMLAHKAN: paling buruk
+   garis kaki sedikit lebih tinggi dari dasar, tetapi tidak pernah meloncat ke halaman baru. */
+export function halamanAndroid(printer,teksHalaman=''){
+  const css=ukuranHalamanCetak(teksHalaman);
+  const angka=v=>Math.max(0,Number(v)||0);
+  const lebar=angka(printer?.lebar)||css.lebar,tinggi=angka(printer?.tinggi)||css.tinggi;
+  const atas=angka(printer?.atas)+css.atas,bawah=angka(printer?.bawah)+css.bawah;
+  const kiri=angka(printer?.kiri)+css.kiri,kanan=angka(printer?.kanan)+css.kanan;
+  return {lebar,tinggi,atas,kanan,bawah,kiri,lebarIsi:lebar-kiri-kanan,tinggiIsi:tinggi-atas-bawah};
+}
+/* Sebelum dialog Android terbuka margin printer belum diketahui: dianggap 12,7mm atas-bawah
+   (margin printer terbesar yang lazim) sampai dialog mengirim ukuran sebenarnya. */
+export const PRINTER_ANDROID_AWAL=Object.freeze({atas:12.7,bawah:12.7,kiri:0,kanan:0});
+export function aturKakiRaporAndroid(printer=PRINTER_ANDROID_AWAL,dokumen=globalThis.document){
+  const teks=dokumen?.getElementById?.(ID_GAYA_HALAMAN)?.textContent||'';
+  return aturKakiRapor(dokumen,{halaman:halamanAndroid(printer,teks),cadanganMm:4});
+}
+
 /* Ctrl+P / menu Cetak browser juga melewati penghitungan ini. */
 let terpasang=false;
 export function pasangKakiRaporSaatCetak(){
   if(terpasang||typeof globalThis.addEventListener!=='function')return;
   terpasang=true;
+  /* Dipanggil dialog cetak Android setiap kali printer atau kertas diganti. */
+  globalThis.eRaporAturKakiRapor=printer=>aturKakiRaporAndroid(printer);
   globalThis.addEventListener('beforeprint',()=>{try{aturKakiRapor();}catch{/* biarkan posisi lama */}});
 }
