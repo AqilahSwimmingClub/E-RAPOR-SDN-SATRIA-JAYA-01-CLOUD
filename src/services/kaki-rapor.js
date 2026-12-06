@@ -1,4 +1,4 @@
-/* GARIS KAKI RAPOR DI DASAR KERTAS (v1.4.49, area cetak Android v1.4.50).
+/* GARIS KAKI RAPOR DI DASAR KERTAS (v1.4.49, area cetak Android v1.4.50, ketepatan v1.4.51).
 
    Permintaan pemilik: garis kaki "Kelas | Nama | NIS" tidak lagi menggantung di tengah kertas
    tepat di bawah tanda tangan, tetapi turun ke dasar halaman terakhir rapor tiap siswa. Isi,
@@ -22,6 +22,9 @@ const PX_PER_MM=96/25.4;
 /* Cadangan supaya garis kaki tidak pernah terdorong ke halaman baru bila printer memakai
    margin sedikit lebih besar dari @page. */
 const CADANGAN_MM=6;
+/* Jarak bawaan garis kaki di bawah tanda tangan saat dicetak (.report-a4 .document-foot). */
+const JARAK_BAWAAN_PX=20;
+let terakhirDihitung=0;
 const KERTAS={A4:[210,297],F4:[215,330],LETTER:[215.9,279.4],LEGAL:[215.9,355.6],A5:[148,210]};
 export const ID_GAYA_HALAMAN='erapor-print-page-size';
 
@@ -72,7 +75,7 @@ export function berlakuSaatCetak(mediaText,lebarPx,tinggiPx,cocokPerangkat=q=>gl
 }
 
 /* Menyalakan aturan cetak dan mematikan aturan layar; mengembalikan fungsi pemulih. */
-function tiruMediaCetak(dokumen,lebarPx,tinggiPx){
+export function tiruMediaCetak(dokumen,lebarPx,tinggiPx){
   const pulih=[];
   const ganti=(media,jadi)=>{const asal=media.mediaText;if(asal!==jadi){media.mediaText=jadi;pulih.push([media,asal]);}};
   const jelajah=daftar=>{
@@ -92,89 +95,187 @@ function tiruMediaCetak(dokumen,lebarPx,tinggiPx){
 
 /* Menurunkan garis kaki setiap lembar rapor ke dasar halaman terakhirnya. Mengembalikan jumlah
    lembar yang garis kakinya diturunkan. */
-export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberikan=null,cadanganMm=CADANGAN_MM}={}){
+/* JUDUL TABEL YANG DIULANG (v1.4.51).
+   Saat dicetak, judul tabel mapel (thead, display:table-header-group) diulang di atas setiap
+   halaman lanjutan. Kolom yang dipakai untuk meniru halaman TIDAK mengulangnya, sehingga rapor
+   yang tabelnya terpotong terhitung kurang setinggi satu judul per potongan - cukup untuk
+   membuat garis kaki meloncat ke halaman baru. Di sini, setiap baris yang memulai halaman baru
+   diberi salinan baris judul tepat di atasnya (dipaksa mulai di halaman itu), satu per satu dari
+   atas karena setiap salinan menggeser baris sesudahnya. Salinan dihapus lagi setelah diukur. */
+const KELAS_JUDUL_TIRUAN='kaki-judul-tiruan';
+function tiruJudulTabelBerulang(el,jendela){
+  const kotak=el.getBoundingClientRect(),gaya=jendela.getComputedStyle(el);
+  const kiri=parseFloat(gaya.paddingLeft)||0;
+  const lebarKolom=el.clientWidth-kiri-(parseFloat(gaya.paddingRight)||0);
+  if(!(lebarKolom>0))return;
+  const kolom=node=>Math.floor((node.getBoundingClientRect().left-kotak.left-kiri+1)/lebarKolom);
+  for(const tabel of el.querySelectorAll('table')){
+    const judul=tabel.tHead?.rows?.[0];
+    if(!judul||jendela.getComputedStyle(tabel.tHead).display!=='table-header-group')continue;
+    for(const tbody of tabel.tBodies){
+      for(let batas=0;batas<200;batas+=1){
+        const baris=[...tbody.rows];
+        let sebelumnya=kolom(judul),sisip=null;
+        for(const tr of baris){
+          const k=kolom(tr);
+          if(tr.classList.contains(KELAS_JUDUL_TIRUAN)){sebelumnya=k;continue;}
+          if(k>sebelumnya){sisip=tr;break;}
+          sebelumnya=k;
+        }
+        if(!sisip)break;
+        const salinan=judul.cloneNode(true);
+        salinan.classList.add(KELAS_JUDUL_TIRUAN);
+        salinan.removeAttribute('id');
+        salinan.style.setProperty('break-before','column','important');
+        tbody.insertBefore(salinan,sisip);
+      }
+    }
+  }
+}
+export function hapusJudulTiruan(lembar){for(const el of lembar)el.querySelectorAll(`.${KELAS_JUDUL_TIRUAN}`).forEach(tr=>tr.remove());}
+
+/* Mengukur posisi garis kaki setiap lembar bila area cetak setinggi tinggiPx. */
+export function ukurLembar(lembar,jendela,lebarPx,tinggiPx){
+  for(const el of lembar){
+    const s=el.style;
+    for(const [nama,nilai] of [['display','block'],['width',`${Math.min(lebarPx,794)}px`],['max-width','none'],['min-height','0'],
+      ['height',`${tinggiPx}px`],['margin','0'],['column-count','1'],['column-gap','0'],['column-fill','auto'],['overflow','visible']])
+      s.setProperty(nama,nilai,'important');
+  }
+  /* Diukur dengan tata letak yang SAMA seperti setelah kelas kaki-dasar dipasang (v1.4.51):
+     break-before:auto dan tanpa jarak. Dengan aturan bawaan break-before:avoid, garis kaki yang
+     tidak muat menyeret tanda tangan ke halaman berikutnya sehingga tampak ada ruang lega; begitu
+     kelas dipasang, tanda tangan kembali naik dan garis kaki tertinggal sendirian. */
+  for(const el of lembar){
+    const kaki=el.querySelector(':scope > .document-foot');
+    kaki?.style.setProperty('break-before','auto','important');
+    kaki?.style.setProperty('margin-top','0px','important');
+  }
+  for(const el of lembar)tiruJudulTabelBerulang(el,jendela);
+  return lembar.map(el=>{
+    const kaki=el.querySelector(':scope > .document-foot');
+    const sebelum=kaki.previousElementSibling;
+    if(!sebelum)return null;
+    const kotak=el.getBoundingClientRect(),gaya=jendela.getComputedStyle(el);
+    const kiri=parseFloat(gaya.paddingLeft)||0,atas=parseFloat(gaya.paddingTop)||0;
+    const lebarKolom=el.clientWidth-kiri-(parseFloat(gaya.paddingRight)||0);
+    if(!(lebarKolom>0))return null;
+    const k=kaki.getBoundingClientRect(),b=sebelum.getBoundingClientRect();
+    const kolom=x=>Math.floor((x-kotak.left-kiri+1)/lebarKolom);
+    return {kaki,halamanKaki:kolom(k.left),halamanTtd:kolom(b.left),ttdBawah:b.bottom-kotak.top-atas,tinggiKaki:k.height};
+  });
+}
+
+/* Menurunkan garis kaki setiap lembar rapor ke dasar halaman terakhirnya. Mengembalikan jumlah
+   lembar yang garis kakinya diturunkan.
+
+   tinggiTerpanjangMm (v1.4.51): bila tinggi area cetak sebenarnya tidak diketahui pasti (Android),
+   halaman diberikan dengan tinggi TERPENDEK yang mungkin dan tinggiTerpanjangMm dengan tinggi
+   TERPANJANG. Garis kaki hanya diturunkan bila pada kedua tinggi itu tanda tangan dan garis kaki
+   berada di halaman yang sama. Rapor "perbatasan" - yang pada area lebih panjang ternyata muat
+   satu halaman lebih sedikit - dibiarkan seperti semula, karena jarak yang dihitung untuk halaman
+   tambahan akan mendorong garis kaki sendirian ke halaman baru. Itulah yang terjadi di tablet
+   pemilik pada v1.4.49-1.4.50: hanya siswa tertentu, selalu siswa yang sama. */
+export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberikan=null,cadanganMm=CADANGAN_MM,tinggiTerpanjangMm=null}={}){
   if(!dokumen?.querySelectorAll)return 0;
+  terakhirDihitung=Date.now();
   const lembar=[...dokumen.querySelectorAll('.report-a4')].filter(el=>el.querySelector(':scope > .document-foot'));
   for(const el of lembar){const kaki=el.querySelector(':scope > .document-foot');kaki.classList.remove('kaki-dasar');kaki.style.removeProperty('--kaki-rapor');}
   if(!lembar.length)return 0;
   const halaman=halamanDiberikan||ukuranHalamanCetak(dokumen.getElementById(ID_GAYA_HALAMAN)?.textContent||'');
   const lebarPx=halaman.lebarIsi*PX_PER_MM,tinggiPx=halaman.tinggiIsi*PX_PER_MM;
+  const tinggiPanjangPx=tinggiTerpanjangMm>halaman.tinggiIsi?tinggiTerpanjangMm*PX_PER_MM:null;
   if(!(lebarPx>100&&tinggiPx>100))return 0;
   const jendela=dokumen.defaultView||globalThis;
   const gulir=[jendela.scrollX||0,jendela.scrollY||0];
   const gayaAsal=lembar.map(el=>el.getAttribute('style'));
   let pulihMedia=()=>{};
-  let hasil=[];
+  let pendek=[],panjang=null;
   try{
     pulihMedia=tiruMediaCetak(dokumen,lebarPx,tinggiPx);
-    for(const el of lembar){
-      const s=el.style;
-      for(const [nama,nilai] of [['display','block'],['width',`${Math.min(lebarPx,794)}px`],['max-width','none'],['min-height','0'],
-        ['height',`${tinggiPx}px`],['margin','0'],['column-count','1'],['column-gap','0'],['column-fill','auto'],['overflow','visible']])
-        s.setProperty(nama,nilai,'important');
-    }
-    hasil=lembar.map(el=>{
-      const kaki=el.querySelector(':scope > .document-foot');
-      const sebelum=kaki.previousElementSibling;
-      if(!sebelum)return null;
-      const kotak=el.getBoundingClientRect(),gaya=jendela.getComputedStyle(el);
-      const kiri=parseFloat(gaya.paddingLeft)||0,atas=parseFloat(gaya.paddingTop)||0;
-      const lebarKolom=el.clientWidth-kiri-(parseFloat(gaya.paddingRight)||0);
-      if(!(lebarKolom>0))return null;
-      const k=kaki.getBoundingClientRect(),b=sebelum.getBoundingClientRect();
-      const kolom=x=>Math.floor((x-kotak.left-kiri+1)/lebarKolom);
-      /* Garis kaki sudah terdorong ke halaman lain dari tanda tangan: jangan diutak-atik. */
-      if(kolom(k.left)!==kolom(b.left))return null;
-      const sisa=tinggiPx-(k.bottom-kotak.top-atas);
-      const margin=parseFloat(jendela.getComputedStyle(kaki).marginTop)||0;
-      return {kaki,sisa,margin};
-    });
-  }catch{hasil=[];}
+    pendek=ukurLembar(lembar,jendela,lebarPx,tinggiPx);
+    hapusJudulTiruan(lembar);
+    if(tinggiPanjangPx)panjang=ukurLembar(lembar,jendela,lebarPx,tinggiPanjangPx);
+  }catch{pendek=[];}
   finally{
+    hapusJudulTiruan(lembar);
+    for(const el of lembar){const kaki=el.querySelector(':scope > .document-foot');kaki.style.removeProperty('break-before');kaki.style.removeProperty('margin-top');if(!kaki.getAttribute('style'))kaki.removeAttribute('style');}
     lembar.forEach((el,i)=>{if(gayaAsal[i]===null)el.removeAttribute('style');else el.setAttribute('style',gayaAsal[i]);});
     pulihMedia();
     try{jendela.scrollTo?.(gulir[0],gulir[1]);}catch{/* tidak penting */}
   }
   const cadangan=cadanganMm*PX_PER_MM;
   let diturunkan=0;
-  for(const item of hasil){
-    if(!item||!(item.sisa>cadangan))continue;
-    item.kaki.style.setProperty('--kaki-rapor',`${Math.floor(item.margin+item.sisa-cadangan)}px`);
+  /* Garis kaki diletakkan tepat di dasar halaman TANDA TANGAN: jaraknya = sisa ruang di bawah
+     tanda tangan dikurangi tinggi garis kaki. Bila ruangnya sempit, jaraknya ikut mengecil (boleh
+     lebih rapat dari 20px bawaan) sehingga garis kaki tetap di halaman yang sama dengan tanda
+     tangan dan tidak jatuh sendirian ke halaman baru. Bila sama sekali tidak muat, dibiarkan. */
+  pendek.forEach((item,i)=>{
+    if(!item)return;
+    let jarak=tinggiPx-cadangan-item.ttdBawah-item.tinggiKaki;
+    if(panjang){
+      const lain=panjang[i];
+      /* Rapor perbatasan: tanda tangan berpindah halaman di antara kedua tinggi. Garis kaki tidak
+         diturunkan, hanya dirapatkan ke tanda tangan seperlunya (tidak pernah lebih jauh dari jarak
+         bawaan) supaya tetap muat di halaman tanda tangan pada tinggi mana pun. */
+      if(!lain||lain.halamanTtd!==item.halamanTtd){
+        const jarakLain=lain?tinggiPanjangPx-cadangan-lain.ttdBawah-lain.tinggiKaki:jarak;
+        /* Bila pada salah satu tinggi garis kaki sudah tidak muat di bawah tanda tangan, kelas tidak
+           dipasang: aturan bawaan break-before:avoid membawa tanda tangan ikut ke halaman berikutnya
+           bersama garis kaki, sehingga garis kaki tidak pernah sendirian. */
+        jarak=Math.min(JARAK_BAWAAN_PX,jarak,jarakLain);
+      }
+    }
+    if(!(jarak>=0))return;
+    item.kaki.style.setProperty('--kaki-rapor',`${Math.floor(jarak)}px`);
     item.kaki.classList.add('kaki-dasar');
     diturunkan+=1;
-  }
+  });
   return diturunkan;
 }
 
-/* AREA CETAK ANDROID (v1.4.50).
-   Di tablet pemilik, printer Android menambah margin atas-bawahnya sendiri (sekitar 20mm),
-   sehingga garis kaki yang dihitung dengan @page saja terdorong sendirian ke halaman berikutnya.
-   Dialog cetak Android kini mengirim ukuran kertas dan margin minimum printer yang dipilih
-   (MainActivity.AdaptorCetakRapor). Belum pasti apakah WebView menjumlahkan margin printer
-   dengan margin @page atau hanya memakai salah satunya, jadi keduanya DIJUMLAHKAN: paling buruk
-   garis kaki sedikit lebih tinggi dari dasar, tetapi tidak pernah meloncat ke halaman baru. */
+/* AREA CETAK ANDROID (v1.4.50, rentang v1.4.51).
+   Dialog cetak Android mengirim ukuran kertas dan margin minimum printer yang dipilih
+   (MainActivity.AdaptorCetakRapor). Tinggi area cetak yang sebenarnya tetap belum pasti: WebView
+   bisa memakai margin printer saja, atau menambahkan margin @page, dan sebagian printer memakai
+   margin yang lebih besar dari yang dilaporkan. Karena itu dipakai RENTANG:
+   - terpanjang: kertas dikurangi margin printer saja;
+   - terpendek : dikurangi juga margin @page dan cadangan 20mm.
+   Garis kaki diletakkan di dasar area terpendek, dan hanya bila kedua ujung rentang sepakat
+   tentang halaman terakhirnya. Paling buruk garis kaki agak di atas dasar kertas, tetapi tidak
+   pernah meloncat ke halaman baru. */
+export const CADANGAN_ANDROID_MM=20;
 export function halamanAndroid(printer,teksHalaman=''){
   const css=ukuranHalamanCetak(teksHalaman);
   const angka=v=>Math.max(0,Number(v)||0);
   const lebar=angka(printer?.lebar)||css.lebar,tinggi=angka(printer?.tinggi)||css.tinggi;
-  const atas=angka(printer?.atas)+css.atas,bawah=angka(printer?.bawah)+css.bawah;
+  const pAtas=angka(printer?.atas),pBawah=angka(printer?.bawah);
   const kiri=angka(printer?.kiri)+css.kiri,kanan=angka(printer?.kanan)+css.kanan;
-  return {lebar,tinggi,atas,kanan,bawah,kiri,lebarIsi:lebar-kiri-kanan,tinggiIsi:tinggi-atas-bawah};
+  const tinggiTerpanjang=tinggi-pAtas-pBawah;
+  const atas=pAtas+css.atas,bawah=pBawah+css.bawah+CADANGAN_ANDROID_MM;
+  return {lebar,tinggi,atas,kanan,bawah,kiri,lebarIsi:lebar-kiri-kanan,tinggiIsi:tinggi-atas-bawah,tinggiTerpanjang};
 }
-/* Sebelum dialog Android terbuka margin printer belum diketahui: dianggap 12,7mm atas-bawah
-   (margin printer terbesar yang lazim) sampai dialog mengirim ukuran sebenarnya. */
-export const PRINTER_ANDROID_AWAL=Object.freeze({atas:12.7,bawah:12.7,kiri:0,kanan:0});
-export function aturKakiRaporAndroid(printer=PRINTER_ANDROID_AWAL,dokumen=globalThis.document){
+export function aturKakiRaporAndroid(printer={},dokumen=globalThis.document){
   const teks=dokumen?.getElementById?.(ID_GAYA_HALAMAN)?.textContent||'';
-  return aturKakiRapor(dokumen,{halaman:halamanAndroid(printer,teks),cadanganMm:4});
+  const halaman=halamanAndroid(printer,teks);
+  return aturKakiRapor(dokumen,{halaman,cadanganMm:3,tinggiTerpanjangMm:halaman.tinggiTerpanjang});
 }
 
 /* Ctrl+P / menu Cetak browser juga melewati penghitungan ini. */
 let terpasang=false;
+const JEDA_HITUNG_ULANG_MS=15000;
 export function pasangKakiRaporSaatCetak(){
   if(terpasang||typeof globalThis.addEventListener!=='function')return;
   terpasang=true;
   /* Dipanggil dialog cetak Android setiap kali printer atau kertas diganti. */
   globalThis.eRaporAturKakiRapor=printer=>aturKakiRaporAndroid(printer);
-  globalThis.addEventListener('beforeprint',()=>{try{aturKakiRapor();}catch{/* biarkan posisi lama */}});
+  /* HANYA untuk Ctrl+P / menu Cetak browser yang tidak melewati tombol Cetak aplikasi (v1.4.51).
+     Dialog cetak (tombol Cetak, Android, Windows) juga memicu beforeprint SESUDAH hitungannya
+     sendiri selesai, dan saat itu halaman bisa sudah berada dalam mode cetak sehingga hitungan
+     ulang keliru. Di v1.4.49-1.4.50 inilah yang menimpa hitungan Android di tablet pemilik. */
+  globalThis.addEventListener('beforeprint',()=>{
+    if(globalThis.NativePrint)return;
+    if(Date.now()-terakhirDihitung<JEDA_HITUNG_ULANG_MS)return;
+    try{aturKakiRapor();}catch{/* biarkan posisi lama */}
+  });
 }

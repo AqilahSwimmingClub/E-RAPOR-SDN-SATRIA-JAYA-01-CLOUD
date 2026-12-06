@@ -49,7 +49,12 @@ test('D. Dihitung sebelum setiap cetak dan pada Ctrl+P; aturannya hanya untuk ce
   const gaya=read('src/styles/app.css');
   const cetak=gaya.indexOf('.report-a4 .document-foot.kaki-dasar{');
   assert.ok(cetak>0);
-  assert.match(gaya.slice(cetak,cetak+120),/margin-top:var\(--kaki-rapor,20px\);break-before:auto/);
+  assert.match(gaya.slice(cetak,cetak+120),/^\.report-a4 \.document-foot\.kaki-dasar\{margin-top:var\(--kaki-rapor,20px\)\}/);
+  /* v1.4.51: garis kaki tetap terikat ke tanda tangan (break-before:avoid dari aturan dasar tidak
+     dibatalkan), jadi bila jaraknya ternyata tidak muat, tanda tangan ikut pindah bersama garis
+     kaki - garis kaki tidak pernah sendirian di halaman baru. */
+  assert.doesNotMatch(gaya.slice(cetak,cetak+120),/break-before:auto/);
+  assert.match(gaya,/\.report-a4 \.document-foot\{break-before:avoid\}/);
   /* Aturan itu berada di dalam @media print, jadi pratinjau layar tidak berubah. */
   const awalBlok=gaya.lastIndexOf('@media print{',cetak);
   assert.ok(awalBlok>0&&!gaya.slice(awalBlok,cetak).includes('\n}\n'),'kaki-dasar harus di dalam @media print');
@@ -64,18 +69,32 @@ test('E. Android membuka dialog cetak dengan kertas A4',()=>{
   assert.doesNotMatch(java,/PrintAttributes attributes = null;/);
 });
 
-/* v1.4.50: di tablet pemilik garis kaki meloncat sendirian ke halaman berikutnya karena printer
-   Android menambah margin atas-bawahnya sendiri. Dialog cetak kini mengirim ukuran kertas dan
-   margin printer; margin printer dan @page dijumlahkan supaya garis kaki tidak pernah meloncat. */
-test('F. Area cetak Android = kertas dikurangi margin printer DAN margin @page',async()=>{
-  const { halamanAndroid, PRINTER_ANDROID_AWAL }=await import('../src/services/kaki-rapor.js');
+/* v1.4.50-1.4.51: dialog cetak Android mengirim ukuran kertas dan margin printer. Karena tinggi
+   area cetak sebenarnya tetap tidak pasti, dipakai rentang terpendek-terpanjang. */
+test('F. Area cetak Android: rentang dari margin printer saja sampai ditambah @page dan cadangan',async()=>{
+  const { halamanAndroid, CADANGAN_ANDROID_MM }=await import('../src/services/kaki-rapor.js');
+  assert.equal(CADANGAN_ANDROID_MM,20);
   const h=halamanAndroid({lebar:210,tinggi:297,atas:10,bawah:10,kiri:0,kanan:0},'@media print{@page{size:A4 portrait;margin:10mm 0}}');
-  dekat(h.tinggiIsi,257);dekat(h.lebarIsi,210);
+  /* terpendek: 297 - (10+10) - (10+10) - 20 ; terpanjang: 297 - (10+10) */
+  dekat(h.tinggiIsi,237);dekat(h.lebarIsi,210);dekat(h.tinggiTerpanjang,277);
   /* Margin printer kosong/tidak sah dianggap 0, ukuran kertas jatuh ke @page. */
   const k=halamanAndroid({atas:'x',bawah:-5},'@media print{@page{size:A4 portrait;margin:10mm 0}}');
-  dekat(k.tinggiIsi,277);dekat(k.lebar,210);
-  /* Sebelum dialog terbuka dipakai perkiraan aman 12,7mm atas-bawah. */
-  dekat(halamanAndroid(PRINTER_ANDROID_AWAL,'@media print{@page{size:A4 portrait;margin:10mm 0}}').tinggiIsi,277-25.4);
+  dekat(k.tinggiIsi,257);dekat(k.lebar,210);dekat(k.tinggiTerpanjang,297);
+});
+
+/* v1.4.51: tiga penyebab garis kaki sendirian di tablet pemilik pada v1.4.49-1.4.50. */
+test('F2. Pengukuran meniru cetak: judul tabel berulang, tata letak akhir, tidak ditimpa beforeprint',()=>{
+  const kaki=read('src/services/kaki-rapor.js');
+  /* Judul tabel diulang di tiap halaman saat dicetak; kolom tiruan tidak, jadi ditiru. */
+  assert.match(kaki,/salinan\.style\.setProperty\('break-before','column','important'\)/);
+  /* Diukur tanpa break-before:avoid supaya tanda tangan tidak terseret saat diukur. */
+  assert.match(kaki,/kaki\?\.style\.setProperty\('break-before','auto','important'\)/);
+  assert.match(kaki,/kaki\.style\.removeProperty\('break-before'\);kaki\.style\.removeProperty\('margin-top'\)/);
+  /* Rapor perbatasan: tidak pernah lebih jauh dari jarak bawaan, dan tidak dipasang bila tidak muat. */
+  assert.match(kaki,/jarak=Math\.min\(JARAK_BAWAAN_PX,jarak,jarakLain\);/);
+  assert.match(kaki,/if\(!\(jarak>=0\)\)return;/);
+  /* beforeprint tidak menimpa hitungan Android atau hitungan tombol Cetak yang baru saja dibuat. */
+  assert.match(kaki,/addEventListener\('beforeprint',\(\)=>\{\s*if\(globalThis\.NativePrint\)return;\s*if\(Date\.now\(\)-terakhirDihitung<JEDA_HITUNG_ULANG_MS\)return;/);
 });
 
 test('G. Dialog cetak Android menghitung ulang garis kaki sebelum halaman disusun',()=>{
