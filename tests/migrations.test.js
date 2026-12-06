@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.44 uses versionCode 83 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.44');
-  assert.equal(VERSION_CODE,83);
+test('release v1.4.45 uses versionCode 84 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.45');
+  assert.equal(VERSION_CODE,84);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.45: halaman Penilaian tidak lagi menampilkan kotak Tujuan Pembelajaran lama.
+     Hanya tampilan; database tetap.
 
      Rilis 1.4.44: CP Manual cukup diisi Nama Butir CP; rumusan dibuat otomatis. Butir CP
      memperoleh kolom opsional rumusanOtomatis; data lama tetap terbaca, database tetap.
@@ -202,10 +205,10 @@ test('release v1.4.44 uses versionCode 83 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.44-CP-NAMA-SAJA');
-  /* Rilis sebelumnya bergeser ke 1.4.43 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.45-PENILAIAN-TANPA-TP');
+  /* Rilis sebelumnya bergeser ke 1.4.44 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.43',versionCode:82});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.44',versionCode:83});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

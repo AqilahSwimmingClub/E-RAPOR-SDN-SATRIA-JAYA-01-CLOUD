@@ -123,12 +123,14 @@ test('3. Kelima komponen penilaian memakai TP aktif yang sama tanpa memilih ulan
 
   /* Halaman Penilaian tidak punya jalur untuk memilih atau mengubah TP. */
   const halaman=read('src/pages/assessment.js');
-  assert.match(halaman,/listActiveObjectives/,'Penilaian membaca TP aktif');
+  /* v1.4.45: Penilaian tidak lagi menampilkan TP; daftar TP aktif tetap sama di layanannya. */
+  const kodeHalaman=halaman.replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.equal(/listActiveObjectives/.test(kodeHalaman),false,'Penilaian tidak membaca TP');
   for(const larangan of ['setActiveObjective','setSelectedAssessmentObjectives',
     'getComponentObjectiveSummary','data-edit-tp','data-pick'])
     assert.equal(halaman.includes(larangan),false,
       `Penilaian tidak boleh memuat ${larangan}`);
-  assert.match(halaman,/Tujuan Pembelajaran/,'Penilaian menunjuk ke menu Tujuan Pembelajaran');
+  assert.equal(/Tujuan Pembelajaran/.test(kodeHalaman),false,'Penilaian tidak menunjuk menu Tujuan Pembelajaran yang sudah tidak ada');
 });
 
 test('4. Satu komponen tetap menghasilkan SATU nilai per siswa',()=>{
@@ -276,9 +278,10 @@ test('9. Intrakurikuler memakai TP aktif yang sama',()=>{
 
 test('10. Hanya ada satu sumber TP di seluruh aplikasi',()=>{
   /* Modul yang MASIH membaca TP membacanya lewat layanan bersama, bukan koleksi sendiri. */
-  for(const berkas of ['src/pages/assessment.js'])
-    assert.match(read(berkas),/from '\.\.\/services\/learning-objectives\.js'|from '\.\/learning-objectives\.js'/,
-      `${berkas} membaca TP dari layanan bersama`);
+  /* assessment.js KELUAR dari daftar ini sejak v1.4.45: halaman Penilaian tidak lagi membaca
+     TP sama sekali, sehingga tidak ada pembaca kedua yang bisa menyimpang. */
+  assert.equal(/learning-objectives\.js/.test(read('src/pages/assessment.js')),false,
+    'Penilaian tidak lagi membaca TP');
   /* descriptions.js KELUAR SEPENUHNYA dari daftar ini atas permintaan resmi. Ia dulu masih
      memegang rantai cadangan TP - elemen CP, lalu TP aktif, lalu sepasang TP terbaik dan
      perlu ditingkatkan. Seluruh rantai itu dibuang: satu-satunya dasar Deskripsi Rapor

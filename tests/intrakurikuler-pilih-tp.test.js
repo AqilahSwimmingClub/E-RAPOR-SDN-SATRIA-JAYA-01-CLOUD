@@ -60,7 +60,7 @@ function siapkanEmpatTp(session,subjectId='ipas'){
 
 /* -------------------------------------------------- Penilaian tidak memilih TP (§2,§7) */
 
-test('1. Penilaian membaca TP aktif otomatis dan tidak punya pemilihan TP',()=>{
+test('1. Penilaian tidak menampilkan maupun memilih TP; data TP aktif tetap utuh',()=>{
   useMemoryStorage();
   const session=guru();
   aktifkanMapel(session);
@@ -68,7 +68,8 @@ test('1. Penilaian membaca TP aktif otomatis dan tidak punya pemilihan TP',()=>{
   assert.equal(listActiveObjectives(session,'ipas').length,3);
 
   const halaman=read('src/pages/assessment.js');
-  assert.match(halaman,/listActiveObjectives/,'Penilaian membaca TP aktif');
+  /* v1.4.45: Penilaian tidak lagi menampilkan TP sama sekali; data TP aktif tetap utuh. */
+  assert.equal(/listActiveObjectives/.test(halaman.replace(/\/\*[\s\S]*?\*\//g,'')),false,'Penilaian tidak membaca TP');
   for(const larangan of ['data-pick','data-edit-tp','setActiveObjective',
     'setSelectedAssessmentObjectives','getComponentObjectiveSummary'])
     assert.equal(halaman.includes(larangan),false,`Penilaian tidak boleh memuat ${larangan}`);
