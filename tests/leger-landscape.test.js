@@ -36,11 +36,13 @@ test('C. APK lama tanpa printDocument tetap bisa mencetak lewat jalur lama',asyn
   delete globalThis.NativePrint;delete globalThis.document;
 });
 
-test('D. MainActivity memakai A4 landscape hanya bila diminta; dokumen lain tetap bawaan',()=>{
+test('D. MainActivity: Leger A4 landscape, dokumen lain A4 potret (v1.4.49, permintaan pemilik)',()=>{
   const java=read('android/app/src/main/java/id/sch/sdn/satriajaya01/erapor/MainActivity.java');
   assert.match(java,/@JavascriptInterface public void printDocument\(String title, String orientation\)/);
-  assert.match(java,/if \("landscape"\.equals\(orientation\)\) \{\s*attributes = new PrintAttributes\.Builder\(\)\s*\.setMediaSize\(PrintAttributes\.MediaSize\.ISO_A4\.asLandscape\(\)\)/);
-  assert.match(java,/PrintAttributes attributes = null;/,'Rapor/Cover tetap memakai atribut bawaan');
+  assert.match(java,/"landscape"\.equals\(orientation\)\s*\?\s*PrintAttributes\.MediaSize\.ISO_A4\.asLandscape\(\)\s*:\s*PrintAttributes\.MediaSize\.ISO_A4\.asPortrait\(\)/);
+  assert.match(java,/new PrintAttributes\.Builder\(\)\s*\.setMediaSize\(kertas\)/);
+  /* Dulu atribut null membuat dialog Android memilih kertas Letter untuk Rapor. */
+  assert.doesNotMatch(java,/PrintAttributes attributes = null;/);
   assert.match(java,/private void printCurrentDocument\(String title\) \{\s*printDocument\(title, "portrait"\);/);
 });
 

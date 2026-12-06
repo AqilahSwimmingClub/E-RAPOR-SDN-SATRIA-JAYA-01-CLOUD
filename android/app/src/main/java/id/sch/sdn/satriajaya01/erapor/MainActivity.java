@@ -90,18 +90,21 @@ public class MainActivity extends BridgeActivity {
     }
 
     /* Leger dicetak A4 LANDSCAPE. Dialog cetak Android tidak membaca @page dari halaman, jadi
-       orientasi diberikan lewat PrintAttributes; dokumen lain tetap memakai bawaan seperti
-       sebelumnya (atribut null), sehingga Rapor, Cover, dan Perlengkapan tidak berubah. */
+       ukuran dan orientasi kertas diberikan lewat PrintAttributes; dokumen lain A4 potret. */
     private void printDocument(String title, String orientation) {
         runOnUiThread(() -> {
             PrintManager manager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
             String jobName = title == null || title.isEmpty() ? getString(R.string.app_name) : title;
-            PrintAttributes attributes = null;
-            if ("landscape".equals(orientation)) {
-                attributes = new PrintAttributes.Builder()
-                    .setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
-                    .build();
-            }
+            /* v1.4.49: dokumen potret (Rapor, Cover, Perlengkapan, Transkrip) dibuka langsung
+               dengan kertas A4. Sebelumnya atribut null membuat dialog memilih bawaan printer
+               (sering Letter), padahal seluruh dokumen disusun untuk A4. Guru masih dapat
+               mengganti ukuran kertas di dialog cetak. */
+            PrintAttributes.MediaSize kertas = "landscape".equals(orientation)
+                ? PrintAttributes.MediaSize.ISO_A4.asLandscape()
+                : PrintAttributes.MediaSize.ISO_A4.asPortrait();
+            PrintAttributes attributes = new PrintAttributes.Builder()
+                .setMediaSize(kertas)
+                .build();
             manager.print(jobName, getBridge().getWebView().createPrintDocumentAdapter(jobName), attributes);
         });
     }

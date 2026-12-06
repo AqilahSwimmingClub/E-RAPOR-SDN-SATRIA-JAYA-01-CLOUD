@@ -386,6 +386,10 @@ html,body{color-scheme:light}
   .report-a4 .report-learning-table thead{display:table-header-group}
   .report-a4 .report-lower-grid,.report-a4 .response-box,.report-a4 .report-signatures{break-inside:avoid}
   .report-a4 .document-foot{break-before:avoid}
+  /* v1.4.49: garis kaki turun ke dasar halaman terakhir rapor siswa. Jaraknya dihitung
+     src/services/kaki-rapor.js sesaat sebelum dialog cetak dibuka; tanpa hitungan itu kelas
+     kaki-dasar tidak terpasang dan garis kaki tetap di tempat lamanya. */
+  .report-a4 .document-foot.kaki-dasar{margin-top:var(--kaki-rapor,20px);break-before:auto}
   .report-a4+.report-a4{break-before:page}
   /* Lebar area cetak A4 potret hanya 718px sehingga aturan ringkas layar ikut terpakai saat
      mencetak dan membuat blok tanda tangan menumpuk satu kolom. Tata letak kertas dikembalikan
