@@ -1,6 +1,6 @@
 import { bacaDenganWarisanGenap, loadDb, scopeKey } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
-import { listCpButir } from './cp-butir.js';
+import { listCpButirForSemester } from './cp-butir.js';
 import { cpEvidenceSiswa } from './cp-evidence.js';
 import { listStudents } from './students.js';
 import { ASSESSMENT_TYPES, getAssessmentSettings } from './assessment.js';
@@ -110,7 +110,7 @@ export function capaianButirSiswa(session,subjectId,studentId){
   const kktp=requireKktp(session,subjectId);
   const rubrik=getAssessmentSettings(session,subjectId).rubric;
   const bukti=buktiButirSiswa(session,subjectId,studentId);
-  return listCpButir(session,subjectId,{activeOnly:true}).map(butir=>{
+  return listCpButirForSemester(session,subjectId).map(butir=>{
     const daftar=bukti.get(butir.id)||[];
     const capaian=hitungCapaianButir(daftar);
     return {

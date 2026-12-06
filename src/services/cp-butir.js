@@ -103,11 +103,31 @@ export function getCpButir(session,subjectId,butirId){
 
 /* Butir yang tersedia untuk penilaian dan deskripsi pada semester BERJALAN.
 
-   Jawabannya kini sederhana: SELURUH butir aktif. Butir tidak lagi dimiliki satu semester, jadi
-   butir yang sama boleh dipakai pada Ganjil maupun Genap. Yang memisahkan hasilnya adalah kunci
-   penyimpanan penilaiannya, yang memang sudah memuat semester lewat scopeKey. */
+   Butir CP tidak dimiliki satu semester, jadi butir yang sama boleh dipakai pada Ganjil maupun
+   Genap. Yang memisahkan hasilnya adalah kunci penyimpanan penilaiannya (scopeKey).
+
+   TP SEMESTER SEKOLAH (v1.4.46). Sekolah menurunkan CP menjadi Tujuan Pembelajaran per
+   semester. TP itu disimpan sebagai butir buatan guru dengan `tpSemester` 1 atau 2. Aturannya:
+   - Bila semester berjalan SUDAH punya TP sekolah yang aktif, HANYA TP itulah yang dinilai dan
+     menjadi dasar deskripsi rapor. Butir CP bawaan tidak perlu dinonaktifkan satu per satu.
+   - Bila belum, yang dipakai tetap seluruh Butir CP aktif seperti sebelumnya.
+   - TP milik semester lain tidak pernah ikut.
+   Sekolah yang tidak pernah mengisi TP semester tidak mengalami perubahan apa pun. */
 export function listCpButirForSemester(session,subjectId){
-  return listCpButir(session,subjectId,{activeOnly:true});
+  const aktif=listCpButir(session,subjectId,{activeOnly:true});
+  const semester=semesterNumberOf(session);
+  const tpSemesterIni=aktif.filter(item=>item.tpSemester===semester);
+  if(tpSemesterIni.length)return tpSemesterIni.sort((a,b)=>(a.urutanTp??a.order??0)-(b.urutanTp??b.order??0));
+  return aktif.filter(item=>!item.tpSemester);
+}
+
+/* Nilai `tpSemester` yang sah: 1, 2, atau null (berlaku di kedua semester). */
+export function normalTpSemester(value){
+  const teks=String(value??'').trim().toLowerCase();
+  if(!teks||teks==='0'||teks==='semua'||/^(semester )?1 (dan|&) 2$/.test(teks))return null;
+  if(/^(semester\s*)?(1|i|ganjil)$/.test(teks)||teks===String(1))return 1;
+  if(/^(semester\s*)?(2|ii|genap)$/.test(teks))return 2;
+  return undefined;
 }
 
 /* Nomor semester dari sesi aplikasi. Ganjil -> 1, Genap -> 2. Inilah satu-satunya penentu
@@ -175,10 +195,13 @@ export function rumusanDariNama(nama){
   return {teori:tanpaCara(frasa).slice(0,400),praktik:null};
 }
 
+/* Kalimat TP sekolah sering lebih panjang dari label butir bawaan. */
+export const MAKS_NAMA_BUTIR=300;
+
 function validate(session,subjectId,input,{existing=null}={}){
   const phase=phaseOf(session);
   const elemen=cpElements(subjectId,phase);
-  const name=clean(input?.name??existing?.name,150);
+  const name=clean(input?.name??existing?.name,MAKS_NAMA_BUTIR);
   if(!name)throw new Error('Nama Butir CP wajib diisi.');
   const elementId=clean(input?.elementId??existing?.elementId,160);
   const element=elemen.find(item=>item.id===elementId);
@@ -197,9 +220,14 @@ function validate(session,subjectId,input,{existing=null}={}){
     rumusanOtomatis=true;
   }
   if(!teori&&!praktik)throw new Error('Nama Butir CP wajib diisi.');
+  /* Semester TP sekolah hanya milik butir buatan guru. Butir bawaan selalu berlaku di kedua
+     semester; nilai lama yang tidak dikirim pemanggil tetap dipertahankan. */
+  let tpSemester=input&&'tpSemester' in input?normalTpSemester(input.tpSemester):(existing?.tpSemester??null);
+  if(tpSemester===undefined)throw new Error('Semester TP harus 1, 2, atau kosong.');
+  if(existing?.isDefault===true)tpSemester=null;
   return {
     name,elementId,elementName:element.name,elementOrder:element.order,
-    teori,praktik,rumusanOtomatis,
+    teori,praktik,rumusanOtomatis,tpSemester,
     active:input?.active===undefined?(existing?.active!==false):input.active!==false,
   };
 }
@@ -246,6 +274,203 @@ export function createCpButir(session,subjectId,input){
     return db;
   });
   return clone(saved);
+}
+
+/* ===================================================== TP SEMESTER SEKOLAH (v1.4.46)
+
+   Tujuan Pembelajaran yang disusun sekolah per semester. Disimpan sebagai butir buatan guru
+   bertanda `tpSemester`, sehingga penilaian, Intrakurikuler, dan deskripsi rapor memakainya
+   lewat jalur yang sama persis dengan Butir CP - tidak ada jalur kedua.
+
+   TIDAK ADA YANG DIHAPUS. TP yang hilang dari daftar sekolah hanya dinonaktifkan, sehingga
+   nilai yang pernah terikat padanya tetap dapat ditelusuri. */
+
+function kunciTeks(teks){
+  return String(teks??'').toLowerCase().replace(/\s+/g,' ').replace(/[\s.;:,]+$/,'').trim();
+}
+const KATA_UMUM=new Set(['yang','dengan','dalam','dari','untuk','serta','secara','melalui','pada','atau','dan','sebagai','tentang','terhadap','berbagai','beberapa','sesuai','sehari','hari','kehidupan','murid','mampu','memahami','mengenal','mengenali','menjelaskan','menunjukkan','sederhana','lingkungan','sekitar','cara','benar','baik']);
+function akarKata(kata){
+  let k=kata.replace(/^(meng|meny|mem|men|me|peng|peny|pem|pen|pe|ber|ter|di|ke)(?=[a-z]{4,})/,'');
+  k=k.replace(/(kan|nya|an)$/,'');
+  return k.slice(0,6);
+}
+function tokenBermakna(teks){
+  return new Set(String(teks||'').toLowerCase().normalize('NFKD').replace(/[^a-z\s]/g,' ').split(/\s+/)
+    .filter(kata=>kata.length>=4&&!KATA_UMUM.has(kata)).map(akarKata));
+}
+
+/* Elemen CP yang paling dekat dengan kalimat TP, dibaca dari nama elemen dan rumusan Butir CP
+   bawaannya. Tidak ada yang cocok: elemen pertama. Elemen hanya pengelompokan; deskripsi rapor
+   tidak menyebutnya. */
+export function tebakElemenTp(subjectId,phase,teks){
+  const elemen=cpElements(subjectId,phase);
+  if(!elemen.length)return null;
+  const kata=tokenBermakna(teks);
+  const bawaan=defaultCpButir(subjectId,phase);
+  let terbaik=elemen[0],skorTerbaik=0;
+  for(const item of elemen){
+    const bahan=[item.name,...bawaan.filter(butir=>butir.elementId===item.id)
+      .flatMap(butir=>[butir.name,butir.teori,butir.praktik])].join(' ');
+    const milik=tokenBermakna(bahan);
+    let skor=0;for(const k of kata)if(milik.has(k))skor+=1;
+    if(skor>skorTerbaik){terbaik=item;skorTerbaik=skor;}
+  }
+  return terbaik;
+}
+
+/* Elemen dari teks yang diketik sekolah ("Menulis", "bilangan", "Elemen CP Bilangan"). */
+export function cariElemenTp(subjectId,phase,teks){
+  const cari=kunciTeks(teks).replace(/^elemen( cp)?\s*/,'');
+  if(!cari)return null;
+  const elemen=cpElements(subjectId,phase);
+  return elemen.find(item=>kunciTeks(item.name)===cari)
+    ||elemen.find(item=>kunciTeks(item.name).startsWith(cari)||cari.startsWith(kunciTeks(item.name)))
+    ||null;
+}
+
+/* Konteks penulisan satu rombel. Admin menulis untuk rombel mana pun; Guru hanya rombelnya. */
+function konteksRombel(session,classId){
+  return {role:'teacher',classId:String(classId),academicYear:session.academicYear,semester:session.semester};
+}
+
+/* TP sekolah satu mata pelajaran pada satu rombel, termasuk yang nonaktif. */
+export function listTpSekolah(session,subjectId,{classId=session?.classId,tpSemester=null}={}){
+  const konteks=konteksRombel(session,classId);
+  const phase=phaseForClassId(classId);
+  return simpanan(loadDb(),konteks,subjectId)
+    .filter(item=>item.isDefault===false&&(item.tpSemester===1||item.tpSemester===2)&&item.phase===phase)
+    .filter(item=>tpSemester===null||item.tpSemester===tpSemester)
+    .sort((a,b)=>(a.tpSemester-b.tpSemester)||(a.urutanTp??a.order??0)-(b.urutanTp??b.order??0))
+    .map(record=>clone(tanpaFieldLama(record)));
+}
+
+/* MENAMBAH TP SEKOLAH UNTUK BANYAK ROMBEL SEKALIGUS (Import TP Semester).
+
+   entri: [{classId, subjectId, tpSemester, name, elementId?}]
+   - Kalimat yang sama (huruf besar/kecil dan titik akhir diabaikan) pada rombel, mapel, dan
+     semester yang sama TIDAK digandakan; bila TP itu nonaktif, ia diaktifkan kembali.
+   - Seluruh entri divalidasi lebih dulu. Satu entri tidak sah membatalkan semuanya, sehingga
+     tidak ada import setengah jadi. */
+export function tambahTpSekolahMassal(session,entri){
+  if(session?.role!=='admin'&&session?.role!=='teacher')throw new Error('Hanya Admin atau Guru yang dapat mengisi TP Semester.');
+  const siap=(Array.isArray(entri)?entri:[]).map((item,index)=>{
+    const classId=String(item.classId||'');
+    if(session.role==='teacher'&&classId!==session.classId)throw new Error(`Baris ${index+1}: Guru hanya dapat mengisi TP rombel ${session.classId}.`);
+    const konteks=konteksRombel(session,classId);
+    const phase=phaseOf(konteks);
+    const tpSemester=normalTpSemester(item.tpSemester);
+    if(tpSemester!==1&&tpSemester!==2)throw new Error(`Baris ${index+1}: Semester TP harus 1 atau 2.`);
+    const elementId=item.elementId||tebakElemenTp(item.subjectId,phase,item.name)?.id;
+    const nilai=validate(konteks,item.subjectId,{name:item.name,elementId,teori:'',praktik:'',tpSemester,active:true});
+    return {konteks,phase,subjectId:item.subjectId,nilai};
+  });
+  const hasil={ditambah:0,diaktifkan:0,sudahAda:0};
+  if(!siap.length)return hasil;
+  updateDb(db=>{
+    db.cpButir=db.cpButir||{};
+    const now=new Date().toISOString();
+    for(const {konteks,phase,subjectId,nilai} of siap){
+      const sudah=simpanan(db,konteks,subjectId);
+      const sama=sudah.find(record=>record.isDefault===false&&record.phase===phase
+        &&record.tpSemester===nilai.tpSemester&&kunciTeks(record.name)===kunciTeks(nilai.name));
+      if(sama){
+        if(sama.active===false){
+          db.cpButir[butirKey(konteks,subjectId,sama.id)]={...sama,active:true,updatedAt:now};
+          hasil.diaktifkan+=1;
+        }else hasil.sudahAda+=1;
+        continue;
+      }
+      const nomor=sudah.filter(record=>record.isDefault===false).length+1;
+      const urutanTp=sudah.filter(record=>record.tpSemester===nilai.tpSemester).length+1;
+      const id=newId();
+      db.cpButir[butirKey(konteks,subjectId,id)]={...nilai,id,code:`TP S${nilai.tpSemester}-${urutanTp}`,
+        subjectId,phase,order:900+nomor,urutanTp,status:BUTIR_CP_STATUS,isDefault:false,editable:true,
+        sumber:'tp_sekolah',classId:konteks.classId,academicYear:konteks.academicYear,createdAt:now,updatedAt:now};
+      hasil.ditambah+=1;
+    }
+    return db;
+  });
+  return hasil;
+}
+
+/* MENGATUR DAFTAR TP SATU MAPEL PADA SATU SEMESTER (Isi TP Semester).
+
+   `baris` adalah daftar TP yang diketik guru, satu kalimat per baris, dan menjadi daftar TP
+   AKTIF semester itu:
+   - kalimat yang sudah ada dipertahankan (id dan nilainya tidak berubah);
+   - TP lama yang kalimatnya diganti pada urutan yang sama diperbarui di tempat, sehingga
+     membetulkan salah ketik tidak memutus nilai yang sudah tersimpan;
+   - TP yang dihapus dari daftar dinonaktifkan, tidak dihapus;
+   - kalimat baru ditambahkan. */
+export function aturTpSemester(session,subjectId,tpSemester,baris){
+  assertTeacher(session);
+  requireActiveSubject(session,subjectId);
+  const semester=normalTpSemester(tpSemester);
+  if(semester!==1&&semester!==2)throw new Error('Semester TP harus 1 atau 2.');
+  const phase=phaseOf(session);
+  const daftarBaru=[];
+  for(const teks of (Array.isArray(baris)?baris:String(baris??'').split(/\r?\n/))){
+    const kalimat=clean(String(teks).replace(/^\s*(\d+[.)]|[-•*])\s*/,''),MAKS_NAMA_BUTIR);
+    if(kalimat&&!daftarBaru.some(item=>kunciTeks(item)===kunciTeks(kalimat)))daftarBaru.push(kalimat);
+  }
+  const lama=listTpSekolah(session,subjectId,{tpSemester:semester});
+  const aktifLama=lama.filter(item=>item.active!==false);
+  const tetap=new Set(),dipakai=new Set();
+  const rencana=[];
+  /* 1. Kalimat yang sama persis (aktif maupun nonaktif) dipertahankan. */
+  daftarBaru.forEach((kalimat,index)=>{
+    const cocok=lama.find(item=>!tetap.has(item.id)&&kunciTeks(item.name)===kunciTeks(kalimat));
+    if(cocok){tetap.add(cocok.id);dipakai.add(index);rencana.push({jenis:cocok.active===false?'aktifkan':'tetap',butir:cocok,kalimat,urutan:index+1});}
+  });
+  /* 2. Sisa TP aktif lama dipasangkan dengan sisa kalimat baru menurut urutan: diperbarui. */
+  const sisaLama=aktifLama.filter(item=>!tetap.has(item.id));
+  const sisaBaru=daftarBaru.map((kalimat,index)=>({kalimat,index})).filter(item=>!dipakai.has(item.index));
+  sisaBaru.forEach(({kalimat,index})=>{
+    const pasangan=sisaLama.shift();
+    if(pasangan){tetap.add(pasangan.id);rencana.push({jenis:'ubah',butir:pasangan,kalimat,urutan:index+1});}
+    else rencana.push({jenis:'baru',kalimat,urutan:index+1});
+  });
+  /* 3. TP aktif lama yang tidak lagi tercantum dinonaktifkan. */
+  const dinonaktifkan=sisaLama;
+  const hasil={ditambah:0,diubah:0,diaktifkan:0,dinonaktifkan:dinonaktifkan.length,tetap:0};
+  /* Validasi seluruhnya lebih dulu, baru menulis sekali. */
+  const siap=rencana.map(item=>{
+    const elementId=item.jenis==='ubah'||item.jenis==='baru'
+      ?tebakElemenTp(subjectId,phase,item.kalimat)?.id:item.butir.elementId;
+    const nilai=validate(session,subjectId,{name:item.kalimat,elementId,teori:'',praktik:'',tpSemester:semester,active:true},
+      item.butir?{existing:item.butir}:{});
+    return {...item,nilai};
+  });
+  updateDb(db=>{
+    const now=new Date().toISOString();
+    const sudah=simpanan(db,session,subjectId);
+    let nomor=sudah.filter(record=>record.isDefault===false).length;
+    for(const item of siap){
+      if(item.butir){
+        const kunci=butirKey(session,subjectId,item.butir.id);
+        const asli=db.cpButir[kunci]||item.butir;
+        const ubahNama=item.jenis==='ubah';
+        db.cpButir[kunci]={...asli,...(ubahNama?item.nilai:{}),active:true,urutanTp:item.urutan,
+          code:`TP S${semester}-${item.urutan}`,updatedAt:now};
+        if(item.jenis==='ubah')hasil.diubah+=1;
+        else if(item.jenis==='aktifkan')hasil.diaktifkan+=1;
+        else hasil.tetap+=1;
+      }else{
+        nomor+=1;
+        const id=newId();
+        db.cpButir[butirKey(session,subjectId,id)]={...item.nilai,id,code:`TP S${semester}-${item.urutan}`,
+          subjectId,phase,order:900+nomor,urutanTp:item.urutan,status:BUTIR_CP_STATUS,isDefault:false,editable:true,
+          sumber:'tp_sekolah',classId:session.classId,academicYear:session.academicYear,createdAt:now,updatedAt:now};
+        hasil.ditambah+=1;
+      }
+    }
+    for(const butir of dinonaktifkan){
+      const kunci=butirKey(session,subjectId,butir.id);
+      if(db.cpButir[kunci])db.cpButir[kunci]={...db.cpButir[kunci],active:false,updatedAt:now};
+    }
+    return db;
+  });
+  return hasil;
 }
 
 /* Hanya butir buatan guru yang dapat dihapus. Butir bawaan cukup dinonaktifkan supaya nilai

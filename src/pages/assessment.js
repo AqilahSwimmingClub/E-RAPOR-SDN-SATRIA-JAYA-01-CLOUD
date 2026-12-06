@@ -1,5 +1,5 @@
 import { ASSESSMENT_TYPES, PESAN_TANPA_BUTIR_AKTIF_NILAI, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSheet, saveAssessmentScores, scopeSummativeAverage } from '../services/assessment.js';
-import { listCpButir } from '../services/cp-butir.js';
+import { listCpButirForSemester } from '../services/cp-butir.js';
 import { fillAllAssessmentScores } from '../services/assessment-bulk.js';
 import { assessmentTemplateFilename, assessmentTemplateWorkbook, commitAssessmentImport, previewAssessmentImport } from '../services/assessment-import.js';
 import { pickFile, saveFile } from '../services/file-io.js';
@@ -108,7 +108,7 @@ export function renderAssessment(session){
   let cpButirId='';
   function butirTersedia(){
     if(!subjectId)return [];
-    try{return listCpButir(session,subjectId,{activeOnly:true});}catch{return [];}
+    try{return listCpButirForSemester(session,subjectId);}catch{return [];}
   }
   function drawButir(){
     const field=root.querySelector('[data-butir-field]');
@@ -128,7 +128,8 @@ export function renderAssessment(session){
   }
   /* Kalimat panjang Butir CP dipendekkan untuk dropdown saja; yang tersimpan tetap id-nya. */
   function ringkasButir(item){
-    const teks=String(item?.teori||item?.praktik||item?.description||item?.id||'').trim();
+    /* TP Semester sekolah tampil dengan kalimat aslinya, persis seperti yang diketik sekolah. */
+    const teks=String((item?.tpSemester?item.name:'')||item?.teori||item?.praktik||item?.description||item?.id||'').trim();
     return teks.length>90?`${teks.slice(0,88)}…`:teks;
   }
 

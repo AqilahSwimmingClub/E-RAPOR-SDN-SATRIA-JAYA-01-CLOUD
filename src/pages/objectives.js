@@ -1,10 +1,11 @@
 import { capaianPembelajaranFor } from '../services/learning-objectives.js';
 import { deactivateAllCpButir } from '../services/cp-butir.js';
-import { createCpButir, deleteCpButir, listCpButir, rumusanDariNama, setCpButirActive,
-  updateCpButir } from '../services/cp-butir.js';
+import { createCpButir, deleteCpButir, listCpButir, listCpButirForSemester, rumusanDariNama, semesterNumberOf,
+  setCpButirActive, updateCpButir } from '../services/cp-butir.js';
 import { composeIntracurricularButirDescription, composeReportButirDescription } from '../services/cp-descriptions.js';
 import { phaseForClass } from '../services/objectives.js';
 import { listActiveSubjects } from '../services/subjects.js';
+import { bukaEditorTp, imporTp, kartuTpSemester, unduhTemplateTp } from './tp-semester-ui.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -38,8 +39,8 @@ export function renderObjectives(session){
   const root=el(`<div><div class="page-head"><div><h1>Capaian Pembelajaran</h1><p>Kelola Butir CP per mata pelajaran. Fase ditentukan otomatis dari rombel aktif.</p></div></div>
     <section class="card module-filter"><div class="field compact-field"><label for="objectiveSubject">Mata Pelajaran Aktif</label><select class="input" id="objectiveSubject" data-subject>${subjects.map(subject=>`<option value="${escapeHtml(subject.id)}">${escapeHtml(subject.name)}</option>`).join('')}</select></div>
     <div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section>
-    <div data-list></div></div>`);
-  const listHost=root.querySelector('[data-list]');
+    <div data-tp></div><div data-list></div></div>`);
+  const listHost=root.querySelector('[data-list]');const tpHost=root.querySelector('[data-tp]');
   if(!subjects.length){
     root.querySelector('[data-subject]').disabled=true;
     listHost.innerHTML='<section class="card empty-state"><h3>Tidak ada mata pelajaran aktif</h3><p>Aktifkan mata pelajaran melalui Mapping Mata Pelajaran.</p></section>';
@@ -87,7 +88,8 @@ export function renderObjectives(session){
   /* ------------------------------------------------------------- Modal CP manual / edit
 
      Form ini TIDAK meminta Semester dan TIDAK meminta Jenis Penilaian. Yang diisi guru hanyalah
-     elemen induknya, nama butir, dan rumusan substansinya. */
+     elemen induknya, nama butir, dan rumusan substansinya. TP per semester diatur terpisah lewat
+     Isi TP Semester / Import TP (v1.4.46); mengedit TP di sini tidak mengubah semesternya. */
   function openManualForm(butir,done){
     const cp=capaianPembelajaranFor(session,subjectId);
     const elemen=cp?.elements||[];
@@ -101,7 +103,7 @@ export function renderObjectives(session){
       <div class="field"><label for="cpElemen">Elemen CP *</label>
         <select class="input" id="cpElemen" name="elementId" required>${elemen.map(item=>`<option value="${escapeHtml(item.id)}"${butir?.elementId===item.id?' selected':''}>${escapeHtml(item.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="cpNama">Nama Butir CP *</label>
-        <textarea class="input" id="cpNama" name="name" maxlength="150" rows="2" required placeholder="Contoh: Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat melalui latihan.">${escapeHtml(butir?.name||'')}</textarea></div>
+        <textarea class="input" id="cpNama" name="name" maxlength="300" rows="2" required placeholder="Contoh: Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat melalui latihan.">${escapeHtml(butir?.name||'')}</textarea></div>
       <p class="objective-picker-note">Cukup tulis Nama Butir CP, lalu tekan <strong>${butir?'Simpan Perubahan':'Tambah CP'}</strong>. Deskripsi Intrakurikuler dan rapor dibuat otomatis dari kalimat ini.</p>
       <div class="cp-contoh-deskripsi" data-contoh aria-live="polite"></div>
       <details class="cp-rumusan-sendiri"${rumusanSendiri?' open':''}><summary>Atur rumusan sendiri (opsional)</summary>
@@ -111,7 +113,7 @@ export function renderObjectives(session){
         <div class="field"><label for="cpPraktik">Rumusan Keterampilan</label>
           <textarea class="input" id="cpPraktik" name="praktik" maxlength="400" rows="2" placeholder="dibaca setelah kata mampu/terampil">${escapeHtml(rumusanSendiri?butir?.praktik||'':'')}</textarea></div>
       </details>
-      <p class="objective-picker-note">Teori atau Praktik dipilih saat penilaian Intrakurikuler, bukan di sini, dan semester mengikuti semester aplikasi yang sedang aktif.</p>
+      <p class="objective-picker-note">Teori atau Praktik dipilih saat penilaian Intrakurikuler, bukan di sini. TP per semester diisi lewat <strong>Isi TP Semester</strong>.</p>
       <label class="objective-reference-item"><input type="checkbox" name="active" ${butir?.active===false?'':'checked'}/><span><strong>Aktif</strong> — dipakai Intrakurikuler dan deskripsi rapor.</span></label>
       <div class="login-error hidden" data-error></div>
       <div class="modal-actions"><button type="button" class="btn btn-light" data-cancel>Batal</button>
@@ -177,10 +179,27 @@ export function renderObjectives(session){
      tablet portrait. Keduanya ditulis sekaligus dan CSS yang memilih mana yang tampil, sehingga
      aksi Aktif/Nonaktif dan Edit selalu berada di tempat yang dapat disentuh - tidak pernah
      tersembunyi jauh di kanan tabel yang harus digeser dulu. */
+  /* TP SEMESTER SEKOLAH (v1.4.46): kartu di atas daftar Butir CP. */
+  function drawTp(){
+    tpHost.innerHTML=kartuTpSemester(session,subjectId);
+    tpHost.querySelector('[data-tp-isi]').onclick=()=>bukaEditorTp(session,draw);
+    tpHost.querySelector('[data-tp-template]').onclick=()=>unduhTemplateTp(session);
+    tpHost.querySelector('[data-tp-import]').onclick=()=>imporTp(session,draw);
+  }
   function draw(){
+    drawTp();
     let daftar=[];
     try{daftar=listCpButir(session,subjectId);}
     catch{daftar=[];}
+    /* TP Semester sekolah (v1.4.46): TP semester berjalan tampil paling atas. Selama ada, butir
+       lain tetap tersimpan dan boleh aktif, tetapi tidak dinilai pada semester ini - dan layar
+       mengatakannya, supaya status "Aktif" tidak menyesatkan. */
+    let berlaku=new Set();
+    try{berlaku=new Set(listCpButirForSemester(session,subjectId).map(item=>item.id));}catch{}
+    const semesterIni=semesterNumberOf(session);
+    const pakaiTp=daftar.some(item=>item.tpSemester===semesterIni&&item.active!==false);
+    const peringkat=item=>item.tpSemester===semesterIni?0:item.tpSemester?1:2;
+    daftar=daftar.map((item,index)=>({item,index})).sort((a,b)=>peringkat(a.item)-peringkat(b.item)||a.index-b.index).map(({item})=>item);
     const aktif=daftar.filter(item=>item.active!==false).length;
     const kepala=`<div class="section-head"><div><h3>Butir CP</h3><p>${escapeHtml(namaMapel())} · ${daftar.length?`${aktif} aktif dari ${daftar.length} Butir CP`:'belum ada Butir CP'} · Butir CP aktif menjadi pilihan penilaian Intrakurikuler dan sumber deskripsi rapor.</p></div>
       <div class="row-actions"><button class="btn btn-primary btn-small" data-tambah>${icon('target',15)} Tambah CP</button><button class="btn btn-light btn-small" data-manual>Buat CP Manual</button>${aktif?'<button class="btn btn-danger btn-small" data-nonaktif-semua>Nonaktifkan Semua</button>':''}</div></div>`;
@@ -190,7 +209,8 @@ export function renderObjectives(session){
       const substansi=item=>[
         item.teori?`<small class="cp-tag">Pengetahuan: ${escapeHtml(item.teori)}</small>`:'',
         item.praktik?`<small class="cp-tag">Keterampilan: ${escapeHtml(item.praktik)}</small>`:'',
-        item.isDefault?'':'<small class="cp-tag">Butir CP buatan guru</small>',
+        item.tpSemester?`<small class="cp-tag cp-tag-tp">TP Semester ${item.tpSemester}</small>`:item.isDefault?'':'<small class="cp-tag">Butir CP buatan guru</small>',
+        pakaiTp&&!item.tpSemester&&item.active!==false&&!berlaku.has(item.id)?`<small class="cp-tag cp-tag-libur">Tidak dinilai pada Semester ${semesterIni} karena semester ini memakai TP sekolah</small>`:'',
       ].join('');
       const aksi=item=>`<button class="btn btn-light btn-small" data-toggle>${item.active!==false?'Nonaktifkan':'Aktifkan'}</button><button class="btn btn-light btn-small" data-edit>Edit</button>${item.isDefault?'':'<button class="btn btn-danger btn-small" data-delete>Hapus</button>'}`;
       const lencana=item=>`<span class="badge ${item.active!==false?'badge-active':'badge-inactive'}">${item.active!==false?'Aktif':'Nonaktif'}</span>`;
