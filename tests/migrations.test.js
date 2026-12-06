@@ -34,11 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.51 uses versionCode 90 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.51');
-  assert.equal(VERSION_CODE,90);
+test('release v1.4.52 uses versionCode 91 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.52');
+  assert.equal(VERSION_CODE,91);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.4.52: pratinjau printer dan Leger di Android muncul lagi (penyambung dialog cetak
+     dicabut) dan garis kaki rapor kembali ke dasar kertas. Tidak ada bentuk data yang berubah.
      Rilis 1.4.51: garis kaki rapor tidak pernah lagi sendirian di halaman baru (judul tabel
      berulang ikut ditiru, garis kaki tetap terikat ke tanda tangan, beforeprint tidak menimpa
      hitungan Android). Tidak ada bentuk data yang berubah.
@@ -221,10 +223,10 @@ test('release v1.4.51 uses versionCode 90 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.51-KAKI-TETAP-TERIKAT');
-  /* Rilis sebelumnya bergeser ke 1.4.50 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.52-KAKI-PRATINJAU-PRINTER');
+  /* Rilis sebelumnya bergeser ke 1.4.51 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.50',versionCode:89});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.51',versionCode:90});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

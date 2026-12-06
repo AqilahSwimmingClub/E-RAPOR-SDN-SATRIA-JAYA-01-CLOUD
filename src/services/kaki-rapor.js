@@ -1,4 +1,4 @@
-/* GARIS KAKI RAPOR DI DASAR KERTAS (v1.4.49, area cetak Android v1.4.50, ketepatan v1.4.51).
+/* GARIS KAKI RAPOR DI DASAR KERTAS (v1.4.49, ketepatan v1.4.51, Android v1.4.52).
 
    Permintaan pemilik: garis kaki "Kelas | Nama | NIS" tidak lagi menggantung di tengah kertas
    tepat di bawah tanda tangan, tetapi turun ke dasar halaman terakhir rapor tiap siswa. Isi,
@@ -22,8 +22,6 @@ const PX_PER_MM=96/25.4;
 /* Cadangan supaya garis kaki tidak pernah terdorong ke halaman baru bila printer memakai
    margin sedikit lebih besar dari @page. */
 const CADANGAN_MM=6;
-/* Jarak bawaan garis kaki di bawah tanda tangan saat dicetak (.report-a4 .document-foot). */
-const JARAK_BAWAAN_PX=20;
 let terakhirDihitung=0;
 const KERTAS={A4:[210,297],F4:[215,330],LETTER:[215.9,279.4],LEGAL:[215.9,355.6],A5:[148,210]};
 export const ID_GAYA_HALAMAN='erapor-print-page-size';
@@ -167,16 +165,8 @@ export function ukurLembar(lembar,jendela,lebarPx,tinggiPx){
 }
 
 /* Menurunkan garis kaki setiap lembar rapor ke dasar halaman terakhirnya. Mengembalikan jumlah
-   lembar yang garis kakinya diturunkan.
-
-   tinggiTerpanjangMm (v1.4.51): bila tinggi area cetak sebenarnya tidak diketahui pasti (Android),
-   halaman diberikan dengan tinggi TERPENDEK yang mungkin dan tinggiTerpanjangMm dengan tinggi
-   TERPANJANG. Garis kaki hanya diturunkan bila pada kedua tinggi itu tanda tangan dan garis kaki
-   berada di halaman yang sama. Rapor "perbatasan" - yang pada area lebih panjang ternyata muat
-   satu halaman lebih sedikit - dibiarkan seperti semula, karena jarak yang dihitung untuk halaman
-   tambahan akan mendorong garis kaki sendirian ke halaman baru. Itulah yang terjadi di tablet
-   pemilik pada v1.4.49-1.4.50: hanya siswa tertentu, selalu siswa yang sama. */
-export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberikan=null,cadanganMm=CADANGAN_MM,tinggiTerpanjangMm=null}={}){
+   lembar yang garis kakinya diturunkan. */
+export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberikan=null,cadanganMm=CADANGAN_MM}={}){
   if(!dokumen?.querySelectorAll)return 0;
   terakhirDihitung=Date.now();
   const lembar=[...dokumen.querySelectorAll('.report-a4')].filter(el=>el.querySelector(':scope > .document-foot'));
@@ -184,19 +174,16 @@ export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberi
   if(!lembar.length)return 0;
   const halaman=halamanDiberikan||ukuranHalamanCetak(dokumen.getElementById(ID_GAYA_HALAMAN)?.textContent||'');
   const lebarPx=halaman.lebarIsi*PX_PER_MM,tinggiPx=halaman.tinggiIsi*PX_PER_MM;
-  const tinggiPanjangPx=tinggiTerpanjangMm>halaman.tinggiIsi?tinggiTerpanjangMm*PX_PER_MM:null;
   if(!(lebarPx>100&&tinggiPx>100))return 0;
   const jendela=dokumen.defaultView||globalThis;
   const gulir=[jendela.scrollX||0,jendela.scrollY||0];
   const gayaAsal=lembar.map(el=>el.getAttribute('style'));
   let pulihMedia=()=>{};
-  let pendek=[],panjang=null;
+  let ukuran=[];
   try{
     pulihMedia=tiruMediaCetak(dokumen,lebarPx,tinggiPx);
-    pendek=ukurLembar(lembar,jendela,lebarPx,tinggiPx);
-    hapusJudulTiruan(lembar);
-    if(tinggiPanjangPx)panjang=ukurLembar(lembar,jendela,lebarPx,tinggiPanjangPx);
-  }catch{pendek=[];}
+    ukuran=ukurLembar(lembar,jendela,lebarPx,tinggiPx);
+  }catch{ukuran=[];}
   finally{
     hapusJudulTiruan(lembar);
     for(const el of lembar){const kaki=el.querySelector(':scope > .document-foot');kaki.style.removeProperty('break-before');kaki.style.removeProperty('margin-top');if(!kaki.getAttribute('style'))kaki.removeAttribute('style');}
@@ -210,22 +197,9 @@ export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberi
      tanda tangan dikurangi tinggi garis kaki. Bila ruangnya sempit, jaraknya ikut mengecil (boleh
      lebih rapat dari 20px bawaan) sehingga garis kaki tetap di halaman yang sama dengan tanda
      tangan dan tidak jatuh sendirian ke halaman baru. Bila sama sekali tidak muat, dibiarkan. */
-  pendek.forEach((item,i)=>{
+  ukuran.forEach(item=>{
     if(!item)return;
-    let jarak=tinggiPx-cadangan-item.ttdBawah-item.tinggiKaki;
-    if(panjang){
-      const lain=panjang[i];
-      /* Rapor perbatasan: tanda tangan berpindah halaman di antara kedua tinggi. Garis kaki tidak
-         diturunkan, hanya dirapatkan ke tanda tangan seperlunya (tidak pernah lebih jauh dari jarak
-         bawaan) supaya tetap muat di halaman tanda tangan pada tinggi mana pun. */
-      if(!lain||lain.halamanTtd!==item.halamanTtd){
-        const jarakLain=lain?tinggiPanjangPx-cadangan-lain.ttdBawah-lain.tinggiKaki:jarak;
-        /* Bila pada salah satu tinggi garis kaki sudah tidak muat di bawah tanda tangan, kelas tidak
-           dipasang: aturan bawaan break-before:avoid membawa tanda tangan ikut ke halaman berikutnya
-           bersama garis kaki, sehingga garis kaki tidak pernah sendirian. */
-        jarak=Math.min(JARAK_BAWAAN_PX,jarak,jarakLain);
-      }
-    }
+    const jarak=tinggiPx-cadangan-item.ttdBawah-item.tinggiKaki;
     if(!(jarak>=0))return;
     item.kaki.style.setProperty('--kaki-rapor',`${Math.floor(jarak)}px`);
     item.kaki.classList.add('kaki-dasar');
@@ -234,32 +208,11 @@ export function aturKakiRapor(dokumen=globalThis.document,{halaman:halamanDiberi
   return diturunkan;
 }
 
-/* AREA CETAK ANDROID (v1.4.50, rentang v1.4.51).
-   Dialog cetak Android mengirim ukuran kertas dan margin minimum printer yang dipilih
-   (MainActivity.AdaptorCetakRapor). Tinggi area cetak yang sebenarnya tetap belum pasti: WebView
-   bisa memakai margin printer saja, atau menambahkan margin @page, dan sebagian printer memakai
-   margin yang lebih besar dari yang dilaporkan. Karena itu dipakai RENTANG:
-   - terpanjang: kertas dikurangi margin printer saja;
-   - terpendek : dikurangi juga margin @page dan cadangan 20mm.
-   Garis kaki diletakkan di dasar area terpendek, dan hanya bila kedua ujung rentang sepakat
-   tentang halaman terakhirnya. Paling buruk garis kaki agak di atas dasar kertas, tetapi tidak
-   pernah meloncat ke halaman baru. */
-export const CADANGAN_ANDROID_MM=20;
-export function halamanAndroid(printer,teksHalaman=''){
-  const css=ukuranHalamanCetak(teksHalaman);
-  const angka=v=>Math.max(0,Number(v)||0);
-  const lebar=angka(printer?.lebar)||css.lebar,tinggi=angka(printer?.tinggi)||css.tinggi;
-  const pAtas=angka(printer?.atas),pBawah=angka(printer?.bawah);
-  const kiri=angka(printer?.kiri)+css.kiri,kanan=angka(printer?.kanan)+css.kanan;
-  const tinggiTerpanjang=tinggi-pAtas-pBawah;
-  const atas=pAtas+css.atas,bawah=pBawah+css.bawah+CADANGAN_ANDROID_MM;
-  return {lebar,tinggi,atas,kanan,bawah,kiri,lebarIsi:lebar-kiri-kanan,tinggiIsi:tinggi-atas-bawah,tinggiTerpanjang};
-}
-export function aturKakiRaporAndroid(printer={},dokumen=globalThis.document){
-  const teks=dokumen?.getElementById?.(ID_GAYA_HALAMAN)?.textContent||'';
-  const halaman=halamanAndroid(printer,teks);
-  return aturKakiRapor(dokumen,{halaman,cadanganMm:3,tinggiTerpanjangMm:halaman.tinggiTerpanjang});
-}
+/* ANDROID (v1.4.52): di tablet pemilik terbukti dialog cetak Android memakai persis margin
+   @page dari Pengaturan Cetak (pratinjau: isi mulai 20mm dari tepi atas, kiri-kanan 0), tidak
+   menambah margin printer. Jadi Android memakai hitungan yang sama dengan desktop. Penyambung
+   khusus ke dialog cetak Android (v1.4.50-1.4.51) dicabut karena membuat pratinjau printer
+   tidak muncul. */
 
 /* Ctrl+P / menu Cetak browser juga melewati penghitungan ini. */
 let terpasang=false;
@@ -267,8 +220,6 @@ const JEDA_HITUNG_ULANG_MS=15000;
 export function pasangKakiRaporSaatCetak(){
   if(terpasang||typeof globalThis.addEventListener!=='function')return;
   terpasang=true;
-  /* Dipanggil dialog cetak Android setiap kali printer atau kertas diganti. */
-  globalThis.eRaporAturKakiRapor=printer=>aturKakiRaporAndroid(printer);
   /* HANYA untuk Ctrl+P / menu Cetak browser yang tidak melewati tombol Cetak aplikasi (v1.4.51).
      Dialog cetak (tombol Cetak, Android, Windows) juga memicu beforeprint SESUDAH hitungannya
      sendiri selesai, dan saat itu halaman bisa sudah berada dalam mode cetak sehingga hitungan
