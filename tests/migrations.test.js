@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.47 uses versionCode 86 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.47');
-  assert.equal(VERSION_CODE,86);
+test('release v1.4.48 uses versionCode 87 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.48');
+  assert.equal(VERSION_CODE,87);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.48: membuka Nilai Rapor setelah CP/TP diganti tidak tersendat lagi (simpanan
+     massal ditulis sekali lewat satuTulis) dan perbaikan hasil audit. Database tetap.
 
      Rilis 1.4.47: TP Bawaan turunan CP 046 per kelas dan semester. Hanya data bawaan dan
      tombol Pakai TP Bawaan; TP yang dipasang memakai bentuk TP sekolah 1.4.46, database tetap.
@@ -211,10 +214,10 @@ test('release v1.4.47 uses versionCode 86 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.47-TP-BAWAAN');
-  /* Rilis sebelumnya bergeser ke 1.4.46 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.48-RAPOR-CEPAT');
+  /* Rilis sebelumnya bergeser ke 1.4.47 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.46',versionCode:85});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.47',versionCode:86});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

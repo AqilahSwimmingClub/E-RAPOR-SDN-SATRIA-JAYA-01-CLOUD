@@ -133,3 +133,16 @@ test('G. Deskripsi rapor memakai TP Bawaan semester berjalan',()=>{
   assert.match(teks,/bilangan cacah sampai 1\.000\.000|100\.000|pecahan/);
   assert.doesNotMatch(teks,/KPK/);
 });
+
+test('H. Intrakurikuler yang masih memakai Butir CP setelah TP Bawaan dipasang diberi pesan yang benar',async()=>{
+  const { previewAllIntracurricular, saveAllIntracurricular }=await import('../src/services/intracurricular.js');
+  const { ringkasanDeskripsi, selaraskanRaporTersimpan }=await import('../src/services/report-bulk.js');
+  const guru=siapkan('5B','Ganjil');
+  createStudent(guru,{classId:'5B',nis:'51',nisn:'0000000051',name:'Andi Pratama',gender:'L',religion:'Islam',photo:''});
+  const butir=listCpButirForSemester(guru,'mtk');
+  saveAllIntracurricular(guru,{subjectId:'mtk',rows:previewAllIntracurricular(guru,{subjectId:'mtk',butirIds:[butir[0].id],predicate:'Baik'}).rows});
+  pakaiTpBawaan(guru);
+  const pesan=ringkasanDeskripsi(selaraskanRaporTersimpan(guru).deskripsi).join(' ');
+  assert.match(pesan,/semester ini memakai TP sekolah/);
+  assert.doesNotMatch(pesan,/sudah dinonaktifkan/);
+});

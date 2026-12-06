@@ -1293,9 +1293,13 @@ textarea.input{color:var(--light-ink)}
 .data-table th{background:rgba(214,243,255,.62);color:#215f70;border-bottom:1px solid var(--kaca-tepi)}
 .data-table td{border-bottom:1px solid rgba(70,210,220,.18)}
 .data-table tbody tr:hover td{background:rgba(226,250,250,.5)}
-.data-table .cell-actions{background:linear-gradient(150deg,var(--kaca-1),var(--kaca-2));
+.data-table .cell-actions{background:linear-gradient(150deg,var(--kaca-1),var(--kaca-2)),#fff;
   box-shadow:-8px 0 12px -10px rgba(13,71,86,.28)}
-.data-table th.cell-actions{background:rgba(214,243,255,.86)}
+.data-table th.cell-actions{background:linear-gradient(rgba(214,243,255,.86),rgba(214,243,255,.86)),#fff}
+/* v1.4.48: kolom yang menempel di kanan (mis. Deskripsi di Input Nilai Rapor) berdiri di atas sel
+   lain saat tabel digulir ke samping. Warnanya kaca tembus pandang, jadi tulisan KKTP/Status di
+   bawahnya ikut terbaca. Lapisan putih padat di bawah kaca menutupnya, juga saat baris disorot. */
+.data-table tbody tr:hover td.cell-actions{background:linear-gradient(rgba(226,250,250,.5),rgba(226,250,250,.5)),linear-gradient(150deg,var(--kaca-1),var(--kaca-2)),#fff}
 .table-scroll{border-radius:12px}
 
 /* Isian form: mint sangat muda, bukan putih pekat. Teksnya tetap gelap. */

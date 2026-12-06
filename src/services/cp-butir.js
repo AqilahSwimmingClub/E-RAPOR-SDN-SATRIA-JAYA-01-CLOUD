@@ -1,7 +1,7 @@
 import { cpElements } from '../data/curriculum-cp.js';
 import { BUTIR_CP_STATUS, defaultCpButir, hasCpButir } from '../data/cp-butir-defaults.js';
 import { phaseForClassId } from '../data/learning-objective-defaults.js';
-import { loadDb, scopeKey, updateDb } from './storage.js';
+import { loadDb, scopeKey, updateDb, satuTulis } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
 import { listStudents } from './students.js';
 
@@ -381,7 +381,8 @@ export function tambahTpSekolahMassal(session,entri){
         continue;
       }
       const nomor=sudah.filter(record=>record.isDefault===false).length+1;
-      const urutanTp=sudah.filter(record=>record.tpSemester===nilai.tpSemester).length+1;
+      /* Nomor TP dihitung dari TP AKTIF fase dan semester yang sama, supaya penomoran mulai dari 1. */
+      const urutanTp=sudah.filter(record=>record.isDefault===false&&record.phase===phase&&record.tpSemester===nilai.tpSemester&&record.active!==false).length+1;
       const id=newId();
       db.cpButir[butirKey(konteks,subjectId,id)]={...nilai,id,code:`TP S${nilai.tpSemester}-${urutanTp}`,
         subjectId,phase,order:900+nomor,urutanTp,status:BUTIR_CP_STATUS,isDefault:false,editable:true,
@@ -402,6 +403,18 @@ export function tambahTpSekolahMassal(session,entri){
      membetulkan salah ketik tidak memutus nilai yang sudah tersimpan;
    - TP yang dihapus dari daftar dinonaktifkan, tidak dihapus;
    - kalimat baru ditambahkan. */
+/* Kemiripan dua kalimat TP (koefisien Dice atas kata). 1 = sama, 0 = tidak ada kata yang sama. */
+const AMBANG_MIRIP=0.6;
+function kataKalimat(teks){
+  return String(teks||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(kata=>kata.length>=2);
+}
+export function kemiripanKalimat(a,b){
+  const x=kataKalimat(a),y=kataKalimat(b);
+  if(!x.length||!y.length)return 0;
+  const sisa=[...y];let sama=0;
+  for(const kata of x){const i=sisa.indexOf(kata);if(i>=0){sama+=1;sisa.splice(i,1);}}
+  return 2*sama/(x.length+y.length);
+}
 export function aturTpSemester(session,subjectId,tpSemester,baris){
   assertTeacher(session);
   requireActiveSubject(session,subjectId);
@@ -422,16 +435,32 @@ export function aturTpSemester(session,subjectId,tpSemester,baris){
     const cocok=lama.find(item=>!tetap.has(item.id)&&kunciTeks(item.name)===kunciTeks(kalimat));
     if(cocok){tetap.add(cocok.id);dipakai.add(index);rencana.push({jenis:cocok.active===false?'aktifkan':'tetap',butir:cocok,kalimat,urutan:index+1});}
   });
-  /* 2. Sisa TP aktif lama dipasangkan dengan sisa kalimat baru menurut urutan: diperbarui. */
+  /* 2. Sisa TP aktif lama yang kalimatnya MIRIP dengan sisa kalimat baru dianggap dibetulkan
+     (salah ketik, tambahan kata): diperbarui di tempat sehingga nilainya tetap. Kalimat yang
+     berbeda isi TIDAK dipasangkan, walaupun posisinya sama - nilai TP lama tidak boleh pindah
+     ke TP lain (temuan audit v1.4.48: dulu dipasangkan menurut urutan saja). */
   const sisaLama=aktifLama.filter(item=>!tetap.has(item.id));
   const sisaBaru=daftarBaru.map((kalimat,index)=>({kalimat,index})).filter(item=>!dipakai.has(item.index));
+  const pasangan=new Map();
+  const calon=[];
+  for(const baru of sisaBaru)for(const butir of sisaLama){
+    const skor=kemiripanKalimat(baru.kalimat,butir.name);
+    if(skor>=AMBANG_MIRIP)calon.push({baru,butir,skor});
+  }
+  const jarak=item=>Math.abs(item.baru.index-((item.butir.urutanTp??1)-1));
+  calon.sort((a,b)=>b.skor-a.skor||jarak(a)-jarak(b));
+  const lamaTerpakai=new Set();
+  for(const {baru,butir} of calon){
+    if(pasangan.has(baru.index)||lamaTerpakai.has(butir.id))continue;
+    pasangan.set(baru.index,butir);lamaTerpakai.add(butir.id);
+  }
   sisaBaru.forEach(({kalimat,index})=>{
-    const pasangan=sisaLama.shift();
-    if(pasangan){tetap.add(pasangan.id);rencana.push({jenis:'ubah',butir:pasangan,kalimat,urutan:index+1});}
+    const butir=pasangan.get(index);
+    if(butir){tetap.add(butir.id);rencana.push({jenis:'ubah',butir,kalimat,urutan:index+1});}
     else rencana.push({jenis:'baru',kalimat,urutan:index+1});
   });
   /* 3. TP aktif lama yang tidak lagi tercantum dinonaktifkan. */
-  const dinonaktifkan=sisaLama;
+  const dinonaktifkan=sisaLama.filter(item=>!lamaTerpakai.has(item.id));
   const hasil={ditambah:0,diubah:0,diaktifkan:0,dinonaktifkan:dinonaktifkan.length,tetap:0};
   /* Validasi seluruhnya lebih dulu, baru menulis sekali. */
   const siap=rencana.map(item=>{
@@ -506,7 +535,9 @@ export function setCpButirActive(session,subjectId,butirId,active){
 
    Tidak ada pasangan "aktifkan semua" di berkas ini. Mengaktifkan kembali dilakukan satu per
    satu lewat setCpButirActive, sesuai perancangan alurnya. */
-export function deactivateAllCpButir(session,subjectId){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function deactivateAllCpButir(...args){return satuTulis(()=>deactivateAllCpButirLangsung(...args));}
+function deactivateAllCpButirLangsung(session,subjectId){
   assertTeacher(session);
   requireActiveSubject(session,subjectId);
   const daftar=listCpButir(session,subjectId).filter(item=>item.active!==false);

@@ -1,13 +1,13 @@
 import { deskripsiCpBerubah, generateAllReportDescriptions, generateReportDescription, getReportDescription,
-  kategoriNilaiRapor, saveReportDescription } from './descriptions.js';
+  kategoriNilaiRapor, simpanDeskripsiOtomatisMassal } from './descriptions.js';
 import { clearManualReportOverrides, saveAutomaticReportScores, saveManualReportScoresBulk,
   segarkanNilaiRaporTersimpan } from './report.js';
 import { getAssessmentSettings } from './assessment.js';
 import { composeReportButirDescription, kategoriRapor } from './cp-descriptions.js';
 import { listCpButirForSemester } from './cp-butir.js';
-import { loadDb, scopeKey } from './storage.js';
+import { loadDb, satuTulis, scopeKey } from './storage.js';
 import { generateAttitudeDescription, listStudentAttitudes, saveStudentAttitude } from './attitudes.js';
-import { segarkanIntrakurikulerOtomatis } from './intracurricular.js';
+import { pesanIntraSemesterSekolah, segarkanIntrakurikulerOtomatis } from './intracurricular.js';
 import { commitReportImport } from './report-import.js';
 import { listStudents } from './students.js';
 import { listActiveSubjects } from './subjects.js';
@@ -24,7 +24,9 @@ import { listActiveSubjects } from './subjects.js';
 
    Hanya mata pelajaran yang benar-benar berubah yang disusun ulang, sehingga membatalkan satu
    nilai tidak menyentuh kalimat mata pelajaran lain. */
-export function cancelManualReportOverrides(session,target={}){
+/* Seluruh simpanan di dalamnya ditulis sekali (satuTulis, v1.4.48). */
+export function cancelManualReportOverrides(session,target={}){return satuTulis(()=>cancelManualReportOverridesLangsung(session,target));}
+function cancelManualReportOverridesLangsung(session,target={}){
   const hasil=clearManualReportOverrides(session,target);
   const descriptionErrors=[];let descriptionCount=0;
   for(const subjectId of hasil.subjectIds){
@@ -77,7 +79,9 @@ export function cancelManualReportOverrides(session,target={}){
    adalah REGENERATE manual untuk satu mata pelajaran, dipakai ketika guru mengubah Butir CP
    atau nilai lalu ingin kalimatnya disusun ulang. */
 
-export function saveAllAutomaticReports(session,{onProgress,overwriteEdited=false}={}){
+/* Seluruh simpanan di dalamnya ditulis sekali (satuTulis, v1.4.48). */
+export function saveAllAutomaticReports(session,pilihan={}){return satuTulis(()=>saveAllAutomaticReportsLangsung(session,pilihan));}
+function saveAllAutomaticReportsLangsung(session,{onProgress,overwriteEdited=false}={}){
   const subjects=listActiveSubjects(session);
   const students=listStudents(session,{classId:session.classId});
   const errors=[];
@@ -132,7 +136,9 @@ export function saveAllAutomaticReports(session,{onProgress,overwriteEdited=fals
 
    Kegagalan menyusun deskripsi (misalnya belum ada Butir CP aktif) tidak membatalkan nilai yang
    sudah tersimpan; kegagalannya dilaporkan. */
-export function selaraskanDeskripsiSetelahSimpan(session,subjectIds,simpan){
+/* Seluruh simpanan di dalamnya ditulis sekali (satuTulis, v1.4.48). */
+export function selaraskanDeskripsiSetelahSimpan(session,subjectIds,simpan){return satuTulis(()=>selaraskanDeskripsiSetelahSimpanLangsung(session,subjectIds,simpan));}
+function selaraskanDeskripsiSetelahSimpanLangsung(session,subjectIds,simpan){
   const mapel=[...new Set(subjectIds)];
   const siswa=listStudents(session,{classId:session.classId});
   const sebelum=new Map();
@@ -140,6 +146,7 @@ export function selaraskanDeskripsiSetelahSimpan(session,subjectIds,simpan){
     sebelum.set(`${subjectId}|${murid.id}`,kategoriNilaiRapor(session,subjectId,murid.id));
   const hasilSimpan=simpan();
   const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[]};
+  const antrean=[];
   for(const subjectId of mapel)for(const murid of siswa){
     const lama=sebelum.get(`${subjectId}|${murid.id}`);
     const baru=kategoriNilaiRapor(session,subjectId,murid.id);
@@ -156,12 +163,13 @@ export function selaraskanDeskripsiSetelahSimpan(session,subjectIds,simpan){
     }
     try{
       const dibuat=generateReportDescription(session,subjectId,murid.id);
-      if(!catatan?.text||catatan.text!==dibuat.text){
-        saveReportDescription(session,subjectId,murid.id,{text:dibuat.text});
-        deskripsi.diperbarui+=1;
-      }
+      if(!catatan?.text||catatan.text!==dibuat.text)antrean.push({subjectId,studentId:murid.id,dibuat});
     }catch(error){deskripsi.gagal.push({subjectId,studentId:murid.id,name:murid.name,alasan:error.message});}
   }
+  /* Satu kali tulis untuk seluruh deskripsi yang berubah (v1.4.48). */
+  try{deskripsi.diperbarui+=simpanDeskripsiOtomatisMassal(session,antrean);}
+  catch(error){for(const item of antrean)deskripsi.gagal.push({subjectId:item.subjectId,studentId:item.studentId,
+    name:siswa.find(murid=>murid.id===item.studentId)?.name||'',alasan:error.message});}
   return {hasilSimpan,deskripsi};
 }
 
@@ -189,10 +197,13 @@ export function simpanOtomatisMapelDenganDeskripsi(session,subjectId){
       berbeda (nilai, rubrik, atau Butir CP aktif berubah).
    Deskripsi yang disunting atau dikunci guru tidak pernah diubah; bila kategori nilainya
    berpindah, siswanya dilaporkan agar guru memeriksa. */
-export function selaraskanRaporTersimpan(session){
+/* Seluruh simpanan di dalamnya ditulis sekali (satuTulis, v1.4.48). */
+export function selaraskanRaporTersimpan(session){return satuTulis(()=>selaraskanRaporTersimpanLangsung(session));}
+function selaraskanRaporTersimpanLangsung(session){
   const nilai=segarkanNilaiRaporTersimpan(session);
   const berubah=new Map(nilai.map(item=>[`${item.subjectId}|${item.studentId}`,item]));
   const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[],intraButirNonaktif:[]};
+  const antrean=[];
   const db=loadDb();const prefix=`${scopeKey(session)}|`;
   const siswa=new Map(listStudents(session,{classId:session.classId}).map(murid=>[murid.id,murid]));
   const aktif=new Set(listActiveSubjects(session).map(subject=>subject.id));
@@ -233,9 +244,14 @@ export function selaraskanRaporTersimpan(session){
     if(!teks||teks===catatan.text)continue;
     try{
       const dibuat=generateReportDescription(session,subjectId,studentId);
-      if(dibuat.text!==catatan.text){saveReportDescription(session,subjectId,studentId,{text:dibuat.text});deskripsi.diperbarui+=1;}
+      if(dibuat.text!==catatan.text)antrean.push({subjectId,studentId,dibuat});
     }catch(error){deskripsi.gagal.push({subjectId,studentId,name:siswa.get(studentId).name,alasan:error.message});}
   }
+  /* Seluruh deskripsi yang berubah ditulis SEKALI (v1.4.48). Dulu satu tulis per deskripsi:
+     setelah CP/TP diganti, membuka Nilai Rapor tersendat belasan detik. */
+  try{deskripsi.diperbarui+=simpanDeskripsiOtomatisMassal(session,antrean);}
+  catch(error){for(const item of antrean)deskripsi.gagal.push({subjectId:item.subjectId,studentId:item.studentId,
+    name:siswa.get(item.studentId)?.name||'',alasan:error.message});}
   /* Kalimat otomatis Sikap dan Intrakurikuler menyebut nama murid. Bila nama dibetulkan
      sesudah kalimatnya disimpan, kalimat OTOMATIS disusun ulang; yang disunting guru tidak. */
   for(const murid of siswa.values()){
@@ -265,8 +281,12 @@ export function ringkasanDeskripsi(deskripsi){
     bagian.push(`Periksa deskripsi ${daftarNama(kategori)}: kategori nilainya berubah, tetapi deskripsinya diedit/dikunci guru sehingga tidak diubah`);
   if(cp.length)
     bagian.push(`Periksa deskripsi ${daftarNama(cp)}: Butir CP aktif sudah diganti, tetapi deskripsinya diedit/dikunci guru sehingga masih memakai CP lama — sunting atau tekan Generate`);
-  if(deskripsi.intraButirNonaktif?.length)
-    bagian.push(`Intrakurikuler ${daftarNama(deskripsi.intraButirNonaktif)} masih memakai Butir CP yang sudah dinonaktifkan — pilih ulang Butir CP-nya di menu Intrakurikuler`);
+  const intraNonaktif=(deskripsi.intraButirNonaktif||[]).filter(item=>item.alasan!=='sekolah');
+  const intraSekolah=(deskripsi.intraButirNonaktif||[]).filter(item=>item.alasan==='sekolah');
+  if(intraNonaktif.length)
+    bagian.push(`Intrakurikuler ${daftarNama(intraNonaktif)} masih memakai Butir CP yang sudah dinonaktifkan — pilih ulang Butir CP-nya di menu Intrakurikuler`);
+  if(intraSekolah.length)
+    bagian.push(pesanIntraSemesterSekolah(daftarNama(intraSekolah)));
   if(deskripsi.gagal.length){
     const alasan=[...new Set(deskripsi.gagal.map(item=>item.alasan))][0];
     bagian.push(`${deskripsi.gagal.length} deskripsi belum dapat dibuat: ${alasan}`);

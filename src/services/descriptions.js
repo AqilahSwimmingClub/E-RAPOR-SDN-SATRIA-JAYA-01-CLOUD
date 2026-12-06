@@ -115,6 +115,7 @@ export function generateAllReportDescriptions(session,subjectId,{overwriteEdited
   requireActiveSubject(session,subjectId);
   const students=listStudents(session,{classId:session.classId});
   const hasil={subjectId,total:students.length,terisi:0,dilewati:[],gagal:[]};
+  const antrean=[];
   for(const student of students){
     try{
       /* `requireScore` dipakai jalur OTOMATIS. Deskripsi rapor menyatakan tingkat capaian, dan
@@ -136,13 +137,49 @@ export function generateAllReportDescriptions(session,subjectId,{overwriteEdited
         continue;
       }
       const dibuat=generateReportDescription(session,subjectId,student.id);
-      saveReportDescription(session,subjectId,student.id,{text:dibuat.text});
-      hasil.terisi+=1;
+      antrean.push({subjectId,studentId:student.id,dibuat});
     }catch(error){
       hasil.gagal.push({studentId:student.id,name:student.name,alasan:error.message});
     }
   }
+  /* Satu kali tulis untuk seluruh siswa (v1.4.48); dulu satu tulis per siswa. */
+  hasil.terisi+=simpanDeskripsiOtomatisMassal(session,antrean);
   return hasil;
+}
+
+/* MENYIMPAN BANYAK DESKRIPSI OTOMATIS SEKALIGUS (v1.4.48).
+
+   Keluhan pemilik: setelah CP/TP diganti, membuka Nilai Rapor tersendat lama. Penyebabnya
+   setiap deskripsi disimpan sendiri-sendiri, dan setiap simpanan menulis ulang SELURUH
+   database (sekitar 30 ms untuk satu kelas berisi 39 murid). 11 mapel x 39 murid = 429
+   tulisan, belasan detik. Di sini seluruhnya ditulis dalam SATU kali simpan.
+
+   Isi catatannya sama persis dengan saveReportDescription: kalimat hasil penyusun yang sama,
+   status AUTO, butirRapor dari Butir CP aktif. Deskripsi yang TERKUNCI tetap tidak pernah
+   ditimpa (diperiksa lagi di dalam penulisan). daftar: [{subjectId, studentId, dibuat}] dengan
+   `dibuat` hasil generateReportDescription. Mengembalikan jumlah yang tersimpan. */
+export function simpanDeskripsiOtomatisMassal(session,daftar){
+  const siap=(Array.isArray(daftar)?daftar:[]).filter(item=>String(item?.dibuat?.text||'').trim());
+  if(!siap.length)return 0;
+  const butirPerMapel=new Map();
+  for(const {subjectId} of siap)if(!butirPerMapel.has(subjectId))butirPerMapel.set(subjectId,butirRaporAktif(session,subjectId));
+  let jumlah=0;
+  updateDb(db=>{
+    const now=new Date().toISOString();
+    db.reportDescriptions=db.reportDescriptions||{};
+    for(const {subjectId,studentId,dibuat} of siap){
+      const k=key(session,subjectId,studentId);const current=db.reportDescriptions[k];
+      if(current?.locked)continue;
+      const text=String(dibuat.text).trim().slice(0,1500);
+      db.reportDescriptions[k]={studentId,classId:session.classId,subjectId,semester:session.semester,academicYear:session.academicYear,
+        text,bestObjectiveId:dibuat.bestObjectiveId,improvementObjectiveId:dibuat.improvementObjectiveId,
+        butirRapor:[...butirPerMapel.get(subjectId)],status:text===dibuat.text?'AUTO':'EDITED',locked:false,
+        createdAt:current?.createdAt||now,updatedAt:now};
+      jumlah+=1;
+    }
+    return db;
+  });
+  return jumlah;
 }
 
 /* Apakah murid ini benar-benar punya Nilai Akhir pada mata pelajaran ini - baik dari nilai

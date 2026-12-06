@@ -1,3 +1,4 @@
+import { satuTulis } from './storage.js';
 import { ASSESSMENT_TYPES, saveAssessmentScores } from './assessment.js';
 import { getDailyAttendanceMode } from './report.js';
 import { listStudents } from './students.js';
@@ -5,7 +6,9 @@ import { requireActiveSubject } from './subjects.js';
 
 /* Bila studentId diisi, seluruh komponen nilai hanya masuk ke siswa tersebut dan nilai
    siswa lain tidak tersentuh. Tanpa studentId, pengisian berlaku untuk satu rombel. */
-export function fillAllAssessmentScores(session,subjectId,value=80,{studentId=null,cpButirId=null}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function fillAllAssessmentScores(...args){return satuTulis(()=>fillAllAssessmentScoresLangsung(...args));}
+function fillAllAssessmentScoresLangsung(session,subjectId,value=80,{studentId=null,cpButirId=null}={}){
   requireActiveSubject(session,subjectId);
   const score=Number(value);
   if(!Number.isFinite(score)||score<0||score>100)throw new Error('Nilai massal harus berupa angka 0 sampai 100.');

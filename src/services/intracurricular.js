@@ -3,13 +3,13 @@ import { CLASSES } from '../data/constants.js';
 import { composeIntracurricularButirDescription, cpAcuanFor,
   cpAlasanTidakTersedia, JENIS_INTRAKURIKULER, jenisIntrakurikuler,
   jenisIntrakurikulerValid } from './cp-descriptions.js';
-import { cpButirAvailable, listCpButirForSemester, semesterNumberOf } from './cp-butir.js';
+import { cpButirAvailable, listCpButir, listCpButirForSemester, semesterNumberOf } from './cp-butir.js';
 import { ACTIVITY_PREDICATES, getStudentIntracurricular, listStudentIntracurricular, saveStudentIntracurricular, intracurricularIncludedInReport, setIntracurricularReportInclusion } from './completeness.js';
 import { predikatIntraDariCapaian } from './cp-attainment.js';
 import { listObjectivesForAssessment, resolveObjective } from './learning-objectives.js';
 import { ringkasObjectives } from './objective-summary.js';
 import { listReferenceAcademicYears, listReferenceSemesters } from './references.js';
-import { loadDb, updateDb } from './storage.js';
+import { loadDb, updateDb, satuTulis } from './storage.js';
 import { listStudents } from './students.js';
 import { listActiveSubjects } from './subjects.js';
 
@@ -399,7 +399,9 @@ export function previewAllIntracurricular(session,{subjectId,butirIds=[],
 /* MENYIMPAN apa yang sedang ditampilkan. Baris dikirim apa adanya oleh halaman, termasuk
    deskripsi yang sudah disunting guru, dan setiap baris membawa mapelnya sendiri.
    Kegagalan satu murid tidak menggagalkan seluruh batch; tiap kegagalan dicatat sendiri. */
-export function saveAllIntracurricular(session,{subjectId,rows=[]}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveAllIntracurricular(...args){return satuTulis(()=>saveAllIntracurricularLangsung(...args));}
+function saveAllIntracurricularLangsung(session,{subjectId,rows=[]}={}){
   assertTeacherScope(session);
   const subject=listActiveSubjects(session).find(item=>item.id===subjectId);
   if(!subject)throw new Error('Pilih mata pelajaran intrakurikuler yang aktif pada rombel ini.');
@@ -422,7 +424,9 @@ export function saveAllIntracurricular(session,{subjectId,rows=[]}={}){
 
 /* Bentuk gabungan: susun lalu langsung simpan. Dipakai pemanggil lama dan Simpan Otomatis
    Semua Mapel yang memang tidak menampilkan pratinjau. */
-export function fillAllIntracurricular(session,{subjectId,butirIds=[],
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function fillAllIntracurricular(...args){return satuTulis(()=>fillAllIntracurricularLangsung(...args));}
+function fillAllIntracurricularLangsung(session,{subjectId,butirIds=[],
   jenis=DEFAULT_JENIS_INTRAKURIKULER,predicate='Baik',overwriteManual=false,predicates={}}={}){
   const pratinjau=previewAllIntracurricular(session,{subjectId,butirIds,jenis,predicate,
     overwriteManual,predicates});
@@ -440,6 +444,11 @@ export function fillAllIntracurricular(session,{subjectId,butirIds=[],
 /* Kalimat Intrakurikuler OTOMATIS menyebut nama murid. Bila nama dibetulkan sesudahnya,
    kalimatnya disusun ulang dengan butir, jenis, dan predikat yang sama (v1.4.15). Catatan yang
    disunting guru, atau yang butirnya sudah tidak aktif, dibiarkan. */
+/* Pesan bila Intrakurikuler masih memakai Butir CP, padahal semester ini memakai TP sekolah. */
+export function pesanIntraSemesterSekolah(namaSiswa){
+  return `Intrakurikuler ${namaSiswa} masih memakai Butir CP, sedangkan semester ini memakai TP sekolah — pilih ulang TP-nya di menu Intrakurikuler`;
+}
+
 export function segarkanIntrakurikulerOtomatis(session,murid,mapelAktif){
   let jumlah=0;const butirNonaktif=[];const aktifPerMapel=new Map();
   for(const intra of listStudentIntracurricular(session,murid.id)){
@@ -447,11 +456,19 @@ export function segarkanIntrakurikulerOtomatis(session,murid,mapelAktif){
        diganti): kalimatnya tidak dikarang ulang dengan butir lain, tetapi guru diingatkan (v1.4.22). */
     if(intra.subjectId&&mapelAktif.has(intra.subjectId)&&Array.isArray(intra.butirIds)&&intra.butirIds.length){
       if(!aktifPerMapel.has(intra.subjectId)){
-        let ids=new Set();try{ids=new Set(listCpButirForSemester(session,intra.subjectId).map(item=>item.id));}catch{}
-        aktifPerMapel.set(intra.subjectId,ids);
+        let ids=new Set(),masihAktif=new Set();
+        try{ids=new Set(listCpButirForSemester(session,intra.subjectId).map(item=>item.id));}catch{}
+        try{masihAktif=new Set(listCpButir(session,intra.subjectId,{activeOnly:true}).map(item=>item.id));}catch{}
+        aktifPerMapel.set(intra.subjectId,{ids,masihAktif});
       }
-      const aktif=aktifPerMapel.get(intra.subjectId);
-      if(intra.butirIds.some(id=>!aktif.has(id))){butirNonaktif.push({subjectId:intra.subjectId});continue;}
+      const {ids:aktif,masihAktif}=aktifPerMapel.get(intra.subjectId);
+      const tidakBerlaku=intra.butirIds.filter(id=>!aktif.has(id));
+      if(tidakBerlaku.length){
+        /* Dua sebab yang berbeda, dua pesan yang berbeda: butirnya memang dinonaktifkan guru,
+           atau butirnya masih aktif tetapi semester ini memakai TP sekolah (v1.4.48). */
+        butirNonaktif.push({subjectId:intra.subjectId,alasan:tidakBerlaku.every(id=>masihAktif.has(id))?'sekolah':'nonaktif'});
+        continue;
+      }
     }
     if(intra.status!=='AUTO'||!intra.subjectId||!mapelAktif.has(intra.subjectId)
       ||!Array.isArray(intra.butirIds)||!intra.butirIds.length)continue;
