@@ -1,7 +1,8 @@
 import { capaianPembelajaranFor } from '../services/learning-objectives.js';
 import { deactivateAllCpButir } from '../services/cp-butir.js';
-import { createCpButir, deleteCpButir, listCpButir, setCpButirActive,
+import { createCpButir, deleteCpButir, listCpButir, rumusanDariNama, setCpButirActive,
   updateCpButir } from '../services/cp-butir.js';
+import { composeIntracurricularButirDescription, composeReportButirDescription } from '../services/cp-descriptions.js';
 import { phaseForClass } from '../services/objectives.js';
 import { listActiveSubjects } from '../services/subjects.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
@@ -90,6 +91,9 @@ export function renderObjectives(session){
   function openManualForm(butir,done){
     const cp=capaianPembelajaranFor(session,subjectId);
     const elemen=cp?.elements||[];
+    /* Rumusan tulisan guru sendiri ditampilkan; rumusan otomatis tidak, supaya ikut berubah
+       bila nama butirnya diganti (v1.4.44). */
+    const rumusanSendiri=Boolean(butir&&butir.rumusanOtomatis!==true&&(butir.teori||butir.praktik));
     const modal=el(`<div class="modal-backdrop"><form class="modal-card modal-wide objective-form" role="dialog" aria-modal="true">
       <div class="modal-head"><div><h3>${butir?'Edit':'Buat'} Capaian Pembelajaran</h3>
         <p>${escapeHtml(namaMapel())} · Kelas ${escapeHtml(String(tingkat))}</p></div>
@@ -97,12 +101,17 @@ export function renderObjectives(session){
       <div class="field"><label for="cpElemen">Elemen CP *</label>
         <select class="input" id="cpElemen" name="elementId" required>${elemen.map(item=>`<option value="${escapeHtml(item.id)}"${butir?.elementId===item.id?' selected':''}>${escapeHtml(item.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="cpNama">Nama Butir CP *</label>
-        <input class="input" id="cpNama" name="name" maxlength="150" required value="${escapeHtml(butir?.name||'')}"/></div>
-      <div class="field"><label for="cpTeori">Rumusan Pengetahuan</label>
-        <textarea class="input" id="cpTeori" name="teori" maxlength="400" rows="2" placeholder="dibaca setelah kata memahami/menguasai">${escapeHtml(butir?.teori||'')}</textarea></div>
-      <div class="field"><label for="cpPraktik">Rumusan Keterampilan</label>
-        <textarea class="input" id="cpPraktik" name="praktik" maxlength="400" rows="2" placeholder="dibaca setelah kata mampu/terampil">${escapeHtml(butir?.praktik||'')}</textarea></div>
-      <p class="objective-picker-note">Isi minimal salah satu rumusan. Teori atau Praktik dipilih saat penilaian Intrakurikuler, bukan di sini, dan semester mengikuti semester aplikasi yang sedang aktif.</p>
+        <textarea class="input" id="cpNama" name="name" maxlength="150" rows="2" required placeholder="Contoh: Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat melalui latihan.">${escapeHtml(butir?.name||'')}</textarea></div>
+      <p class="objective-picker-note">Cukup tulis Nama Butir CP, lalu tekan <strong>${butir?'Simpan Perubahan':'Tambah CP'}</strong>. Deskripsi Intrakurikuler dan rapor dibuat otomatis dari kalimat ini.</p>
+      <div class="cp-contoh-deskripsi" data-contoh aria-live="polite"></div>
+      <details class="cp-rumusan-sendiri"${rumusanSendiri?' open':''}><summary>Atur rumusan sendiri (opsional)</summary>
+        <p class="objective-picker-note">Biarkan kosong agar dibuat otomatis. Isi hanya bila ingin kalimat deskripsi yang berbeda.</p>
+        <div class="field"><label for="cpTeori">Rumusan Pengetahuan</label>
+          <textarea class="input" id="cpTeori" name="teori" maxlength="400" rows="2" placeholder="dibaca setelah kata memahami/menguasai">${escapeHtml(rumusanSendiri?butir?.teori||'':'')}</textarea></div>
+        <div class="field"><label for="cpPraktik">Rumusan Keterampilan</label>
+          <textarea class="input" id="cpPraktik" name="praktik" maxlength="400" rows="2" placeholder="dibaca setelah kata mampu/terampil">${escapeHtml(rumusanSendiri?butir?.praktik||'':'')}</textarea></div>
+      </details>
+      <p class="objective-picker-note">Teori atau Praktik dipilih saat penilaian Intrakurikuler, bukan di sini, dan semester mengikuti semester aplikasi yang sedang aktif.</p>
       <label class="objective-reference-item"><input type="checkbox" name="active" ${butir?.active===false?'':'checked'}/><span><strong>Aktif</strong> — dipakai Intrakurikuler dan deskripsi rapor.</span></label>
       <div class="login-error hidden" data-error></div>
       <div class="modal-actions"><button type="button" class="btn btn-light" data-cancel>Batal</button>
@@ -111,6 +120,27 @@ export function renderObjectives(session){
     const tutup=()=>modal.remove();
     modal.querySelector('[data-close]').onclick=tutup;
     modal.querySelector('[data-cancel]').onclick=tutup;
+    /* Contoh deskripsi langsung mengikuti apa yang diketik guru. */
+    const isianForm=modal.querySelector('form').elements;
+    const contoh=modal.querySelector('[data-contoh]');
+    const perbaruiContoh=()=>{
+      const nama=isianForm.name.value.trim();
+      const teori=isianForm.teori.value.trim(),praktik=isianForm.praktik.value.trim();
+      const rumusan=teori||praktik?{teori:teori||null,praktik:praktik||null}:rumusanDariNama(nama);
+      if(!nama||(!rumusan.teori&&!rumusan.praktik)){contoh.innerHTML='';return;}
+      const b={...rumusan,isDefault:false};
+      const rapor=composeReportButirDescription({studentName:'Budi',butir:[b],finalScore:85});
+      const intra=composeIntracurricularButirDescription({studentName:'Budi',butir:[b],jenis:'praktik',predicate:'Baik'});
+      contoh.innerHTML=`<strong>Contoh deskripsi otomatis</strong>
+        <p><span>Rapor:</span> ${escapeHtml(rapor||'-')}</p>
+        <p><span>Intrakurikuler:</span> ${escapeHtml(intra||'-')}</p>`;
+    };
+    ['name','teori','praktik'].forEach(kunci=>isianForm[kunci].addEventListener('input',perbaruiContoh));
+    /* Enter pada nama langsung menyimpan, seperti kolom isian satu baris. */
+    isianForm.name.addEventListener('keydown',event=>{
+      if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();modal.querySelector('form').requestSubmit();}
+    });
+    perbaruiContoh();
     modal.querySelector('form').onsubmit=event=>{
       event.preventDefault();
       const kotak=modal.querySelector('[data-error]');kotak.classList.add('hidden');

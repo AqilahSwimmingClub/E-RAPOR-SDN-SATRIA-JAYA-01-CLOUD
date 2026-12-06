@@ -123,6 +123,58 @@ export function cpButirAvailable(session,subjectId){
 
 /* --------------------------------------------------------------------------- Penulisan */
 
+/* ------------------------------------------------ RUMUSAN OTOMATIS DARI NAMA BUTIR (v1.4.44)
+
+   Guru cukup menulis Nama Butir CP, misalnya
+     "Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat
+      melalui latihan."
+   Dua rumusan yang dibutuhkan penyusun deskripsi diturunkan dari kalimat itu sendiri - tidak
+   ada kompetensi yang dikarang, hanya bentuk frasanya yang disesuaikan:
+
+     keterampilan (dibaca sesudah "mampu")      "menentukan persamaan kata ... melalui latihan"
+     pengetahuan  (dibaca sesudah "memahami")   "cara menentukan persamaan kata ..."
+
+   Nama yang dibuka kata kerja pemahaman ("Memahami/Mengenal/Mengetahui X") memakai X sebagai
+   rumusan pengetahuannya saja. Nama berupa frasa benda ("Bilangan cacah sampai 10.000") hanya
+   menjadi rumusan pengetahuan; keterampilan tidak dikarang. */
+const KERJA_PAHAM=new Set(['memahami','mengetahui','mengenal','mengenali','menguasai','mengerti']);
+const BUKAN_KERJA_AWAL=new Set(['melalui','mengenai','menurut','meskipun','melainkan','menuju','beberapa','berbagai','bersama','berdasarkan','bermacam']);
+/* Nama diri yang lazim membuka butir CP dan tidak boleh diturunkan huruf besarnya. */
+const NAMA_DIRI=/^(Pancasila|Indonesia|Nusantara|Bhinneka|Allah|Tuhan|Nabi|Rasul|Rasulullah|Al-Qur'?an|Alquran|Quran|Surah|Surat|Asmaul|Yesus|Kristus|Alkitab|Injil|Buddha|Sang|Weda|Hyang|Jawa|Sunda|Bali|Sumatra|Sumatera|Kalimantan|Sulawesi|Papua|Jakarta|Bandung|Bekasi|Inggris|Arab|Garuda|Proklamasi|Sumpah|Undang-Undang|UUD|NKRI|Bahasa)$/;
+function rapikanFrasa(teks){
+  let isi=String(teks??'').replace(/\s+/g,' ').trim();
+  isi=isi.replace(/\)(?=[A-Za-z0-9])/g,') ').replace(/(?<=[A-Za-z0-9])\(/g,' (')
+    .replace(/\s+([,.;:])/g,'$1').replace(/[\s.;:,]+$/,'');
+  /* Kata umum yang sering tertulis berhuruf besar di tengah kalimat ("melalui Latihan"). Hanya
+     kata-kata ini yang diturunkan; nama diri (Pancasila, Indonesia, Surah ...) tidak disentuh. */
+  isi=isi.replace(/(?<=\s)(Latihan|Diskusi|Pengamatan|Permainan|Percobaan|Praktik|Praktek|Kegiatan|Tanya Jawab|Kerja Kelompok|Gambar|Teks|Cerita|Lagu|Media)\b/g,kata=>kata.toLowerCase());
+  /* Huruf besar di awal kalimat diturunkan, kecuali singkatan/nama (huruf kedua juga besar). */
+  const kataPertama=isi.split(/[\s,;:]/)[0].replace(/[^A-Za-z'-]/g,'');
+  if(/^[A-Z][a-z]/.test(isi)&&!NAMA_DIRI.test(kataPertama))isi=isi[0].toLowerCase()+isi.slice(1);
+  return isi;
+}
+function kataKerjaAwal(kata){
+  const k=String(kata||'').toLowerCase().replace(/[^a-z]/g,'');
+  if(!k||BUKAN_KERJA_AWAL.has(k))return false;
+  return /^(me|be)[a-z]{4,}$/.test(k);
+}
+export function rumusanDariNama(nama){
+  const frasa=rapikanFrasa(nama);
+  if(!frasa)return {teori:null,praktik:null};
+  /* Cara belajarnya ("... melalui latihan") milik kalimat keterampilan. Rumusan pengetahuan
+     berhenti sebelum itu, supaya rapor tidak berbunyi "melalui latihan melalui pendampingan". */
+  const tanpaCara=teks=>{
+    const potong=teks.replace(/\s+(melalui|dengan cara|lewat)\s+.+$/i,'');
+    return potong.split(' ').length>=3?potong:teks;
+  };
+  const [awal,...sisa]=frasa.split(' ');
+  const kataAwal=awal.toLowerCase();
+  /* Kata kerja pemahaman: butirnya memang butir pengetahuan; keterampilan tidak dikarang. */
+  if(KERJA_PAHAM.has(kataAwal)&&sisa.length)return {teori:tanpaCara(sisa.join(' ')).slice(0,400),praktik:null};
+  if(kataKerjaAwal(kataAwal))return {teori:`cara ${tanpaCara(frasa)}`.slice(0,400),praktik:frasa.slice(0,400)};
+  return {teori:tanpaCara(frasa).slice(0,400),praktik:null};
+}
+
 function validate(session,subjectId,input,{existing=null}={}){
   const phase=phaseOf(session);
   const elemen=cpElements(subjectId,phase);
@@ -131,15 +183,23 @@ function validate(session,subjectId,input,{existing=null}={}){
   const elementId=clean(input?.elementId??existing?.elementId,160);
   const element=elemen.find(item=>item.id===elementId);
   if(!element)throw new Error('Pilih Elemen CP yang berlaku pada mata pelajaran dan fase ini.');
-  const teori=clean(input?.teori??existing?.teori??'',400)||null;
-  const praktik=clean(input?.praktik??existing?.praktik??'',400)||null;
-  /* Minimal satu rumusan substansi harus ada; tanpa itu deskripsi tidak akan punya isi. Guru
-     TIDAK diminta memilih jenis penilaian maupun semester di sini - keduanya bukan milik CP. */
-  if(!teori&&!praktik)
-    throw new Error('Isi Butir CP wajib diisi minimal pada rumusan pengetahuan atau keterampilan.');
+  /* Rumusan yang dulu dibuat otomatis dibaca sebagai kosong, supaya ikut berubah bila nama
+     butirnya diganti. Rumusan tulisan guru sendiri tetap dipakai apa adanya. */
+  const lamaOtomatis=existing?.rumusanOtomatis===true;
+  const ambil=kunci=>input&&kunci in input?input[kunci]:(lamaOtomatis?'':existing?.[kunci]);
+  let teori=clean(ambil('teori')??'',400)||null;
+  let praktik=clean(ambil('praktik')??'',400)||null;
+  /* Rumusan tidak diisi: diturunkan dari Nama Butir CP. Guru TIDAK diminta memilih jenis
+     penilaian maupun semester di sini - keduanya bukan milik CP. */
+  let rumusanOtomatis=false;
+  if(!teori&&!praktik){
+    ({teori,praktik}=rumusanDariNama(name));
+    rumusanOtomatis=true;
+  }
+  if(!teori&&!praktik)throw new Error('Nama Butir CP wajib diisi.');
   return {
     name,elementId,elementName:element.name,elementOrder:element.order,
-    teori,praktik,
+    teori,praktik,rumusanOtomatis,
     active:input?.active===undefined?(existing?.active!==false):input.active!==false,
   };
 }
