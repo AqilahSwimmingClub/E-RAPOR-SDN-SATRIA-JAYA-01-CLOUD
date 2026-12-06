@@ -5,7 +5,7 @@ import { createCpButir, deleteCpButir, listCpButir, listCpButirForSemester, rumu
 import { composeIntracurricularButirDescription, composeReportButirDescription } from '../services/cp-descriptions.js';
 import { phaseForClass } from '../services/objectives.js';
 import { listActiveSubjects } from '../services/subjects.js';
-import { bukaEditorTp, imporTp, kartuTpSemester, unduhTemplateTp } from './tp-semester-ui.js';
+import { bukaEditorTp, imporTp, kartuTpSemester, pakaiTpBawaanUi, unduhTemplateTp, unduhTpBawaan } from './tp-semester-ui.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -185,6 +185,8 @@ export function renderObjectives(session){
     tpHost.querySelector('[data-tp-isi]').onclick=()=>bukaEditorTp(session,draw);
     tpHost.querySelector('[data-tp-template]').onclick=()=>unduhTemplateTp(session);
     tpHost.querySelector('[data-tp-import]').onclick=()=>imporTp(session,draw);
+    tpHost.querySelector('[data-tp-bawaan]').onclick=()=>pakaiTpBawaanUi(session,draw);
+    tpHost.querySelector('[data-tp-bawaan-unduh]').onclick=()=>unduhTpBawaan(session);
   }
   function draw(){
     drawTp();

@@ -6,7 +6,7 @@ import { getTeacherAssignment } from '../services/teacher-assignments.js';
 import { copyAcademicYearData, createAcademicYear, getReferenceOverview, listLoginSemesters, resolveSemesterAcademicYear, setSemesterReferenceActive, updateReferenceSubject } from '../services/references.js';
 import { ringkasanTpSekolah } from '../services/tp-semester.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
-import { imporTp, unduhTemplateTp } from './tp-semester-ui.js';
+import { imporTp, pakaiTpBawaanUi, unduhTemplateTp, unduhTpBawaan } from './tp-semester-ui.js';
 import { icon } from '../ui/icons.js';
 
 const REFERENCE_SECTIONS=Object.freeze({
@@ -135,8 +135,10 @@ export function renderReferences(session,section='school'){
     let ringkas=[];try{ringkas=ringkasanTpSekolah(session);}catch{ringkas=[];}
     const terisi=ringkas.filter(item=>item.semester1||item.semester2);
     return `<section class="card tp-semester-card"><div class="section-head"><div><h3>TP Semester Sekolah (Semua Kelas)</h3>
-      <p>Isi Tujuan Pembelajaran Semester 1 dan 2 untuk seluruh kelas dan mata pelajaran dalam satu berkas Excel. Kelas "5" berlaku untuk seluruh rombel kelas 5; "5A" hanya untuk rombel 5A. Bila semester berjalan sudah punya TP, penilaian dan deskripsi rapor rombel itu memakai TP tersebut.</p></div>
-      <div class="row-actions"><button class="btn btn-light btn-small" data-tp-template>Download Template TP</button>
+      <p>Isi Tujuan Pembelajaran Semester 1 dan 2 untuk seluruh kelas dan mata pelajaran dalam satu berkas Excel. Kelas "5" berlaku untuk seluruh rombel kelas 5; "5A" hanya untuk rombel 5A. Bila semester berjalan sudah punya TP, penilaian dan deskripsi rapor rombel itu memakai TP tersebut. <strong>Pakai TP Bawaan</strong> mengisi TP turunan CP Kepka BSKAP 046/H/KR/2025 untuk semua kelas dan mapel yang masih kosong; TP yang sudah diisi tidak ditimpa.</p></div>
+      <div class="row-actions"><button class="btn btn-light btn-small" data-tp-bawaan>Pakai TP Bawaan</button>
+        <button class="btn btn-light btn-small" data-tp-bawaan-unduh>Download TP Bawaan</button>
+        <button class="btn btn-light btn-small" data-tp-template>Download Template TP</button>
         <button class="btn btn-primary btn-small" data-tp-import>Import TP</button></div></div>
       ${terisi.length?`<div class="table-scroll"><table class="data-table"><thead><tr><th>Rombel</th><th>TP Semester 1</th><th>TP Semester 2</th></tr></thead><tbody>${terisi.map(item=>`<tr><td><strong>Kelas ${escapeHtml(item.classId)}</strong></td><td>${item.semester1}</td><td>${item.semester2}</td></tr>`).join('')}</tbody></table></div>`
         :'<p class="muted">Belum ada TP Semester sekolah pada tahun pelajaran ini.</p>'}</section>`;
@@ -144,6 +146,8 @@ export function renderReferences(session,section='school'){
   function pasangTpAdmin(){
     view.querySelector('[data-tp-template]').onclick=()=>unduhTemplateTp(session);
     view.querySelector('[data-tp-import]').onclick=()=>imporTp(session,draw);
+    view.querySelector('[data-tp-bawaan]').onclick=()=>pakaiTpBawaanUi(session,draw);
+    view.querySelector('[data-tp-bawaan-unduh]').onclick=()=>unduhTpBawaan(session);
   }
   function draw(){
     if(bagian==='classes'){

@@ -2,7 +2,8 @@ import { capaianPembelajaranFor } from '../services/learning-objectives.js';
 import { aturTpSemester, listTpSekolah, MAKS_NAMA_BUTIR, semesterNumberOf } from '../services/cp-butir.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { listActiveSubjects } from '../services/subjects.js';
-import { commitTpImport, previewTpImport, tpImportText, tpTemplateFileName, tpTemplateWorkbook } from '../services/tp-semester.js';
+import { tpBawaan } from '../data/tp-bawaan.js';
+import { commitTpImport, pakaiTpBawaan, previewTpImport, rencanaTpBawaan, tpBawaanFileName, tpBawaanWorkbook, tpImportText, tpTemplateFileName, tpTemplateWorkbook } from '../services/tp-semester.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -16,6 +17,33 @@ export async function unduhTemplateTp(session){
   try{
     await saveFile({name:tpTemplateFileName(session),mime:MIME_XLSX,data:tpTemplateWorkbook(session)});
     toast('Template TP Semester berhasil disimpan.');
+  }catch(error){toast(error.message,'error');}
+}
+
+/* TP BAWAAN (v1.4.47): TP turunan CP 046 per kelas dan semester. Hanya mengisi semester yang
+   masih kosong; TP yang sudah diisi sekolah tidak ditimpa. */
+export async function unduhTpBawaan(session){
+  try{
+    await saveFile({name:tpBawaanFileName(session),mime:MIME_XLSX,data:tpBawaanWorkbook(session)});
+    toast('Daftar TP Bawaan berhasil disimpan. Boleh diedit di Excel lalu diimpor lewat Import TP.');
+  }catch(error){toast(error.message,'error');}
+}
+
+export async function pakaiTpBawaanUi(session,done){
+  let rencana;
+  try{rencana=rencanaTpBawaan(session);}catch(error){toast(error.message,'error');return;}
+  if(!rencana.entri.length){
+    toast(rencana.kotakDilewati?'Semua mapel sudah berisi TP Semester. TP yang ada tidak ditimpa.':'Tidak ada TP Bawaan untuk mapel kelas ini.');
+    return;
+  }
+  const sasaran=session.role==='admin'?`seluruh rombel (${rencana.rombel.length} rombel)`:`Kelas ${session.classId}`;
+  if(!await confirmDialog({title:'Pakai TP Bawaan',
+    message:`Isi ${rencana.entri.length} TP Bawaan (turunan CP Kepka BSKAP 046/H/KR/2025) ke ${sasaran}, Semester 1 dan 2? Hanya ${rencana.kotakDiisi} daftar mapel-semester yang masih kosong yang diisi${rencana.kotakDilewati?`; ${rencana.kotakDilewati} yang sudah berisi TP sekolah tidak diubah`:''}. Setelah itu TP masih dapat diedit lewat Isi TP Semester.`,
+    confirmText:'Pakai TP Bawaan'}))return;
+  try{
+    const hasil=pakaiTpBawaan(session);
+    toast(`${hasil.ditambah} TP Bawaan dipasang${hasil.diaktifkan?`, ${hasil.diaktifkan} diaktifkan kembali`:''}.`);
+    done?.();
   }catch(error){toast(error.message,'error');}
 }
 
@@ -72,8 +100,10 @@ export function bukaEditorTp(session,done){
   });
   const isiAwal=(subjectId,semester)=>listTpSekolah(session,subjectId,{tpSemester:semester})
     .filter(item=>item.active!==false).map(item=>item.name).join('\n');
+  /* Kotak cukup tinggi untuk seluruh TP-nya (TP panjang memakan dua baris). */
+  const tinggiKotak=teks=>Math.min(12,Math.max(3,String(teks||'').split('\n').reduce((n,baris)=>n+Math.ceil((baris.length||1)/60),0)+1));
   const kotak=(subject,semester)=>`<div class="field"><label for="tp-${escapeHtml(subject.id)}-${semester}">Semester ${semester} (${semester===1?'Ganjil':'Genap'})${semester===semesterIni?' <span class="badge badge-active">semester berjalan</span>':''}</label>
-    <textarea class="input tp-editor-isi" id="tp-${escapeHtml(subject.id)}-${semester}" data-tp="${escapeHtml(subject.id)}" data-semester="${semester}" rows="3" placeholder="Satu TP per baris. Contoh: Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat.">${escapeHtml(isiAwal(subject.id,semester))}</textarea></div>`;
+    <textarea class="input tp-editor-isi" id="tp-${escapeHtml(subject.id)}-${semester}" data-tp="${escapeHtml(subject.id)}" data-semester="${semester}" rows="${tinggiKotak(isiAwal(subject.id,semester))}" placeholder="Satu TP per baris. Contoh: Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat.">${escapeHtml(isiAwal(subject.id,semester))}</textarea></div>`;
   const modal=el(`<div class="modal-backdrop"><form class="modal-card modal-extra-wide tp-editor" role="dialog" aria-modal="true" aria-labelledby="tpEditorJudul">
     <div class="modal-head"><div><h3 id="tpEditorJudul">Isi TP Semester</h3>
       <p>Kelas ${escapeHtml(session.classId)} · ${escapeHtml(session.academicYear)} · ${mapel.length} mata pelajaran</p></div>
@@ -83,12 +113,23 @@ export function bukaEditorTp(session,done){
       <div class="tp-editor-semester">${kotak(subject,1)}${kotak(subject,2)}</div></section>`).join('')
       ||'<p>Tidak ada mata pelajaran aktif yang memiliki CP pada kelas ini.</p>'}</div>
     <div class="login-error hidden" data-error></div>
-    <div class="modal-actions"><button type="button" class="btn btn-light" data-cancel>Batal</button>
+    <div class="modal-actions"><button type="button" class="btn btn-light tp-editor-bawaan" data-bawaan${mapel.length?'':' disabled'}>Isi Kotak Kosong dari TP Bawaan</button>
+      <button type="button" class="btn btn-light" data-cancel>Batal</button>
       <button type="submit" class="btn btn-primary"${mapel.length?'':' disabled'}>Simpan TP Semester</button></div></form></div>`);
   document.body.append(modal);
   const tutup=()=>modal.remove();
   modal.querySelector('[data-close]').onclick=tutup;
   modal.querySelector('[data-cancel]').onclick=tutup;
+  /* Hanya mengisi kotak yang masih kosong di layar; belum tersimpan sebelum guru menekan Simpan. */
+  modal.querySelector('[data-bawaan]').onclick=()=>{
+    let diisi=0;
+    for(const area of modal.querySelectorAll('[data-tp]')){
+      if(area.value.trim())continue;
+      const daftar=tpBawaan(area.dataset.tp,session.classId,Number(area.dataset.semester));
+      if(daftar.length){area.value=daftar.map(item=>item.name).join('\n');area.rows=tinggiKotak(area.value);diisi+=1;}
+    }
+    toast(diisi?`${diisi} kotak diisi TP Bawaan. Periksa atau ubah, lalu tekan Simpan TP Semester.`:'Tidak ada kotak kosong yang dapat diisi TP Bawaan.');
+  };
   modal.querySelector('form').onsubmit=event=>{
     event.preventDefault();
     const galat=modal.querySelector('[data-error]');galat.classList.add('hidden');
@@ -122,6 +163,8 @@ export function kartuTpSemester(session,subjectId){
   return `<section class="card tp-semester-card"><div class="section-head"><div><h3>TP Semester Sekolah</h3>
     <p>${status} Mapel ini: Semester 1 ${jumlah[1]} TP · Semester 2 ${jumlah[2]} TP.</p></div>
     <div class="row-actions"><button class="btn btn-primary btn-small" data-tp-isi>${icon('edit',15)} Isi TP Semester</button>
+      <button class="btn btn-light btn-small" data-tp-bawaan>Pakai TP Bawaan</button>
       <button class="btn btn-light btn-small" data-tp-template>Download Template TP</button>
+      <button class="btn btn-light btn-small" data-tp-bawaan-unduh>Download TP Bawaan</button>
       <button class="btn btn-light btn-small" data-tp-import>Import TP</button></div></div></section>`;
 }

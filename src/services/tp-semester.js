@@ -1,5 +1,6 @@
 import { CLASSES } from '../data/constants.js';
 import { capaianPembelajaran } from '../data/curriculum-cp.js';
+import { kelasTpBawaan, tpBawaan } from '../data/tp-bawaan.js';
 import { phaseForClassId } from '../data/learning-objective-defaults.js';
 import { cariElemenTp, listTpSekolah, normalTpSemester, tambahTpSekolahMassal, tebakElemenTp, MAKS_NAMA_BUTIR } from './cp-butir.js';
 import { cellText, createWorkbookBytes, isExcelFileName, readWorkbookRows } from './excel.js';
@@ -209,4 +210,64 @@ export function ringkasanTpSekolah(session){
     },0);
     return {classId,semester1:hitung(1),semester2:hitung(2)};
   });
+}
+
+/* ------------------------------------------------------------------- TP Bawaan (v1.4.47) */
+
+/* PAKAI TP BAWAAN: mengisi TP Semester dari TP bawaan turunan CP (data/tp-bawaan.js).
+   - Guru: seluruh mapel aktif kelasnya. Admin: seluruh rombel 1A-6D dan seluruh mapel.
+   - Hanya semester yang BELUM berisi TP sekolah aktif yang diisi. TP yang sudah diketik atau
+     diimpor sekolah tidak pernah ditimpa, diubah, atau dinonaktifkan.
+   - Hasilnya TP sekolah biasa: dapat diedit lewat Isi TP Semester. Nilai yang sudah ada tidak
+     berubah. */
+export function rencanaTpBawaan(session){
+  if(session?.role!=='admin'&&session?.role!=='teacher')throw new Error('Hanya Admin atau Guru yang dapat memakai TP Bawaan.');
+  const rombel=adalahAdmin(session)?[...CLASSES]:[session.classId];
+  const mapel=mapelUntuk(session);
+  const entri=[];
+  let kotakDiisi=0,kotakDilewati=0;
+  for(const classId of rombel){
+    const tingkat=tingkatOf(classId);
+    for(const subject of mapel){
+      if(!cpBerlaku(tingkat,subject.id))continue;
+      for(const semester of [1,2]){
+        const bawaan=tpBawaan(subject.id,tingkat,semester);
+        if(!bawaan.length)continue;
+        const ada=listTpSekolah(session,subject.id,{classId,tpSemester:semester}).some(item=>item.active!==false);
+        if(ada){kotakDilewati+=1;continue;}
+        kotakDiisi+=1;
+        for(const tp of bawaan)entri.push({classId,subjectId:subject.id,tpSemester:semester,name:tp.name,elementId:tp.elementId});
+      }
+    }
+  }
+  return {entri,kotakDiisi,kotakDilewati,rombel};
+}
+
+export function pakaiTpBawaan(session){
+  const rencana=rencanaTpBawaan(session);
+  const hasil=tambahTpSekolahMassal(session,rencana.entri);
+  return {...hasil,kotakDiisi:rencana.kotakDiisi,kotakDilewati:rencana.kotakDilewati};
+}
+
+/* Berkas Excel berisi seluruh TP bawaan, berformat sama dengan Template TP sehingga sekolah
+   dapat menyuntingnya di Excel lalu mengimpornya kembali lewat Import TP. */
+export function tpBawaanRows(session){
+  const tingkatList=adalahAdmin(session)?[1,2,3,4,5,6]:[tingkatOf(session.classId)].filter(Boolean);
+  const mapel=mapelUntuk(session);
+  const rows=[TP_HEADERS];
+  let nomor=0;
+  for(const tingkat of tingkatList)for(const semester of [1,2])for(const subject of mapel){
+    if(!cpBerlaku(tingkat,subject.id)||!kelasTpBawaan(subject.id).includes(tingkat))continue;
+    const kelas=adalahAdmin(session)?String(tingkat):session.classId;
+    for(const tp of tpBawaan(subject.id,tingkat,semester))rows.push([++nomor,kelas,semester,subject.name,subject.id,tp.name,tp.elementName]);
+  }
+  return rows;
+}
+
+export function tpBawaanWorkbook(session){
+  return createWorkbookBytes('TP Bawaan',tpBawaanRows(session),{columnWidths:[6,8,10,34,14,90,34],textColumns:[1]});
+}
+
+export function tpBawaanFileName(session,waktu=new Date()){
+  return tpTemplateFileName(session,waktu).replace('TEMPLATE-TP-SEMESTER','TP-BAWAAN');
 }
