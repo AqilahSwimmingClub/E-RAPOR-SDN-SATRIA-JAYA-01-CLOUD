@@ -334,6 +334,103 @@ html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat-value{font-family
 html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat-label{color:var(--t-tinta);font-weight:700}
 html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat-foot{color:var(--t-tinta);font-weight:600}
 
+/* Pastel Ceria (v1.4.63), mengikuti contoh ke-3 pemilik:
+   - Papan menu: SATU panel pastel bersudut bulat yang melayang (bermargin, tidak menempel ke
+     bawah), foto bersudut bulat, sapaan "Hai, nama", menu aktif berupa pil putih timbul, kartu
+     "Alur Rapor" berwarna di bawah menu. Berlaku di semua halaman selama gaya ini dipilih.
+   - Dashboard: spanduk sapaan pastel berisi gambar tema (kotak bulat) + salam + tombol
+     "Lanjutkan" ke langkah alur berikutnya; kartu angka pastel berbeda warna; kartu krem
+     bergaya clay (timbul lembut); spanduk kutipan di bawah.
+   - Bentuk tombol dirapikan: sudut bulat seragam.
+   Semua warna pastel = warna tema yang dicampur krem, jadi selalu senada dengan tema. */
+.brand-sapa,.sidebar-kartu,.dash-sapa-aksi{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"]{
+  --ceria-krem:rgb(255,252,246);
+  --ceria-panel:rgb(226,238,232);--ceria-panel:color-mix(in srgb,var(--t-utama) 18%,rgb(248,246,240));
+  --ceria-hangat:rgb(253,224,206);--ceria-hangat:color-mix(in srgb,var(--t-aktif) 34%,rgb(255,246,238));
+  --ceria-bayang:0 12px 26px rgba(60,50,40,.12),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 rgba(60,50,40,.06)}
+@media (min-width:768px){
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar{height:auto;max-height:calc(100dvh - 28px);align-self:start;top:14px;
+  margin:14px 0 14px 14px;padding:18px 12px;border-radius:30px;border:1px solid rgba(255,255,255,.85);
+  background:var(--ceria-panel);box-shadow:0 18px 40px rgba(40,50,45,.16),inset 0 2px 0 rgba(255,255,255,.9)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-spacer{display:none}
+}
+@media (max-width:767px){
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar{top:12px;left:12px;height:auto;max-height:calc(100dvh - 24px);border-radius:26px;
+  background:var(--ceria-panel);border:0;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-spacer{display:none}
+}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar{color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-photo{width:92px;height:92px;border-radius:26px;border:4px solid rgb(255,255,255);
+  box-shadow:0 10px 22px rgba(40,50,45,.18)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-title{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand>div{display:flex;flex-direction:column;align-items:center}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-sapa{order:-1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-sub{color:var(--t-redup);font-size:11px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-sapa{display:block;font-size:17px;font-weight:800;color:var(--t-tinta);margin-top:4px;
+  overflow-wrap:anywhere}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-section{color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group-toggle,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-item{color:var(--t-tinta);border-radius:16px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group-toggle:not(.active):hover,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-item:not(.active):hover,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group.active-ancestor>.nav-group-toggle:not(.active){background:rgba(255,255,255,.5);color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group-toggle.active,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-item.active{background:var(--ceria-krem);color:var(--t-utama);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 8px 18px rgba(40,50,45,.14)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-footer{border-top-color:rgba(60,70,65,.14)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .logout-btn{color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  margin-top:12px;padding:16px 12px;border-radius:22px;background:var(--ceria-hangat);color:var(--t-tinta);box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu .icon{color:var(--t-utama)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu strong{font-size:14px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu span{font-size:11.5px;line-height:1.4;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu .btn{margin-top:4px;border-radius:999px;min-height:36px;padding:8px 18px}
+@media (min-width:768px) and (max-height:900px){html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu{display:none}}
+/* Tombol rapi: sudut bulat seragam. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .btn{border-radius:14px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .tab{border-radius:12px}
+/* Dashboard: spanduk sapaan. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sampul{display:grid;grid-template-columns:minmax(140px,34%) minmax(0,1fr);align-items:center;
+  gap:clamp(12px,2.2vw,26px);order:-3;padding:clamp(12px,2vw,20px);border-radius:28px;border:1px solid rgba(255,255,255,.85);
+  background:linear-gradient(115deg,var(--ceria-hangat),color-mix(in srgb,var(--t-utama) 12%,var(--ceria-krem)));box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .tema-pita{display:block;height:clamp(120px,20vh,200px);margin:0;border-radius:22px;
+  border:4px solid rgb(255,255,255);box-shadow:0 10px 22px rgba(40,50,45,.16)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa{display:flex;flex-direction:column;align-items:flex-start;gap:4px;color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-salam{font-size:clamp(14px,1.8vw,17px);font-weight:700;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-nama{font-size:clamp(21px,2.8vw,32px);font-weight:850;line-height:1.15}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-ket{font-size:clamp(12px,1.4vw,14px);color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-aksi{display:inline-flex;margin-top:10px;border-radius:999px;max-width:100%;
+  white-space:normal;text-align:left}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-bagian-angka{order:-2}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-bagian-hero{order:-1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-text{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero{grid-template-columns:minmax(0,1fr)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-gauges{justify-content:center}
+/* Kartu-kartu clay. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-panel{background:var(--ceria-krem);border:1px solid rgba(255,255,255,.9);border-radius:24px;box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat{--rona-kartu:var(--t-utama);border-radius:22px;border:1px solid rgba(255,255,255,.9);
+  background:rgb(236,244,240);background:color-mix(in srgb,var(--rona-kartu) 17%,var(--ceria-krem));box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat:nth-child(2){--rona-kartu:rgb(240,128,110)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat:nth-child(3){--rona-kartu:var(--t-aktif)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat:nth-child(4){--rona-kartu:rgb(120,150,220)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat::after{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon{width:40px;height:40px;border-radius:14px;border:0;color:var(--t-tinta);
+  background:color-mix(in srgb,var(--rona-kartu) 45%,rgb(255,255,255));box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 4px 10px rgba(40,50,45,.12)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-value,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-foot{color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label{font-weight:700}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-kutip{display:block;order:20;padding:16px 20px;border-radius:24px;text-align:center;
+  font-size:clamp(14px,1.6vw,17px);font-weight:750;color:var(--t-tinta);border:1px solid rgba(255,255,255,.9);
+  background:color-mix(in srgb,var(--t-utama) 20%,var(--ceria-krem));box-shadow:var(--ceria-bayang)}
+@media (max-width:600px){
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sampul{grid-template-columns:minmax(0,1fr)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .tema-pita{height:clamp(130px,22vh,190px)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 /* Alur di Depan: panel Alur Pengerjaan Rapor naik ke paling atas, pita gambar mengecil. */
 html[data-di-aplikasi][data-gaya-dashboard="fokus"] .dash-bagian-alur{order:-2}
 /* .dash-sampul memakai display:contents, jadi order dipasang pada isinya (pita gambar). */

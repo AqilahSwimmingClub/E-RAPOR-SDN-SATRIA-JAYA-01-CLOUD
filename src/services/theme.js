@@ -31,15 +31,17 @@ export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa']);
    v1.4.61: berlaku juga pada tampilan bawaan Langit Biru (gambarnya = gambar halaman Masuk
    bawaan, sehingga dashboard dan halaman Masuk tetap senada), dan gaya baru "Panggung Kaca".
    v1.4.62: gaya "Lukisan Alam" - papan menu kiri menjadi panel melayang (tidak sampai bawah).
+   v1.4.63: gaya "Pastel Ceria" - panel menu pastel melayang dengan sapaan, spanduk sapaan
+   bergambar tema dengan tombol Lanjutkan, kartu pastel bergaya clay.
    Gaya lain tetap memakai papan menu bawaan setinggi layar. */
-export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','panggung','lukis','fokus','angka']);
+export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','panggung','lukis','ceria','fokus','angka']);
 export const FOLDER_GAYA_DASHBOARD=Object.freeze([
   Object.freeze({id:'klasik',nama:'Klasik',isi:Object.freeze(['standar','ringkas'])}),
-  Object.freeze({id:'bergambar',nama:'Bergambar',isi:Object.freeze(['panggung','lukis','sampul','sapa'])}),
+  Object.freeze({id:'bergambar',nama:'Bergambar',isi:Object.freeze(['panggung','lukis','ceria','sampul','sapa'])}),
   Object.freeze({id:'kerja',nama:'Fokus Kerja',isi:Object.freeze(['fokus','angka'])})
 ]);
 export const NAMA_GAYA_DASHBOARD=Object.freeze({
-  standar:'Standar',ringkas:'Ringkas',sampul:'Sampul Besar',sapa:'Sapaan',panggung:'Panggung Kaca',lukis:'Lukisan Alam',fokus:'Alur di Depan',angka:'Angka di Depan'
+  standar:'Standar',ringkas:'Ringkas',sampul:'Sampul Besar',sapa:'Sapaan',panggung:'Panggung Kaca',lukis:'Lukisan Alam',ceria:'Pastel Ceria',fokus:'Alur di Depan',angka:'Angka di Depan'
 });
 
 /* Salam menurut jam setempat untuk gaya Kartu Sapaan (v1.4.55). */

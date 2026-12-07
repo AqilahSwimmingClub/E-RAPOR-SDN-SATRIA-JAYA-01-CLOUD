@@ -100,11 +100,28 @@ test('K. Lukisan Alam (v1.4.62): papan menu melayang hanya pada gaya ini, kartu 
   /* Papan menu bawaan (setinggi layar) tidak diubah: setiap aturan .sidebar di bagian ini
      terikat pada gaya lukis. */
   for(const p of aturan.match(/[^{}]*\.sidebar[^{]*\{/g)||[])
-    assert.match(p,/data-gaya-dashboard="lukis"|^\s*\.sidebar-kutip\{$/,p);
+    assert.match(p,/data-gaya-dashboard="(?:lukis|ceria)"|^\s*\.sidebar-kutip\{$|\.sidebar-kartu,/,p);
   assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.sidebar-spacer\{display:none\}/,'panel tidak memanjang sampai bawah');
   assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.nav\{flex:0 1 auto/);
   assert.match(aturan,/--lukis-panel:color-mix\(in srgb,color-mix\(in srgb,var\(--t-tinta\)/);
   assert.match(aturan,/\.dash-stat:nth-child\(2\)\{--rona-kartu:var\(--t-aktif\)\}/);
   assert.match(aturan,/left bottom\/100% 42px no-repeat/,'bukit hanya di jalur bawah, tidak di belakang tulisan');
   assert.match(read('src/ui/layout.js'),/<div class="sidebar-kutip" aria-hidden="true">/);
+});
+
+test('L. Pastel Ceria (v1.4.63): panel menu pastel melayang, spanduk sapaan dengan tombol Lanjutkan',()=>{
+  assert.ok(GAYA_DASHBOARD.includes('ceria'));
+  assert.ok(FOLDER_GAYA_DASHBOARD.find(f=>f.id==='bergambar').isi.includes('ceria'));
+  assert.equal(NAMA_GAYA_DASHBOARD.ceria,'Pastel Ceria');
+  const aturan=bagianGaya.replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.match(aturan,/\.brand-sapa,\.sidebar-kartu,\.dash-sapa-aksi\{display:none\}/,'gaya lain tidak berubah');
+  assert.match(aturan,/\[data-gaya-dashboard="ceria"\] \.sidebar\{height:auto;max-height:calc\(100dvh - 28px\)/,'tidak sampai bawah');
+  assert.match(aturan,/--ceria-panel:color-mix\(in srgb,var\(--t-utama\)/,'warna dari tema');
+  assert.match(aturan,/\[data-gaya-dashboard="ceria"\] \.btn\{border-radius:14px\}/,'tombol rapi seragam');
+  const layout=read('src/ui/layout.js');
+  assert.match(layout,/<div class="brand-sapa">Hai, \$\{escapeHtml\(profile\.name\)\} 👋<\/div>/);
+  assert.match(layout,/data-ke-alur/);
+  const dash=read('src/pages/dashboard.js');
+  assert.match(dash,/const lanjut=langkah\.find\(item=>item\.berikutnya\)\|\|null;/);
+  assert.match(dash,/class="btn btn-primary dash-sapa-aksi" data-alur-route="\$\{escapeHtml\(lanjut\.route\)\}"/);
 });

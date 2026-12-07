@@ -159,6 +159,8 @@ export function renderDashboard(session){
 
   /* Pita gambar tema (v1.4.27): tersembunyi pada tampilan bawaan, tampil hanya saat tema
      bergambar aktif. Murni gambar tanpa teks, jadi tidak ada tulisan yang bisa tenggelam. */
+  /* Tombol "Lanjutkan" di spanduk sapaan (gaya Pastel Ceria) = langkah alur berikutnya. */
+  const lanjut=langkah.find(item=>item.berikutnya)||null;
   /* Gaya Dashboard (v1.4.60): setiap bagian diberi penanda dash-bagian-* supaya gaya pilihan
      guru dapat MENYUSUN ULANG bagian lewat CSS (order) tanpa kode tambahan. Sapaan .dash-sapa
      hanya tampil pada gaya Sapaan; teks salamnya dihitung sekali saat dashboard dibuka (tanpa
@@ -168,7 +170,7 @@ export function renderDashboard(session){
   const root=el(`<div class="dash">
     <div class="dash-sampul dash-bagian-sampul">
       <div class="tema-pita" aria-hidden="true"></div>
-      <div class="dash-sapa"><span class="dash-sapa-salam">${escapeHtml(salamWaktu())},</span><strong class="dash-sapa-nama">${escapeHtml(profile.name)}</strong><span class="dash-sapa-ket">${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</span></div>
+      <div class="dash-sapa"><span class="dash-sapa-salam">${escapeHtml(salamWaktu())},</span><strong class="dash-sapa-nama">${escapeHtml(profile.name)}</strong><span class="dash-sapa-ket">${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</span>${lanjut?`<button type="button" class="btn btn-primary dash-sapa-aksi" data-alur-route="${escapeHtml(lanjut.route)}">${icon('activity',17)} Lanjutkan: ${escapeHtml(lanjut.judul)}</button>`:''}</div>
     </div>
     <div class="dash-isi">
     <section class="dash-hero dash-bagian-hero">

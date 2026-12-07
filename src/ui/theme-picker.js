@@ -35,6 +35,7 @@ function kartuFolder(kategori,folder,pref){
 /* Gaya Dashboard (v1.4.60): pratinjau berupa kotak-kotak CSS (tanpa gambar) yang
    menggambarkan susunan dashboard, dikelompokkan dalam folder Klasik / Bergambar / Fokus Kerja. */
 const SKEMA_DASHBOARD={
+  ceria:'<span style="display:flex;gap:3px;flex:1 1 auto"><i style="width:22%;background:rgba(170,205,190,.9);border-radius:6px"></i><span style="flex:1;display:flex;flex-direction:column;gap:3px"><i style="height:16px;border-radius:6px;background:linear-gradient(90deg,rgba(14,165,233,.5) 0 34%,rgba(253,200,170,.95) 34%)"></i><i style="height:12px;background:repeating-linear-gradient(90deg,rgba(170,215,190,.95) 0 23%,transparent 23% 25.5%,rgba(253,190,170,.95) 25.5% 48.5%,transparent 48.5% 51%,rgba(253,226,150,.95) 51% 74%,transparent 74% 76.5%,rgba(180,200,240,.95) 76.5%)"></i><i class="s-isi" style="flex:1;background:rgba(255,252,246,.98);border:1px solid rgba(15,23,42,.12);border-radius:6px"></i></span></span>',
   lukis:'<span style="display:flex;gap:3px;flex:1 1 auto"><i style="width:22%;height:70%;align-self:flex-start;background:rgba(80,86,78,.8);border-radius:4px"></i><span style="flex:1;display:flex;flex-direction:column;gap:3px"><i class="s-gbr" style="height:12px"></i><i style="height:14px;background:repeating-linear-gradient(90deg,rgba(214,160,110,.75) 0 22%,transparent 22% 26%)"></i><i class="s-isi" style="flex:1;background:rgba(245,236,224,.95);border:1px solid rgba(15,23,42,.15)"></i></span></span>',
   standar:'<i class="s-gbr" style="height:16px"></i><i class="s-judul"></i><i class="s-alur"></i><i class="s-angka"></i><i class="s-isi"></i>',
   ringkas:'<i class="s-judul"></i><i class="s-alur"></i><i class="s-angka"></i><i class="s-isi"></i>',
@@ -51,6 +52,7 @@ const KET_GAYA_DASHBOARD={
   sapa:'Salam sesuai waktu dan nama di atas gambar.',
   panggung:'Gambar lebar di atas, isi dalam bingkai kaca gelap bertepi cahaya.',
   lukis:'Papan menu melayang, kartu krem berhias bukit warna tema, judul huruf klasik.',
+  ceria:'Menu pastel melayang dengan sapaan, spanduk bergambar, kartu pastel timbul.',
   fokus:'Alur Pengerjaan Rapor paling atas.',
   angka:'Kartu angka besar tepat di bawah judul.'
 };
