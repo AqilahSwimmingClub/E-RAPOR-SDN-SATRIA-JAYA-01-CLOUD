@@ -433,7 +433,8 @@ test('O1. Hanya Admin yang dapat menyimpan pengaturan dan dokumen kelulusan',()=
 
 test('N1. Menu dan submenu memakai nomenklatur TRANSKRIP-SKL-SKKB',()=>{
   const navigasi=read('src/data/navigation.js');
-  assert.match(navigasi,/group\('admin-transcript','TRANSKRIP-SKL-SKKB'/);
+  /* v1.4.58: grup diberi nomor langkah (7) sesuai urutan kerja Admin. */
+  assert.match(navigasi,/group\('admin-transcript','7\. TRANSKRIP-SKL-SKKB'/);
   for(const label of ['Pengaturan TRANSKRIP-SKL-SKKB','Nomor & Status Dokumen',
     'Input Nilai TRANSKRIP-SKL','Import Data & Nilai','Cetak TRANSKRIP-SKL-SKKB'])
     assert.ok(navigasi.includes(label),`submenu ${label} tersedia`);

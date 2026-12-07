@@ -7,7 +7,9 @@ let listener=()=>{};
 const LEGACY_ALIASES=Object.freeze({
   admin:Object.freeze({
     students:'reference-students',reference:'reference-school',settings:'backup',
-    progress:'admin-progress',transcript:'transcript-input',print:'print-report'
+    progress:'admin-progress',transcript:'transcript-input',print:'print-report',
+    /* v1.4.58: menu ganda Mapping Mapel di grup Transkrip dihapus; halamannya sama. */
+    'transcript-mapping':'reference-mapping'
   }),
   teacher:Object.freeze({
     students:'student-update','completeness-input':'student-update',

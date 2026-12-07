@@ -174,7 +174,7 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
 
   qs('.password-toggle',root).onclick=()=>{const password=qs('#password',root);const tampil=password.type==='password';password.type=tampil?'text':'password';qs('.password-toggle',root).setAttribute('aria-label',tampil?'Sembunyikan password':'Tampilkan password');};
   root.querySelector('[data-activate]').onclick=()=>onActivate?.();
-  qs('#forgot',root).onclick=()=>{if(role==='teacher'){toast('Password Guru direset oleh Admin melalui Data Pengguna.','warning');return;}if(!adminActivated){onActivate?.();return;}openAdminRecovery();};
+  qs('#forgot',root).onclick=()=>{if(role==='teacher'){toast('Password Guru direset oleh Admin melalui menu Akun Guru & Penugasan.','warning');return;}if(!adminActivated){onActivate?.();return;}openAdminRecovery();};
   qs('#loginForm',root).onsubmit=async event=>{
     event.preventDefault();
     const errorBox=qs('#loginError',root),button=root.querySelector('[data-login]');

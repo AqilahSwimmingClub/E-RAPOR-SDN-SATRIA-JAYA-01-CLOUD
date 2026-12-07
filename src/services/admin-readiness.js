@@ -50,6 +50,15 @@ function punyaCapaian(konteks,subjectId){
   try{return listObjectivesForAssessment(konteks,subjectId,{activeOnly:true}).length>0;}catch{return false;}
 }
 
+/* Mapel aktif rombel Guru yang masih wajib tetapi belum punya Butir CP / TP aktif (v1.4.58).
+   Dipakai panel Alur Pengerjaan Rapor di Dashboard Guru; aturannya sama dengan kesiapan Admin. */
+export function mapelTanpaCapaian(session){
+  const mapping=getSubjectMapping(session);
+  const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active);
+  return aktif.filter(item=>wajibPunyaCp(session?.classId,item.id)&&!punyaCapaian(session,item.id))
+    .map(item=>item.name||SUBJECTS_DEFAULT.find(x=>x.id===item.id)?.name||item.id);
+}
+
 export function teacherUsageScopeKey(session){
   return `${String(session?.academicYear||'').trim()}|${String(session?.semester||'').trim()}`;
 }
@@ -173,13 +182,13 @@ export function getAdminReadiness(session){
 
   const items=[
     {id:'school-identity',label:'Identitas sekolah',done:isi(school.name)&&isi(school.npsn),
-      reason:'Nama sekolah dan NPSN diisi melalui Data Referensi → Data Sekolah.'},
+      reason:'Nama sekolah dan NPSN diisi melalui menu 2. Data Sekolah → Data Sekolah.'},
     {id:'principal',label:'Kepala sekolah',done:isi(school.principalName)&&isi(school.principalNip),
       reason:'Nama dan NIP Kepala Sekolah dipakai pada seluruh dokumen dan tanda tangan.'},
     {id:'period',label:'Tahun pelajaran dan semester aktif',done:isi(session?.academicYear)&&isi(session?.semester),
       reason:'Tahun pelajaran dan semester ditentukan saat masuk aplikasi.'},
     {id:'class-teachers',label:'Rombel dan wali kelas',done:rombel.length>0,
-      reason:'Isi identitas wali kelas pada Data Referensi → Data Guru untuk rombel yang dipakai.'},
+      reason:'Isi identitas wali kelas pada menu 2. Data Sekolah → Data Guru untuk rombel yang dipakai.'},
     {id:'subject-mapping',label:'Mapping mata pelajaran',done:rombel.length>0&&cekMapping.length===rombel.length,
       reason:'Setiap rombel yang dipakai harus punya mata pelajaran aktif pada Mapping Mata Pelajaran.'},
     {id:'assessment-settings',label:'Bobot penilaian dan KKTP',done:rombel.length>0&&cekPenilaian.length===rombel.length,

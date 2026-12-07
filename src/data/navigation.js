@@ -12,62 +12,76 @@ function group(id,label,icon,children){return Object.freeze({id,label,icon,child
    Dapodik, transkrip, backup, pembaruan, serta monitoring seluruh sekolah tidak muncul pada
    Guru. Yang dihapus hanyalah AKSES yang menduplikasi; layanan dan datanya tetap utuh. */
 
+/* SUSUNAN MENU v1.4.58 - BERURUTAN SESUAI PROSES PENGERJAAN RAPOR.
+   Permintaan pemilik: menu diurutkan mengikuti urutan kerja sampai rapor jadi, supaya Admin dan
+   Guru tidak bingung harus mulai dari mana. Setiap grup diberi nomor langkah. Dashboard memuat
+   panel "Alur Pengerjaan Rapor" dengan urutan yang sama.
+
+   ADMIN: 1 Dapodik (opsional, mengisi data otomatis) -> 2 Data Sekolah -> 3 Mapel & CP ->
+          4 Akun Guru (lalu buka e-Rapor untuk Guru) -> 5 Dokumen Rapor (logo, TTD, tanggal) ->
+          6 Pantau Penilaian -> 7 Transkrip kelas 6 -> Sistem.
+   GURU:  1 Data Kelas -> 2 Pembelajaran (CP, KKTP, nilai, sikap) -> 3 Kegiatan -> 4 Kehadiran ->
+          5 Olah Rapor -> 6 Cetak Rapor -> Akun.
+
+   Dihapus: "Mapping Mapel" di grup Transkrip - halamannya SAMA PERSIS dengan Data Referensi ->
+   Mapping Mata Pelajaran (renderSubjectMapping yang sama), jadi hanya menggandakan menu. Route
+   lamanya dialihkan ke Mapping Mata Pelajaran (router LEGACY_ALIASES). Grup kecil JARINGAN
+   SEKOLAH, BACKUP & RESTORE, dan AKUN Admin digabung menjadi satu grup SISTEM. Tidak ada
+   layanan atau data yang dihapus. */
 export const NAVIGATION=Object.freeze({
   admin:Object.freeze([
     group('main','UTAMA','grid',[
       item('dashboard','Dashboard','grid','dashboard'),
       item('profile','Profil','user','profile')
     ]),
-    group('dapodik','DAPODIK','database',[
+    group('dapodik','1. DAPODIK (OPSIONAL)','database',[
       item('dapodik-service','Web Service Dapodik','settings','dapodik-service'),
       item('dapodik-pull','Ambil Data Dapodik','download','dapodik-pull'),
       item('dapodik-push','Kirim Nilai ke Dapodik','upload','dapodik-push')
     ]),
-    group('users','DATA PENGGUNA','users',[
-      item('teacher-assignments','Akun Guru & Penugasan','users','teacher-assignments'),
-      item('teacher-readiness','Kesiapan Guru','check','teacher-readiness'),
-      item('teacher-access','Hak Akses Guru','settings','teacher-access')
-    ]),
-    group('reference','DATA REFERENSI','database',[
+    group('reference','2. DATA SEKOLAH','database',[
       item('reference-school','Data Sekolah','school','reference-school'),
+      item('reference-classes','Data Kelas/Rombel','grid','reference-classes'),
       item('reference-teachers','Data Guru','users','reference-teachers'),
       item('reference-students','Data Siswa','users','reference-students'),
-      item('student-handover','Serah Terima Siswa','shuffle','student-handover'),
-      item('reference-classes','Data Kelas/Rombel','grid','reference-classes'),
+      item('student-handover','Serah Terima Siswa','shuffle','student-handover')
+    ]),
+    group('admin-learning','3. MAPEL & PEMBELAJARAN','target',[
       item('reference-subjects','Mata Pelajaran','book','reference-subjects'),
-      item('reference-learning','Pembelajaran / CP','target','reference-learning'),
       item('reference-mapping','Mapping Mata Pelajaran','shuffle','reference-mapping'),
-      /* Dua butir berikut adalah konfigurasi dokumen milik Admin dan tidak punya pemilik lain;
-         menghapusnya membuat logo, tanda tangan, dan tanggal rapor tidak dapat diatur lagi. */
+      item('reference-learning','Pembelajaran / CP','target','reference-learning')
+    ]),
+    group('users','4. AKUN GURU','users',[
+      item('teacher-assignments','Akun Guru & Penugasan','users','teacher-assignments'),
+      item('teacher-readiness','Kesiapan Guru','check','teacher-readiness')
+    ]),
+    /* Konfigurasi dokumen milik Admin yang tidak punya pemilik lain; tanpa ini logo, tanda
+       tangan, dan tanggal rapor tidak dapat diatur. */
+    group('admin-document','5. DOKUMEN RAPOR','printer',[
       item('reference-branding','Logo dan Tanda Tangan','image','reference-branding'),
       item('reference-report-date','Tanggal Rapor','calendar','reference-report-date')
     ]),
-    group('admin-monitoring','MONITORING','chart',[
+    group('admin-monitoring','6. PANTAU PENILAIAN','chart',[
       item('assessment-status','Status Penilaian','check','assessment-status'),
+      item('teacher-access','Hak Akses Guru','settings','teacher-access'),
       item('assessment-statistics','Statistik Nilai','chart','assessment-statistics'),
       item('admin-progress','Perkembangan Nilai','chart','admin-progress'),
       item('admin-progress-graph','Grafik Nilai','chart','admin-progress-graph')
     ]),
-    /* Modul ini menerbitkan TIGA dokumen kelulusan dari satu kumpulan data yang sama, jadi
-       namanya menyebut ketiganya. Route id lama dipertahankan supaya tautan, pintasan, dan
-       data yang sudah tersimpan tidak putus - yang berubah adalah nama yang dibaca pengguna. */
-    group('admin-transcript','TRANSKRIP-SKL-SKKB','file',[
+    /* Modul ini menerbitkan TIGA dokumen kelulusan kelas 6 dari satu kumpulan data yang sama.
+       Route id lama dipertahankan supaya tautan dan data yang tersimpan tidak putus. */
+    group('admin-transcript','7. TRANSKRIP-SKL-SKKB','file',[
       item('transcript-settings','Pengaturan TRANSKRIP-SKL-SKKB','settings','transcript-settings'),
       item('transcript-number-import','Nomor & Status Dokumen','edit','transcript-number-import'),
-      item('transcript-mapping','Mapping Mapel','shuffle','transcript-mapping'),
       item('transcript-input','Input Nilai TRANSKRIP-SKL','edit','transcript-input'),
       item('transcript-import','Import Data & Nilai','upload','transcript-import'),
       item('transcript-print','Cetak TRANSKRIP-SKL-SKKB','printer','transcript-print')
     ]),
-    /* Server LAN adalah pengaturan komputer server, bukan pekerjaan akademik, sehingga ia
-       berdiri sebagai grup Admin tersendiri dan tidak pernah muncul pada menu Guru. */
-    group('admin-jaringan','JARINGAN SEKOLAH','settings',[
-      item('lan-server','Server LAN','settings','lan-server')
-    ]),
-    group('admin-backup','BACKUP & RESTORE','database',[
-      item('backup','Backup & Restore','database','backup')
-    ]),
-    group('admin-account','AKUN','settings',[
+    /* Server LAN, backup, dan akun adalah pengaturan sistem, bukan pekerjaan akademik, jadi
+       berkumpul di satu grup Admin dan tidak pernah muncul pada menu Guru. */
+    group('admin-system','SISTEM','settings',[
+      item('lan-server','Server LAN','settings','lan-server'),
+      item('backup','Backup & Restore','database','backup'),
       item('account-settings','Pengaturan Akun','settings','account-settings'),
       item('about-updates','Tentang & Pembaruan','bell','about-updates')
     ])
@@ -77,34 +91,35 @@ export const NAVIGATION=Object.freeze({
       item('dashboard','Dashboard','grid','dashboard'),
       item('profile','Profil','user','profile')
     ]),
-    group('teacher-class','DATA KELAS','users',[
+    group('teacher-class','1. DATA KELAS','users',[
       item('student-update','Data Siswa','users','student-update'),
       item('student-handover','Serah Terima Siswa','shuffle','student-handover')
     ]),
-    group('teacher-learning','PEMBELAJARAN','target',[
+    group('teacher-learning','2. PEMBELAJARAN','target',[
       item('objectives','Capaian Pembelajaran','target','objectives'),
       item('weights','KKTP','sliders','weights'),
       item('assessment','Penilaian','edit','assessment'),
       item('attitudes','Penilaian Sikap','activity','attitudes')
     ]),
-    group('teacher-activities','KEGIATAN','activity',[
+    group('teacher-activities','3. KEGIATAN','activity',[
       item('intracurricular-input','Intrakurikuler','activity','intracurricular-input'),
       item('cocurricular-input','Kokurikuler','activity','cocurricular-input'),
       item('extra-input','Ekstrakurikuler','activity','extra-input')
     ]),
-    group('teacher-attendance','KEHADIRAN','calendar',[
+    group('teacher-attendance','4. KEHADIRAN','calendar',[
       item('attendance','Absensi Siswa','calendar','attendance')
     ]),
-    /* Guru adalah pemilik pekerjaan rapor. Input dan kelengkapan yang menentukan isi rapor
-       ikut di sini supaya rapor tetap dapat diselesaikan tanpa bantuan Admin. */
-    group('teacher-report','RAPOR','printer',[
+    /* Guru adalah pemilik pekerjaan rapor: mengolah isi rapor dulu, baru mencetak. */
+    group('teacher-report','5. OLAH RAPOR','edit',[
       item('report-input-form','Input Nilai Rapor','edit','report-input'),
       item('report-import','Import Nilai Rapor','upload','report-import'),
       item('homeroom-note','Catatan Wali Kelas','edit','homeroom-note'),
-      item('promotion-input','Kenaikan Kelas','check','promotion-input'),
+      item('promotion-input','Kenaikan Kelas','check','promotion-input')
+    ]),
+    group('teacher-print','6. CETAK RAPOR','printer',[
       item('print-report','Nilai Rapor','printer','print-report'),
-      item('print-ledger','Leger Rapor','file','print-ledger'),
-      item('print-supplement','Pelengkap Rapor','file','print-supplement')
+      item('print-supplement','Pelengkap Rapor','file','print-supplement'),
+      item('print-ledger','Leger Rapor','file','print-ledger')
     ]),
     group('teacher-account','AKUN','settings',[
       item('account-settings','Pengaturan Akun','settings','account-settings')

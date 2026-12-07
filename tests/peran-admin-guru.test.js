@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ACADEMIC_YEAR, SUBJECTS_DEFAULT } from '../src/data/constants.js';
-import { canAccessRoute, resolveRoute } from '../src/core/router.js';
+import { canAccessRoute, canonicalRoute, resolveRoute } from '../src/core/router.js';
 import { cpNaskahGaps } from '../src/data/curriculum-cp.js';
 import { flattenNavigation, navigationForRole } from '../src/data/navigation.js';
 import { listCpButir, setCpButirActive } from '../src/services/cp-butir.js';
@@ -67,7 +67,9 @@ test('2. Admin tetap memegang seluruh fungsi sistem',()=>{
     'reference-school','reference-teachers','reference-students','student-handover',
     'reference-classes','reference-subjects','reference-learning','reference-mapping',
     'assessment-status','assessment-statistics','admin-progress','admin-progress-graph',
-    'transcript-number-import','transcript-settings','transcript-mapping',
+    /* v1.4.58: 'transcript-mapping' (Mapping Mapel di grup Transkrip) dihapus karena halamannya
+       sama persis dengan reference-mapping; route lamanya dialihkan ke sana. */
+    'transcript-number-import','transcript-settings',
     'transcript-input','transcript-import','transcript-print',
     'backup','account-settings','about-updates',
     /* BARU pada v1.4.0: pengaturan Server LAN. */
@@ -81,8 +83,12 @@ test('2. Admin tetap memegang seluruh fungsi sistem',()=>{
      keputusan tentang komputer server dan siapa yang boleh menjangkaunya - wewenang Admin
      sekolah, bukan pekerjaan akademik seorang wali kelas. Karena itu ia berdiri sebagai grup
      Admin tersendiri, dan test di bawah memastikan ia TIDAK pernah bocor ke menu Guru. */
-  assert.deepEqual(grup,['UTAMA','DAPODIK','DATA PENGGUNA','DATA REFERENSI','MONITORING',
-    'TRANSKRIP-SKL-SKKB','JARINGAN SEKOLAH','BACKUP & RESTORE','AKUN']);
+  /* v1.4.58: permintaan pemilik - grup bernomor sesuai urutan kerja Admin; grup kecil Jaringan,
+     Backup, dan Akun digabung menjadi SISTEM. */
+  assert.deepEqual(grup,['UTAMA','1. DAPODIK (OPSIONAL)','2. DATA SEKOLAH','3. MAPEL & PEMBELAJARAN',
+    '4. AKUN GURU','5. DOKUMEN RAPOR','6. PANTAU PENILAIAN','7. TRANSKRIP-SKL-SKKB','SISTEM']);
+  assert.equal(menu.includes('transcript-mapping'),false,'menu ganda Mapping Mapel dihapus');
+  assert.equal(canonicalRoute('transcript-mapping','admin'),'reference-mapping','tautan lama tetap sampai');
   const menuGuru=rute('teacher');
   assert.equal(menuGuru.includes('lan-server'),false,'Guru tidak pernah memegang pengaturan Server LAN');
   assert.equal(navigationForRole('teacher').some(item=>item.label==='JARINGAN SEKOLAH'),false,
@@ -103,8 +109,9 @@ test('3. Guru memegang seluruh pekerjaan kelasnya',()=>{
     'account-settings',
   ]) assert.ok(menu.includes(route),`Guru memiliki ${route}`);
   const grup=navigationForRole('teacher').map(item=>item.label);
-  assert.deepEqual(grup,['UTAMA','DATA KELAS','PEMBELAJARAN','KEGIATAN','KEHADIRAN',
-    'RAPOR','AKUN']);
+  /* v1.4.58: grup bernomor sesuai urutan kerja Guru; RAPOR dipecah menjadi Olah lalu Cetak. */
+  assert.deepEqual(grup,['UTAMA','1. DATA KELAS','2. PEMBELAJARAN','3. KEGIATAN','4. KEHADIRAN',
+    '5. OLAH RAPOR','6. CETAK RAPOR','AKUN']);
   /* KKTP dan Penilaian memakai halaman yang sudah ada, bukan halaman baru. */
   assert.ok(label('teacher').includes('KKTP'));
   assert.ok(label('teacher').includes('Capaian Pembelajaran'));

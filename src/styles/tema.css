@@ -137,6 +137,10 @@ html[data-tema][data-di-aplikasi] .switch input{accent-color:var(--t-utama)}
 /* -------------------------------------------------- Lencana, ikon, dan grafik */
 html[data-tema][data-di-aplikasi] .badge-a,html[data-tema][data-di-aplikasi] .badge-active,html[data-tema][data-di-aplikasi] .stat-icon,html[data-tema][data-di-aplikasi] .placeholder-icon,
 html[data-tema][data-di-aplikasi] .dash-stat-icon,html[data-tema][data-di-aplikasi] .dash-chip{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .alur-item{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi] .alur-item:hover,html[data-tema][data-di-aplikasi] .alur-item.is-next{border-color:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .alur-teks small{color:var(--t-redup)}
+html[data-tema][data-di-aplikasi] .alur-belum .alur-nomor,html[data-tema][data-di-aplikasi] .alur-proses .alur-nomor,html[data-tema][data-di-aplikasi] .alur-siap .alur-nomor,html[data-tema][data-di-aplikasi] .alur-item.is-next .alur-status{background:var(--t-utama);color:var(--t-teks-utama)}
 html[data-tema][data-di-aplikasi] .badge-inactive{background:var(--t-isian);color:var(--t-redup);border-color:var(--t-garis)}
 html[data-tema][data-di-aplikasi] .student-photo,html[data-tema][data-di-aplikasi] .student-initials,html[data-tema][data-di-aplikasi] .reference-class-grid article>span{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
 html[data-tema][data-di-aplikasi] .student-total strong,html[data-tema][data-di-aplikasi] .leger-card-list b{color:var(--t-aksen)}
