@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.63 uses versionCode 102 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.63');
-  assert.equal(VERSION_CODE,102);
+test('release v1.4.64 uses versionCode 103 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.64');
+  assert.equal(VERSION_CODE,103);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.64: warna gaya dashboard sinkron tema di semua HP (tanpa color-mix), tanpa plakat
+     atas-bawah, tulisan Keluar tidak ganda. Hanya tampilan; database tidak berubah.
 
      Rilis 1.4.63: gaya dashboard Pastel Ceria. Hanya tampilan; tidak ada bentuk database yang
      berubah.
@@ -255,10 +258,10 @@ test('release v1.4.63 uses versionCode 102 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.63-PASTEL-CERIA');
-  /* Rilis sebelumnya bergeser ke 1.4.62 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.64-SINKRON-TEMA-SEMUA-HP');
+  /* Rilis sebelumnya bergeser ke 1.4.63 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.62',versionCode:101});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.63',versionCode:102});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

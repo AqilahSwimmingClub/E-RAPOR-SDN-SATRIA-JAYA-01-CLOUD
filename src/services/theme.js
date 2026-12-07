@@ -289,6 +289,43 @@ export function warnaUntuk(pref){
   return temaById(pref.id)?.warna||null;
 }
 
+/* Warna turunan untuk gaya dashboard (v1.4.64). Dulu dicampur di CSS dengan color-mix(), yang
+   baru dikenal WebView/Chrome 111+. HP Android lama (aplikasi mendukung Android 7) mengabaikannya
+   sehingga semua tema tampil dengan warna cadangan yang sama - tidak sinkron dengan tema.
+   Sekarang campurannya dihitung di sini dan dipasang sebagai variabel CSS biasa, jadi hasilnya
+   sama di semua perangkat. */
+const KREM_PANEL={r:248,g:246,b:240,a:1},KREM={r:255,g:252,b:246,a:1},KREM_HANGAT={r:255,g:246,b:238,a:1},
+  PUTIH_C={r:255,g:255,b:255,a:1},HITAM_C={r:0,g:0,b:0,a:1},ABU_ALAM={r:96,g:100,b:92,a:1};
+const teksRgb=({r,g,b})=>`rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+const tripel=({r,g,b})=>`${Math.round(r)},${Math.round(g)},${Math.round(b)}`;
+const aduk=(atas,bawah,porsi)=>campur({...atas,a:porsi},bawah);
+export const VARIABEL_TURUNAN=Object.freeze(['--t-utama-rgb','--t-aktif-rgb','--t-aksen-rgb','--t-tinta-rgb','--t-campur-rgb',
+  '--t-panggung','--t-lukis-panel','--t-ceria-panel','--t-ceria-hangat','--t-ceria-spanduk','--t-ceria-kutip',
+  '--t-ceria-kartu1','--t-ceria-kartu2','--t-ceria-kartu3','--t-ceria-kartu4',
+  '--t-ceria-ikon1','--t-ceria-ikon2','--t-ceria-ikon3','--t-ceria-ikon4']);
+export function warnaTurunan(warna){
+  try{
+    const [utama,aktif,aksen,tinta]=['utama','aktif','aksen','tinta'].map(k=>{const w=parseWarna(warna[k]);return {...w,a:1};});
+    const lukis=aduk(tinta,ABU_ALAM,0.55);
+    const campuran=aduk(utama,aktif,0.5);
+    return {
+      '--t-utama-rgb':tripel(utama),'--t-aktif-rgb':tripel(aktif),'--t-aksen-rgb':tripel(aksen),'--t-tinta-rgb':tripel(tinta),
+      '--t-campur-rgb':tripel(campuran),
+      '--t-panggung':teksRgb(aduk(tinta,HITAM_C,0.78)),
+      '--t-lukis-panel':`rgba(${tripel(lukis)},.92)`,
+      '--t-ceria-panel':teksRgb(aduk(utama,KREM_PANEL,0.18)),
+      '--t-ceria-hangat':teksRgb(aduk(aktif,KREM_HANGAT,0.34)),
+      '--t-ceria-spanduk':teksRgb(aduk(utama,KREM,0.12)),
+      '--t-ceria-kutip':teksRgb(aduk(utama,KREM,0.2)),
+      /* Empat kartu angka: semuanya dari warna tema (utama, aktif, campuran keduanya, tinta). */
+      '--t-ceria-kartu1':teksRgb(aduk(utama,KREM,0.17)),'--t-ceria-kartu2':teksRgb(aduk(aktif,KREM,0.3)),
+      '--t-ceria-kartu3':teksRgb(aduk(campuran,KREM,0.22)),'--t-ceria-kartu4':teksRgb(aduk(tinta,KREM,0.1)),
+      '--t-ceria-ikon1':teksRgb(aduk(utama,PUTIH_C,0.45)),'--t-ceria-ikon2':teksRgb(aduk(aktif,PUTIH_C,0.6)),
+      '--t-ceria-ikon3':teksRgb(aduk(campuran,PUTIH_C,0.45)),'--t-ceria-ikon4':teksRgb(aduk(tinta,PUTIH_C,0.25))
+    };
+  }catch{return {};}
+}
+
 const kebab=kunci=>kunci.replace(/[A-Z]/g,huruf=>`-${huruf.toLowerCase()}`);
 export const VARIABEL_TEMA=Object.freeze(Object.keys(DAFTAR_TEMA.find(tema=>tema.warna).warna).map(kunci=>`--t-${kebab(kunci)}`));
 
@@ -304,7 +341,7 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const gambar=pref.id===TEMA_SENDIRI?gambarSendiri:tema?.gambar;
   if(!tema||!warna||!gambar){
     delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;
-    [...VARIABEL_TEMA,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
+    [...VARIABEL_TEMA,...VARIABEL_TURUNAN,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
     /* Tampilan bawaan pun boleh memakai gaya dashboard (v1.4.61). Standar = persis seperti dulu. */
     if(GAYA_DASHBOARD.includes(pref.gayaDashboard)&&pref.gayaDashboard!=='standar')root.dataset.gayaDashboard=pref.gayaDashboard;
     else delete root.dataset.gayaDashboard;
@@ -315,6 +352,7 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   root.dataset.gayaDashboard=GAYA_DASHBOARD.includes(pref.gayaDashboard)?pref.gayaDashboard:'standar';
   if(tema.gelap)root.dataset.temaGelap='1';else delete root.dataset.temaGelap;
   for(const [kunci,nilai] of Object.entries(warna))root.style.setProperty(`--t-${kebab(kunci)}`,nilai);
+  for(const [nama,nilai] of Object.entries(warnaTurunan(warna)))root.style.setProperty(nama,nilai);
   /* Alamat gambar dijadikan alamat penuh. url() relatif di dalam variabel CSS dibaca relatif
      terhadap berkas CSS yang memakainya (src/styles/), bukan terhadap halaman, sehingga
      'assets/tema/x.svg' akan dicari di src/styles/assets/ dan gambar tidak pernah tampil. */

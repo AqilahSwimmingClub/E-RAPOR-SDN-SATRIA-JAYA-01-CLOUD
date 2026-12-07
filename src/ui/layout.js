@@ -53,7 +53,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
       <div class="brand"><img class="brand-photo" src="${BRAND_PHOTO}" alt="Pembuat e-Rapor"/><div><div class="brand-title">${escapeHtml(APP_NAME)}</div><div class="brand-sub">${escapeHtml(String(school.name||'').trim()||SCHOOL_PLACEHOLDER)}</div><div class="brand-sapa">Hai, ${escapeHtml(profile.name)} 👋</div></div></div>
       <nav class="nav" data-nav></nav>
       <div class="sidebar-spacer"></div>
-      <div class="sidebar-footer"><div class="nav-section" style="padding-top:0">KELUAR</div><button class="nav-item logout-btn" data-logout>${icon('logout',18)}<span>Keluar</span></button></div>
+      <div class="sidebar-footer"><button class="nav-item logout-btn" data-logout>${icon('logout',18)}<span>Keluar</span></button></div>
       <div class="sidebar-kutip" aria-hidden="true">${icon('school',22)}<span>Mendidik dengan hati,<br/>menilai dengan teliti.</span></div>
       <div class="sidebar-kartu">${icon('check',22)}<strong>Alur Rapor</strong><span>Lihat langkah yang perlu dikerjakan berikutnya.</span><button class="btn btn-primary btn-small" type="button" data-ke-alur>Buka Alur</button></div>
     </aside>
