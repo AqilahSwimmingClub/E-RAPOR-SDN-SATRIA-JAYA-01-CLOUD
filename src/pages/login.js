@@ -6,6 +6,7 @@ import { listLoginSemesters } from '../services/references.js';
 import { authenticate, ensureSecurityBootstrap, getSecurityStatus, recoverAdmin, resetAdminWithOwnerCode, saveSession } from '../services/auth.js';
 import { getInstallationId } from '../services/installation.js';
 import { refreshLicenseForLogin } from '../services/license.js';
+import { salamWaktu } from '../services/theme.js';
 import { icon } from '../ui/icons.js';
 import { el, escapeHtml, qs, toast } from '../ui/dom.js';
 
@@ -69,6 +70,10 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
           <strong>${escapeHtml(schoolLabel.toUpperCase())}</strong>
           <span class="login-brand-tagline">Cerdas • Berkarakter • Berprestasi</span>
         </div>
+      </div>
+      <div class="login-sapa">
+        <h1 class="login-sapa-salam" data-sapa>${escapeHtml(salamWaktu())}</h1>
+        <p class="login-sapa-teks">Selamat datang di e-Rapor. Silakan masuk untuk melanjutkan.</p>
       </div>
       <div class="login-credit">
         <span class="login-credit-lead">${escapeHtml(DEVELOPER_CREDIT_LEAD)}</span>

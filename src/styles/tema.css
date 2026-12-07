@@ -403,6 +403,86 @@ html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-tagl
 @media (max-height:560px) and (orientation:landscape){
   html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{min-height:0;grid-template-columns:var(--kertas) minmax(0,1fr);grid-template-rows:1fr auto;grid-template-areas:"kartu ." "kredit brand"}
 }
+/* ======================================================= Gaya halaman Masuk "Kartu Sapaan" (v1.4.55)
+   Pilihan keempat. Satu kartu besar berwarna kertas tema: nama sekolah di kiri atas, salam sesuai
+   jam (Selamat Pagi/Siang/Sore/Malam) besar di bawahnya, lalu jendela gambar tema di kiri bawah yang
+   memudar ke kertas di bagian atasnya. Formulir Masuk berdiri di panel kaca gelap yang menjorok
+   keluar dari tepi kanan kartu. Gambar jendela = gambar tema, foto sendiri, atau VIDEO/animasi
+   (pasangLatarGerak memasangnya di jendela yang sama). Teks di kertas memakai pasangan tinta/redup/
+   aksen di atas isian yang sudah diuji kontrasnya; panel gelap selalu bertulisan terang. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-stage{display:flex;padding:clamp(14px,3vw,44px)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-stage::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(8,12,24,.42);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout{position:relative;isolation:isolate;margin:auto;--keluar:clamp(28px,4vw,64px);--kolom:min(392px,40%);--pad:clamp(22px,3vw,40px);--sela:clamp(18px,3vw,40px);
+  left:calc(var(--keluar)/-2);width:min(1060px,calc(100% - var(--keluar)));min-height:min(640px,calc(100dvh - 2*clamp(14px,3vw,44px)));
+  background:var(--t-isian);border-radius:32px;box-shadow:0 34px 80px rgba(0,0,0,.42);
+  grid-template-columns:minmax(0,1fr) var(--kolom);grid-template-rows:auto auto minmax(220px,1fr);
+  grid-template-areas:"brand kartu" "sapa kartu" "gambar kartu";gap:0 var(--sela);padding:var(--pad) 0 0 var(--pad)}
+/* Jendela gambar: anak kisi di baris "gambar" selebar kartu (dua kolom), menempel ke tepi kiri & bawah kartu, memudar ke atas. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout::before,
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout>.latar-gerak{grid-row:3;grid-column:1/-1;position:relative;inset:auto;z-index:0;align-self:stretch;
+  margin:clamp(14px,3vh,28px) 0 0 calc(-1*var(--pad));border-radius:0 0 32px 32px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.55) 26%,rgba(0,0,0,1) 48%);mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.55) 26%,rgba(0,0,0,1) 48%)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout::before{content:"";pointer-events:none;
+  background-image:var(--t-lapis),var(--t-gambar);background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand{grid-area:brand;align-self:start;justify-self:start;position:relative;z-index:1;
+  background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;gap:12px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-mark .login-logo{width:clamp(34px,3.2vw,42px);height:clamp(34px,3.2vw,42px)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-app{color:var(--t-aksen);font-size:9.5px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-text strong{color:var(--t-tinta);font-size:clamp(14px,1.25vw,17px);line-height:1.2}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-tagline{color:var(--t-redup);font-size:9.5px;margin-top:2px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa{grid-area:sapa;display:block;position:relative;z-index:1;margin:clamp(22px,5vh,54px) 0 0;max-width:560px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa-salam{margin:0;font-size:clamp(34px,5vw,64px);line-height:1.02;font-weight:800;letter-spacing:-.02em;color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa-teks{margin:10px 0 0;font-size:clamp(13px,1.1vw,15px);line-height:1.5;color:var(--t-redup)}
+/* Pengembang di pojok kiri bawah jendela gambar, di atas pil gelap agar terbaca di gambar apa pun. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit{grid-area:gambar;align-self:end;justify-self:start;z-index:1;margin:0 0 clamp(16px,2.4vw,26px);
+  background:rgba(10,14,28,.62);border:1px solid rgba(255,255,255,.16);border-radius:14px;box-shadow:0 10px 24px rgba(0,0,0,.25);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:9px 14px 9px 22px;max-width:calc(100% - 12px)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit::before{left:10px;background:var(--t-aktif)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-copy{color:rgba(255,255,255,.8)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-name{color:rgba(255,255,255,1)}
+/* Panel formulir kaca gelap (diwarnai sedikit warna utama tema), menjorok keluar tepi kanan kartu. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-card-slot{grid-area:kartu;align-self:center;justify-self:stretch;width:auto;position:relative;z-index:2;
+  margin:clamp(18px,4vh,40px) calc(-1*var(--keluar)) clamp(18px,4vh,40px) 0}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell{width:100%;max-width:none;margin:0;padding:clamp(22px,2.6vw,34px) clamp(20px,2.4vw,32px) 22px;border-radius:26px;
+  background:rgba(14,18,34,.9);background:color-mix(in srgb,var(--t-utama) 16%,rgba(12,15,28,.92));border:1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-crest-row{background:rgba(255,255,255,.94);border-radius:999px;padding:6px 14px;width:max-content;max-width:100%}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell-head{text-align:center}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell-head h2{font-size:clamp(22px,2.2vw,28px);color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell-head p,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .role-btn:not(.active),html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .password-toggle{color:rgba(255,255,255,.74)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .role-switch,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-version{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field:focus-within{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field:focus-within{background:rgba(255,255,255,.12);border-color:var(--t-aktif);box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field:focus-within .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .password-toggle:hover{color:var(--t-aktif)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .input,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .input:focus{background:transparent;border:0;box-shadow:none;color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .input::placeholder{color:rgba(255,255,255,.6)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell select.input option{background:var(--t-isian);color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-link,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-version{color:var(--t-aktif)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-link:hover{color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .login-error{background:rgba(185,59,66,.24);border:1px solid rgba(255,138,148,.45);color:rgb(255,214,218)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-submit{border-radius:12px}
+/* Layar sempit: kartu memenuhi lebar, urutannya nama sekolah - salam - pita gambar - formulir
+   (menindih bawah pita gambar) - pengembang di kaki kartu. Panel tidak lagi menjorok keluar. */
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-stage{padding:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout{left:0;width:100%;min-height:0;border-radius:26px;--pad:18px;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto clamp(170px,46vw,300px) auto auto;
+    grid-template-areas:"brand" "sapa" "gambar" "kartu" "kredit";gap:0;padding:var(--pad)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout::before,
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout>.latar-gerak{margin:-8px calc(-1*var(--pad)) 0;border-radius:0;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 72%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 72%,transparent 100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa{margin:18px 0 0}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa-salam{font-size:clamp(30px,9vw,44px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-text strong{font-size:clamp(13px,3.8vw,16px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-card-slot{margin:-56px 0 0;justify-self:center;width:min(460px,100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell{padding:20px 16px 16px;border-radius:22px;box-shadow:0 14px 28px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit{grid-area:kredit;justify-self:center;margin:26px 0 2px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 0 14px}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit::before{left:0}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-copy{color:var(--t-redup)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-name{color:var(--t-tinta)}
+}
 /* ======================================================= Tanpa papan (v1.4.42)
    Permintaan pemilik: di gaya Panel Gambar & Bingkai Sobek, logo, nama sekolah, slogan, dan
    pengembang berdiri langsung di atas gambar TANPA papan (transparan), untuk semua tema maupun

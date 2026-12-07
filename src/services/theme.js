@@ -24,7 +24,16 @@ export const JENIS_GERAK=Object.freeze(['animasi','video']);
 export const BATAS_GERAK_MB=15;
 /* Gaya halaman Masuk saat tema aktif: papan kaca, bingkai dengan kertas bertepi sobek (v1.4.37),
    atau panel gambar di dalam kartu besar (v1.4.38). */
-export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel']);
+export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa']);
+
+/* Salam menurut jam setempat untuk gaya Kartu Sapaan (v1.4.55). */
+export function salamWaktu(jam=new Date().getHours()){
+  const j=Number(jam);
+  if(j>=4&&j<11)return 'Selamat Pagi';
+  if(j>=11&&j<15)return 'Selamat Siang';
+  if(j>=15&&j<18)return 'Selamat Sore';
+  return 'Selamat Malam';
+}
 
 /* ------------------------------------------------------------------ Hitungan warna (murni) */
 export function parseWarna(teks){
@@ -577,9 +586,11 @@ export async function pasangLatarGerak(panggung){
   const url=await keDataUrl(blob).catch(()=>null);
   if(!url||!panggung.isConnected||document.documentElement.dataset.tema!==TEMA_SENDIRI)return null;
   panggung.querySelectorAll('.latar-gerak').forEach(e=>e.remove());
-  /* Gaya Panel Gambar: video diputar di dalam jendela gambar kartu, tampil utuh. */
+  /* Gaya Panel Gambar: video diputar di dalam jendela gambar kartu, tampil utuh.
+     Gaya Kartu Sapaan: video mengisi jendela gambar di kartu (dipangkas seperti latar). */
   const utuh=pref.gayaMasuk==='panel';
-  const tempat=utuh&&panggung.querySelector('.login-layout')||panggung;
+  const diKartu=utuh||pref.gayaMasuk==='sapa';
+  const tempat=diKartu&&panggung.querySelector('.login-layout')||panggung;
   const wadah=document.createElement('div');
   wadah.className='latar-gerak';wadah.setAttribute('aria-hidden','true');wadah.dataset.jenis=pref.bergerak;
   const video=pref.bergerak==='video';

@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.54 uses versionCode 93 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.54');
-  assert.equal(VERSION_CODE,93);
+test('release v1.4.55 uses versionCode 94 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.55');
+  assert.equal(VERSION_CODE,94);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.55: gaya halaman Masuk keempat "Kartu Sapaan" (salam sesuai jam + gambar tema,
+     formulir di panel gelap). Pilihan disimpan di preferensi tema; tidak ada bentuk data yang berubah.
 
      Rilis 1.4.54: pilihan Format Deskripsi Rapor (Satu kalimat / Dua bagian). Pilihan disimpan
      di `settings` yang sudah ada; tidak ada bentuk data yang berubah.
@@ -227,10 +230,10 @@ test('release v1.4.54 uses versionCode 93 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.54-FORMAT-DESKRIPSI');
-  /* Rilis sebelumnya bergeser ke 1.4.53 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.55-GAYA-KARTU-SAPAAN');
+  /* Rilis sebelumnya bergeser ke 1.4.54 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.53',versionCode:92});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.54',versionCode:93});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

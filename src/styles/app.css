@@ -1050,6 +1050,8 @@ textarea.input{color:var(--light-ink)}
   gap:18px 28px;padding:32px 38px calc(28px + env(safe-area-inset-bottom))}
 .login-brand{grid-area:brand;align-self:start;display:flex;align-items:center;gap:14px}
 .login-credit{grid-area:kredit;align-self:end;position:relative;padding-left:12px;max-width:min(100%,430px)}
+/* Salam Kartu Sapaan (v1.4.55): hanya tampil di gaya Masuk "Kartu Sapaan" saat tema dipakai. */
+.login-sapa{display:none}
 .login-card-slot{grid-area:kartu;align-self:center;justify-self:end;display:flex;align-items:center;
   width:min(392px,100%)}
 
