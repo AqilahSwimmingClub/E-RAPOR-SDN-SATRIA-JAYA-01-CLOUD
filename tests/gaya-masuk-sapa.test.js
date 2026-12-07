@@ -63,3 +63,21 @@ test('F. kertas kartu memakai pasangan tema yang lulus kontras; tombol Masuk war
 test('G. pemilih tema punya tombol "Kartu Sapaan"',()=>{
   assert.match(read('src/ui/theme-picker.js'),/data-pilih-gaya="sapa" aria-pressed="false">Kartu Sapaan<\/button>/);
 });
+
+test('H. v1.4.56: tanpa plakat - pengembang langsung di atas gambar, logo tanpa pil putih',()=>{
+  const css=read('src/styles/tema.css');
+  const blok=css.slice(css.indexOf('/* ======================================================= Gaya halaman Masuk "Kartu Sapaan"'),css.indexOf('/* ======================================================= Tanpa papan (v1.4.42)'));
+  assert.ok(blok.includes(`${S} .login-credit{grid-area:gambar;`));
+  assert.match(blok.slice(blok.indexOf(`${S} .login-credit{`)).split('}')[0],/background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;/);
+  assert.ok(!blok.includes('rgba(10,14,28,.62)'),'pil gelap pengembang sudah dibuang');
+  assert.ok(!/login-crest-row\{[^}]*background/.test(blok),'baris logo tanpa pil');
+  /* Teks putih bergaris tepi gelap hanya di layar lebar (di atas gambar). */
+  assert.match(blok,/@media \(min-width:861px\)\{[\s\S]*?\.login-credit-name,[\s\S]*?color:rgba\(255,255,255,1\);font-weight:800;text-shadow:1px 0 0 rgba\(0,0,0,\.9\)/);
+});
+
+test('I. salam diperbarui tiap menit selama halaman Masuk terbuka',()=>{
+  const login=read('src/pages/login.js');
+  assert.match(login,/const jamSalam=setInterval\(\(\)=>\{\s*if\(!root\.isConnected\)\{clearInterval\(jamSalam\);return;\}/);
+  assert.match(login,/const baru=salamWaktu\(\);/);
+  assert.match(login,/\},60000\);/);
+});

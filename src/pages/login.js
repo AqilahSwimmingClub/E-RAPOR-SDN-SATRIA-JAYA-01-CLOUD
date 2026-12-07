@@ -216,5 +216,12 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
     };
   });
   refreshStatus();
+  /* Salam Kartu Sapaan mengikuti jam perangkat dan diperbarui tiap menit, jadi bila halaman
+     dibiarkan terbuka dari sore ke malam, salamnya ikut berganti. Berhenti saat halaman ditutup. */
+  const salam=qs('[data-sapa]',root);
+  const jamSalam=setInterval(()=>{
+    if(!root.isConnected){clearInterval(jamSalam);return;}
+    const baru=salamWaktu();if(salam&&salam.textContent!==baru)salam.textContent=baru;
+  },60000);
   return root;
 }
