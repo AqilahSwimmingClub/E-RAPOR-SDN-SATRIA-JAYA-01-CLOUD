@@ -9,7 +9,9 @@ const LEGACY_ALIASES=Object.freeze({
     students:'reference-students',reference:'reference-school',settings:'backup',
     progress:'admin-progress',transcript:'transcript-input',print:'print-report',
     /* v1.4.58: menu ganda Mapping Mapel di grup Transkrip dihapus; halamannya sama. */
-    'transcript-mapping':'reference-mapping'
+    'transcript-mapping':'reference-mapping',
+    /* v1.4.59: halaman Hak Akses Guru dihapus; ringkasannya ada di Status Penilaian. */
+    'teacher-access':'assessment-status'
   }),
   teacher:Object.freeze({
     students:'student-update','completeness-input':'student-update',

@@ -329,7 +329,6 @@ function pageFor(route,session){
     case 'print-report': return renderPrint(session,'report');
     case 'teacher-assignments': return renderUsers(session,'assignments');
     case 'teacher-readiness': return renderUsers(session,'readiness');
-    case 'teacher-access': return renderUsers(session,'access');
     case 'reference-school': return renderReferences(session,'school');
     case 'reference-teachers': return renderUsers(session,'teachers');
     case 'reference-students': return renderStudents(session);

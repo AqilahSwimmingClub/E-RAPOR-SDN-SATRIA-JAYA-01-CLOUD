@@ -63,7 +63,8 @@ test('2. Admin tetap memegang seluruh fungsi sistem',()=>{
   for(const route of [
     'dashboard','profile',
     'dapodik-service','dapodik-pull','dapodik-push',
-    'teacher-assignments','teacher-readiness','teacher-access',
+    /* v1.4.59: 'teacher-access' (Hak Akses Guru) dihapus; hanya tampilan ulang. */
+    'teacher-assignments','teacher-readiness',
     'reference-school','reference-teachers','reference-students','student-handover',
     'reference-classes','reference-subjects','reference-learning','reference-mapping',
     'assessment-status','assessment-statistics','admin-progress','admin-progress-graph',

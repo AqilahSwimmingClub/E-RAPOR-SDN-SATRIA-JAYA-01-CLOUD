@@ -224,26 +224,30 @@ test('7. Riwayat penugasan hanya bertambah dan tidak pernah dihapus',()=>{
 
 /* ------------------------------------------------------------- Menu dan halaman (§B) */
 
-test('8. Menu Data Pengguna memuat ketiga area kendali Admin',()=>{
+/* v1.4.59: "Hak Akses Guru" dihapus atas permintaan pemilik - halamannya hanya menampilkan ulang
+   data Akun Guru & Penugasan dan Status Penilaian. Dua area kendali yang benar-benar mengubah
+   akses Guru (aktifkan akun/penugasan dan buka e-Rapor untuk Guru) tetap dijaga di sini. */
+test('8. Menu Akun Guru memuat area kendali Admin',()=>{
   const nav=read('src/data/navigation.js');
+  assert.equal(nav.includes("item('teacher-access'"),false,'menu Hak Akses Guru dihapus');
   for(const [id,label] of [['teacher-assignments','Akun Guru & Penugasan'],
-    ['teacher-readiness','Kesiapan Guru'],['teacher-access','Hak Akses Guru']]){
+    ['teacher-readiness','Kesiapan Guru']]){
     assert.ok(nav.includes(`item('${id}','${label}'`),`menu ${label} tersedia`);
   }
   /* Ketiganya hanya untuk Admin. */
   const admin=nav.slice(nav.indexOf('admin:Object.freeze'),nav.indexOf('teacher:Object.freeze'));
   const guruNav=nav.slice(nav.indexOf('teacher:Object.freeze'));
-  for(const id of ['teacher-assignments','teacher-readiness','teacher-access']){
+  for(const id of ['teacher-assignments','teacher-readiness']){
     assert.ok(admin.includes(id),`${id} ada pada menu Admin`);
     assert.equal(guruNav.includes(id),false,`${id} tidak muncul pada menu Guru`);
   }
   const app=read('src/app.js');
   for(const [route,section] of [['teacher-assignments','assignments'],
-    ['teacher-readiness','readiness'],['teacher-access','access']])
+    ['teacher-readiness','readiness']])
     assert.ok(app.includes(`case '${route}': return renderUsers(session,'${section}');`),
       `route ${route} terhubung`);
   const halaman=read('src/pages/users.js');
-  for(const bagian of ['assignments','readiness','access'])
+  for(const bagian of ['assignments','readiness'])
     assert.match(halaman,new RegExp(`${bagian}:\\{title:`),`bagian ${bagian} punya judul`);
   assert.match(halaman,/AKTIFKAN e-RAPOR UNTUK GURU/,'aksi utama kesiapan tersedia');
   /* Admin memantau, bukan menggantikan pekerjaan Guru. */

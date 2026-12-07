@@ -26,8 +26,9 @@ function group(id,label,icon,children){return Object.freeze({id,label,icon,child
    Dihapus: "Mapping Mapel" di grup Transkrip - halamannya SAMA PERSIS dengan Data Referensi ->
    Mapping Mata Pelajaran (renderSubjectMapping yang sama), jadi hanya menggandakan menu. Route
    lamanya dialihkan ke Mapping Mata Pelajaran (router LEGACY_ALIASES). Grup kecil JARINGAN
-   SEKOLAH, BACKUP & RESTORE, dan AKUN Admin digabung menjadi satu grup SISTEM. Tidak ada
-   layanan atau data yang dihapus. */
+   SEKOLAH, BACKUP & RESTORE, dan AKUN Admin digabung menjadi satu grup SISTEM.
+   v1.4.59: "Hak Akses Guru" dihapus (hanya tampilan ulang; tidak memengaruhi login atau batas
+   akses Guru). Route lamanya dialihkan ke Status Penilaian. Tidak ada layanan atau data yang dihapus. */
 export const NAVIGATION=Object.freeze({
   admin:Object.freeze([
     group('main','UTAMA','grid',[
@@ -63,7 +64,6 @@ export const NAVIGATION=Object.freeze({
     ]),
     group('admin-monitoring','6. PANTAU PENILAIAN','chart',[
       item('assessment-status','Status Penilaian','check','assessment-status'),
-      item('teacher-access','Hak Akses Guru','settings','teacher-access'),
       item('assessment-statistics','Statistik Nilai','chart','assessment-statistics'),
       item('admin-progress','Perkembangan Nilai','chart','admin-progress'),
       item('admin-progress-graph','Grafik Nilai','chart','admin-progress-graph')

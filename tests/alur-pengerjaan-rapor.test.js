@@ -40,16 +40,29 @@ test('D. menu ganda Mapping Mapel di Transkrip dihapus; tautan lama tetap sampai
 
 test('E. tidak ada fungsi lain yang hilang: semua route lama (kecuali duplikat) tetap ada',()=>{
   const admin=rute('admin');
-  for(const r of ['dashboard','profile','dapodik-service','dapodik-pull','dapodik-push','teacher-assignments','teacher-readiness','teacher-access',
+  for(const r of ['dashboard','profile','dapodik-service','dapodik-pull','dapodik-push','teacher-assignments','teacher-readiness',
     'reference-school','reference-teachers','reference-students','student-handover','reference-classes','reference-subjects','reference-learning',
     'reference-mapping','reference-branding','reference-report-date','assessment-status','assessment-statistics','admin-progress','admin-progress-graph',
     'transcript-settings','transcript-number-import','transcript-input','transcript-import','transcript-print','lan-server','backup','account-settings','about-updates'])
     assert.ok(admin.includes(r),r);
-  assert.equal(admin.length,31);
+  assert.equal(admin.length,30);
   assert.equal(rute('teacher').length,20,'menu Guru tidak berkurang');
 });
 
 const siswa=(o={})=>({categories:{identity:true,religion:true,scores:true,descriptions:true,attendance:true,homeroomNote:true,...o}});
+
+test('E2. v1.4.59: Hak Akses Guru dihapus tanpa memutus login & batas akses Guru',()=>{
+  assert.equal(rute('admin').includes('teacher-access'),false);
+  assert.equal(resolveRoute('teacher-access',{role:'admin'}),'assessment-status','tautan lama ke Status Penilaian');
+  const app=read('src/app.js');
+  assert.equal(app.includes("case 'teacher-access'"),false);
+  /* Yang membuat Guru bisa login & bekerja tetap ada. */
+  assert.match(app,/case 'teacher-assignments': return renderUsers\(session,'assignments'\);/);
+  assert.match(app,/case 'teacher-readiness': return renderUsers\(session,'readiness'\);/);
+  const users=read('src/pages/users.js');
+  assert.match(users,/setTeacherActive/);assert.match(users,/activateTeacherUsage/);
+  assert.equal(users.includes('drawAccess'),false);
+});
 
 test('F. alur Guru: langkah berikutnya = langkah wajib pertama yang belum selesai',()=>{
   const report={students:[siswa({attendance:false,homeroomNote:false}),siswa({homeroomNote:false})],status:'INCOMPLETE'};
