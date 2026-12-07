@@ -5,7 +5,7 @@
    diperbarui WebView masih menjalankan JavaScript lama dari cache dan revisi baru tidak
    pernah muncul. Kini kode aplikasi diambil network-first supaya berkas dari APK terbaru
    selalu menang, sedangkan aset berat tetap cache-first agar offline tetap ringan. */
-const APP_CACHE_VERSION='1.4.53-92';
+const APP_CACHE_VERSION='1.4.54-93';
 const CACHE=`erapor-satria-${APP_CACHE_VERSION}`;
 const OFFLINE_SHELL='./index.html';
 const APP_SHELL=[
@@ -27,7 +27,7 @@ const APP_SHELL=[
   './src/services/mapping.js','./src/services/admin-readiness.js','./src/services/admin-first-setup.js','./src/services/installation.js','./src/services/device-identity.js','./src/services/student-handover.js','./src/services/license.js','./src/services/master.js','./src/services/objectives.js','./src/services/learning-objectives.js','./src/services/updates.js','./src/services/report.js',
   './src/services/owner-activation.js','./src/services/print-settings.js','./src/services/publications.js','./src/services/references.js','./src/services/report-bulk.js','./src/services/report-rubric.js',
   './src/services/report-import.js','./src/services/snapshots.js','./src/services/migrations.js','./src/services/seed.js','./src/services/storage.js','./src/services/db-backend.js','./src/services/native-db.js','./src/services/lan-client.js','./src/services/lan-admin.js','./src/services/qr.js','./src/services/students.js',
-  './src/services/objective-summary.js','./src/services/cp-descriptions.js','./src/services/cp-butir.js','./src/services/tp-semester.js','./src/services/cp-attainment.js','./src/services/cp-evidence.js','./src/data/cp-butir-defaults.js','./src/data/tp-bawaan.js','./src/services/subjects.js','./src/services/teacher-assignments.js','./src/services/transcript.js','./src/services/transcript-admin.js','./src/services/graduation-documents.js','./src/services/excel.js','./src/services/file-io.js','./src/services/logo-transparan.js','./src/services/print-service.js','./src/services/kaki-rapor.js','./src/services/leger-layout.js','./src/data/owner-verifier.js'
+  './src/services/objective-summary.js','./src/services/cp-descriptions.js','./src/services/cp-butir.js','./src/services/tp-semester.js','./src/services/cp-attainment.js','./src/services/cp-evidence.js','./src/data/cp-butir-defaults.js','./src/data/tp-bawaan.js','./src/services/subjects.js','./src/services/teacher-assignments.js','./src/services/transcript.js','./src/services/transcript-admin.js','./src/services/graduation-documents.js','./src/services/excel.js','./src/services/file-io.js','./src/services/logo-transparan.js','./src/services/print-service.js','./src/services/kaki-rapor.js','./src/services/format-deskripsi.js','./src/services/leger-layout.js','./src/data/owner-verifier.js'
 ];
 
 const SWAPPABLE_ASSETS=['/assets/login-background.webp','/assets/app-background.webp','/assets/logo-tut-wuri-handayani.png','/assets/logo-kabupaten-bekasi.png'];

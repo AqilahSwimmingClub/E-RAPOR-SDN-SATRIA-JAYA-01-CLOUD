@@ -3,8 +3,9 @@ import { deskripsiCpBerubah, generateAllReportDescriptions, generateReportDescri
 import { listCpButirForSemester } from '../services/cp-butir.js';
 import { previewReportImport, reportImportText, reportTemplateCsv, reportTemplateFileName } from '../services/report-import.js';
 import { calculateReportSheet, getCompletionSummary, getReportScore, getStoredReportRows, saveManualReportScore, visibleStoredReportRows } from '../services/report.js';
-import { cancelManualReportOverrides, ringkasanDeskripsi, saveAllAutomaticReports, simpanImportNilaiDenganDeskripsi, simpanNilaiManualDenganDeskripsi, simpanOtomatisMapelDenganDeskripsi } from '../services/report-bulk.js';
+import { cancelManualReportOverrides, ringkasanDeskripsi, saveAllAutomaticReports, selaraskanRaporTersimpan, simpanImportNilaiDenganDeskripsi, simpanNilaiManualDenganDeskripsi, simpanOtomatisMapelDenganDeskripsi } from '../services/report-bulk.js';
 import { getReportStatistics } from '../services/analytics.js';
+import { getFormatDeskripsiRapor, PILIHAN_FORMAT_DESKRIPSI, setFormatDeskripsiRapor } from '../services/format-deskripsi.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { listStudents } from '../services/students.js';
 import { listActiveSubjects } from '../services/subjects.js';
@@ -23,8 +24,25 @@ const REPORT_INPUT_MODES=Object.freeze({
 export function renderReportInput(session,mode='input'){
   const halaman=REPORT_INPUT_MODES[Object.hasOwn(REPORT_INPUT_MODES,mode)?mode:'input'];
   const subjects=listActiveSubjects(session);let subjectId=subjects[0]?.id||'';let tab=halaman.tab;
-  const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div><div class="actions" data-actions></div></div>${halaman.tab==='import'?'':'<div class="report-tabs"><button class="tab active" data-tab="automatic">Nilai Otomatis</button><button class="tab" data-tab="manual">Input Manual</button></div>'}<section class="card module-filter"><div class="field compact-field"><label for="reportSubject">Mata Pelajaran Aktif</label><select class="input" id="reportSubject" data-subject>${subjectOptions(subjects,subjectId)}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-view></div></div>`);
+  const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div><div class="actions" data-actions></div></div>${halaman.tab==='import'?'':'<div class="report-tabs"><button class="tab active" data-tab="automatic">Nilai Otomatis</button><button class="tab" data-tab="manual">Input Manual</button></div>'}<section class="card module-filter"><div class="field compact-field"><label for="reportSubject">Mata Pelajaran Aktif</label><select class="input" id="reportSubject" data-subject>${subjectOptions(subjects,subjectId)}</select></div><div class="field compact-field"><label for="reportDescFormat">Format Deskripsi Rapor</label><select class="input" id="reportDescFormat" data-format-deskripsi title="Berlaku untuk semua kelas. Format Dua Bagian memakai nilai per Butir CP; siswa tanpa nilai per butir tetap memakai satu kalimat.">${PILIHAN_FORMAT_DESKRIPSI.map(item=>`<option value="${item.id}" ${item.id===getFormatDeskripsiRapor()?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-view></div></div>`);
   const view=root.querySelector('[data-view]');const actions=root.querySelector('[data-actions]');
+  /* FORMAT DESKRIPSI (v1.4.54): pilihan disimpan, lalu deskripsi OTOMATIS rombel ini langsung
+     disusun ulang dengan format barunya. Deskripsi yang diedit atau dikunci guru tidak diubah.
+     Rombel lain menyesuaikan saat halaman rapornya dibuka. */
+  const pilihFormat=root.querySelector('[data-format-deskripsi]');
+  pilihFormat.onchange=async()=>{
+    const baru=pilihFormat.value;const lama=getFormatDeskripsiRapor();if(baru===lama)return;
+    const label=PILIHAN_FORMAT_DESKRIPSI.find(item=>item.id===baru)?.label||baru;
+    if(!await confirmDialog({title:'Ganti Format Deskripsi Rapor',
+      message:`Deskripsi otomatis akan disusun ulang dengan format "${label}" untuk semua kelas. Deskripsi yang Anda edit sendiri atau kunci tidak diubah.`,
+      confirmText:'Ganti Format'})){pilihFormat.value=lama;return;}
+    try{
+      setFormatDeskripsiRapor(baru);
+      const hasil=selaraskanRaporTersimpan(session);
+      draw();
+      toast([`Format deskripsi: ${label}`,`${hasil.deskripsi.diperbarui} deskripsi disusun ulang`].join(' · '));
+    }catch(error){toast(error.message,'error');pilihFormat.value=getFormatDeskripsiRapor();}
+  };
   if(!subjects.length){root.querySelector('[data-subject]').disabled=true;root.querySelectorAll('[data-tab]').forEach(button=>button.disabled=true);view.innerHTML='<section class="card empty-state"><h3>Tidak ada mata pelajaran aktif</h3><p>Aktifkan mapel melalui Mapping Mata Pelajaran.</p></section>';return root;}
 
   function draw(){

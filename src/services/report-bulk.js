@@ -1,8 +1,10 @@
 import { deskripsiCpBerubah, generateAllReportDescriptions, generateReportDescription, getReportDescription,
+  ringkasanDuaBagianMapel, teksDuaBagianDariRingkasan,
   kategoriNilaiRapor, simpanDeskripsiOtomatisMassal } from './descriptions.js';
 import { clearManualReportOverrides, saveAutomaticReportScores, saveManualReportScoresBulk,
   segarkanNilaiRaporTersimpan } from './report.js';
 import { getAssessmentSettings } from './assessment.js';
+import { FORMAT_DUA_BAGIAN, getFormatDeskripsiRapor } from './format-deskripsi.js';
 import { composeReportButirDescription, kategoriRapor } from './cp-descriptions.js';
 import { listCpButirForSemester } from './cp-butir.js';
 import { loadDb, satuTulis, scopeKey } from './storage.js';
@@ -208,6 +210,7 @@ function selaraskanRaporTersimpanLangsung(session){
   const siswa=new Map(listStudents(session,{classId:session.classId}).map(murid=>[murid.id,murid]));
   const aktif=new Set(listActiveSubjects(session).map(subject=>subject.id));
   const bahanMapel=new Map();
+  const duaBagian=getFormatDeskripsiRapor(db)===FORMAT_DUA_BAGIAN;
   for(const [kunci,catatan] of Object.entries(db.reportDescriptions||{})){
     if(!kunci.startsWith(prefix)||!catatan?.text)continue;
     const sisa=kunci.slice(prefix.length);const pemisah=sisa.indexOf('|');
@@ -236,14 +239,18 @@ function selaraskanRaporTersimpanLangsung(session){
     if(!bahanMapel.has(subjectId)){
       let bahan=null;
       try{bahan={rubric:getAssessmentSettings(session,subjectId).rubric,butir:listCpButirForSemester(session,subjectId)};}catch{bahan=null;}
+      /* Format Dua Bagian (v1.4.54): capaian per Butir CP seluruh siswa dibaca SEKALI per mapel. */
+      if(bahan&&duaBagian)bahan.ringkasan=ringkasanDuaBagianMapel(session,subjectId,[...siswa.keys()]);
       bahanMapel.set(subjectId,bahan);
     }
     const bahan=bahanMapel.get(subjectId);
     if(!bahan?.butir?.length)continue;
-    const teks=composeReportButirDescription({studentName:siswa.get(studentId).name,butir:bahan.butir,finalScore:skor.finalScore,rubric:bahan.rubric});
+    const nama=siswa.get(studentId).name;
+    const teks=(duaBagian&&teksDuaBagianDariRingkasan(bahan.ringkasan?.get(studentId),nama))
+      ||composeReportButirDescription({studentName:nama,butir:bahan.butir,finalScore:skor.finalScore,rubric:bahan.rubric});
     if(!teks||teks===catatan.text)continue;
     try{
-      const dibuat=generateReportDescription(session,subjectId,studentId);
+      const dibuat=generateReportDescription(session,subjectId,studentId,{ringkasanMapel:bahan.ringkasan||null});
       if(dibuat.text!==catatan.text)antrean.push({subjectId,studentId,dibuat});
     }catch(error){deskripsi.gagal.push({subjectId,studentId,name:siswa.get(studentId).name,alasan:error.message});}
   }

@@ -65,26 +65,35 @@ function angka(value){const number=Number(value);return Number.isFinite(number)?
    mana pun - berarti mengarang. Nilai itu tetap utuh di tempatnya dan tetap dipakai Nilai
    Akhir seperti biasa. */
 export function cpEvidenceSiswa(db,session,subjectId,studentId){
-  const hasil=new Map();
+  return cpEvidenceKelas(db,session,subjectId).get(studentId)||[];
+}
+
+/* Bukti SELURUH siswa satu mata pelajaran dalam satu kali baca (v1.4.54), dengan aturan yang
+   sama persis dengan cpEvidenceSiswa - fungsi itu kini hanya mengambil satu siswa dari sini.
+   Dipakai format Deskripsi Dua Bagian supaya membuka rapor satu rombel tidak membaca ulang
+   seluruh koleksi nilai untuk setiap siswa. Hasil: Map studentId -> daftar bukti. */
+export function cpEvidenceKelas(db,session,subjectId){
+  const perSiswa=new Map();
+  const ambil=studentId=>{if(!perSiswa.has(studentId))perSiswa.set(studentId,new Map());return perSiswa.get(studentId);};
   for(const record of evidenceMapel(db,session,subjectId)){
-    if(record?.studentId!==studentId)continue;
     const butirId=String(record?.cpButirId||'').trim();
     const nilai=angka(record?.score);
-    if(!butirId||nilai===null)continue;
-    hasil.set(`${record.assessmentType}|${butirId}`,{assessmentType:record.assessmentType,cpButirId:butirId,score:nilai});
+    if(!record?.studentId||!butirId||nilai===null)continue;
+    ambil(record.studentId).set(`${record.assessmentType}|${butirId}`,{assessmentType:record.assessmentType,cpButirId:butirId,score:nilai});
   }
   const awalan=subjectPrefix(session,subjectId);
   for(const [kunci,record] of Object.entries(db?.assessmentScores||{})){
     if(!kunci.startsWith(awalan))continue;
-    if(record?.studentId!==studentId||record?.subjectId!==subjectId)continue;
+    if(!record?.studentId||record?.subjectId!==subjectId)continue;
     const butirId=String(record?.cpButirId||'').trim();
     const nilai=angka(record?.score);
     if(!butirId||nilai===null)continue;
     const kombinasi=`${record.assessmentType}|${butirId}`;
+    const hasil=ambil(record.studentId);
     if(hasil.has(kombinasi))continue;
     hasil.set(kombinasi,{assessmentType:record.assessmentType,cpButirId:butirId,score:nilai});
   }
-  return [...hasil.values()];
+  return new Map([...perSiswa].map(([studentId,hasil])=>[studentId,[...hasil.values()]]));
 }
 
 /* Bukti satu komponen untuk satu Butir CP, seluruh siswa sekaligus - inilah yang membuat
