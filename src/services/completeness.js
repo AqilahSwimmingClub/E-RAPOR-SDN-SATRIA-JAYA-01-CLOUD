@@ -2,7 +2,7 @@ import { COCURRICULAR_ACTIVITY_PRESETS, DEFAULT_PREDIKAT_KOKURIKULER, PREDIKAT_K
   PREDIKAT_KOKURIKULER_LABEL, cocurricularActivityNames, findCocurricularPreset,
   findDimensiProfil, predikatKokurikuler } from '../data/cocurricular.js';
 import { listStudents } from './students.js';
-import { loadDb, scopeKey, updateDb } from './storage.js';
+import { loadDb, scopeKey, updateDb, satuTulis } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
 
 export const PROMOTION_STATUSES=[
@@ -83,7 +83,9 @@ function normalizeActivity(input){
 /* Terapkan ke Semua Siswa: kegiatan, predikat, dan deskripsi yang sama untuk seluruh siswa
    rombel, ditulis dalam SATU commit. Data individual dengan kegiatan yang sama hanya ditimpa
    bila pemanggil memang meminta overwrite, sehingga hasil edit per siswa tidak hilang diam-diam. */
-export function saveExtracurricularBulk(session,input,{overwrite=true,onlyEmpty=false}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveExtracurricularBulk(...args){return satuTulis(()=>saveExtracurricularBulkLangsung(...args));}
+function saveExtracurricularBulkLangsung(session,input,{overwrite=true,onlyEmpty=false}={}){
   assertTeacher(session);
   const predicate=clean(input?.predicate,50);
   if(!ACTIVITY_PREDICATES.includes(predicate))throw new Error('Predikat ekstrakurikuler tidak valid.');
@@ -213,7 +215,9 @@ export function previewAllCocurricular(session,{activity,predicate=DEFAULT_COCUR
 }
 
 /* Menyimpan hasil Kokurikuler yang sedang ditampilkan. */
-export function saveAllCocurricular(session,{activity,rows=[]}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveAllCocurricular(...args){return satuTulis(()=>saveAllCocurricularLangsung(...args));}
+function saveAllCocurricularLangsung(session,{activity,rows=[]}={}){
   assertTeacher(session);
   const kegiatan=clean(activity,180);
   if(!kegiatan)throw new Error('Pilih kegiatan kokurikuler terlebih dahulu.');
@@ -254,7 +258,9 @@ export function previewAllExtracurricular(session,{name,predicate=DEFAULT_ACTIVI
 }
 
 /* Menyimpan hasil Ekstrakurikuler yang sedang ditampilkan. */
-export function saveAllExtracurricular(session,{name,rows=[]}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveAllExtracurricular(...args){return satuTulis(()=>saveAllExtracurricularLangsung(...args));}
+function saveAllExtracurricularLangsung(session,{name,rows=[]}={}){
   assertTeacher(session);
   const kegiatan=clean(name,120);
   if(!kegiatan)throw new Error('Pilih kegiatan ekstrakurikuler terlebih dahulu.');
@@ -445,7 +451,9 @@ export function saveStudentIntracurricular(session,studentId,input){
 }
 
 /* Bawaan overwrite:false supaya isian guru per siswa tidak tertimpa diam-diam oleh isian massal. */
-export function saveIntracurricularBulk(session,input,{overwrite=false}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveIntracurricularBulk(...args){return satuTulis(()=>saveIntracurricularBulkLangsung(...args));}
+function saveIntracurricularBulkLangsung(session,input,{overwrite=false}={}){
   assertTeacher(session);
   const value=normalizeIntracurricular(input);
   const students=listStudents(session,{classId:session.classId});
@@ -467,7 +475,9 @@ export function saveIntracurricularBulk(session,input,{overwrite=false}={}){
 }
 
 /* Terapkan ke Semua Siswa untuk kokurikuler, juga dalam satu commit. */
-export function saveCocurricularBulk(session,input,{overwrite=true}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveCocurricularBulk(...args){return satuTulis(()=>saveCocurricularBulkLangsung(...args));}
+function saveCocurricularBulkLangsung(session,input,{overwrite=true}={}){
   assertTeacher(session);
   const predicate=clean(input?.predicate,50);
   const value=normalizeCocurricular({...input,description:clean(input?.description,1200)||cocurricularDescriptionTemplates(session.classId,predicate,input?.activity)[0]});
@@ -512,7 +522,9 @@ export function getHomeroomNote(session,studentId){
 /* Catatan massal. Secara bawaan hanya mengisi siswa yang catatannya masih kosong sehingga
    catatan individual tidak tertimpa. Timpa hanya terjadi bila pemanggil sudah meminta
    konfirmasi guru dan mengirim overwrite:true. */
-export function saveHomeroomNoteBulk(session,note,{overwrite=false}={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveHomeroomNoteBulk(...args){return satuTulis(()=>saveHomeroomNoteBulkLangsung(...args));}
+function saveHomeroomNoteBulkLangsung(session,note,{overwrite=false}={}){
   assertTeacher(session);const text=clean(note,2000);if(!text)throw new Error('Catatan wali kelas wajib diisi.');
   const students=listStudents(session,{classId:session.classId});
   if(!students.length)throw new Error('Belum ada siswa pada rombel ini.');
@@ -596,7 +608,9 @@ function assertNamaKegiatan(session,nama,pesan){
    rombel aktif. Catatan lama yang kuncinya belum memuat mapel ikut dibersihkan HANYA bila
    isinya memang menyebut mapel itu; catatan tanpa mapel sama sekali tidak disentuh karena
    tidak ada yang tahu ia milik mapel mana. */
-export function hapusSemuaIntracurricular(session,subjectId){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function hapusSemuaIntracurricular(...args){return satuTulis(()=>hapusSemuaIntracurricularLangsung(...args));}
+function hapusSemuaIntracurricularLangsung(session,subjectId){
   const mapel=assertKegiatanMapel(session,subjectId);
   /* Mapel yang bukan miliknya ditolak di sini juga - penugasan Guru tetap menjadi satu-satunya
      sumber izin, dan permintaan yang menyebut mapel lain tidak pernah sampai ke penyimpanan. */
@@ -619,7 +633,9 @@ export function hapusSemuaIntracurricular(session,subjectId){
 
 /* KOKURIKULER — seluruh catatan siswa untuk SATU kegiatan. Kegiatan kokurikuler lain pada
    rombel yang sama tetap utuh karena setiap catatan membawa nama kegiatannya sendiri. */
-export function hapusSemuaCocurricular(session,activity){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function hapusSemuaCocurricular(...args){return satuTulis(()=>hapusSemuaCocurricularLangsung(...args));}
+function hapusSemuaCocurricularLangsung(session,activity){
   const kegiatan=assertNamaKegiatan(session,activity,'Pilih kegiatan kokurikuler terlebih dahulu.');
   const siswa=new Set(listStudents(session,{classId:session.classId}).map(item=>item.id));
   let terhapus=0;
@@ -640,7 +656,9 @@ export function hapusSemuaCocurricular(session,activity){
 /* EKSTRAKURIKULER — seluruh catatan siswa untuk SATU kegiatan. Satu siswa dapat punya beberapa
    kegiatan ekstrakurikuler sekaligus, jadi penyaringannya memakai nama kegiatan dan bukan
    sekadar kunci siswa. */
-export function hapusSemuaExtracurricular(session,name){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function hapusSemuaExtracurricular(...args){return satuTulis(()=>hapusSemuaExtracurricularLangsung(...args));}
+function hapusSemuaExtracurricularLangsung(session,name){
   const kegiatan=assertNamaKegiatan(session,name,'Pilih kegiatan ekstrakurikuler terlebih dahulu.');
   const siswa=new Set(listStudents(session,{classId:session.classId}).map(item=>item.id));
   let terhapus=0;

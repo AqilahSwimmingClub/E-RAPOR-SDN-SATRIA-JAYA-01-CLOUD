@@ -34,10 +34,36 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.43 uses versionCode 82 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.43');
-  assert.equal(VERSION_CODE,82);
+test('release v1.4.53 uses versionCode 92 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.53');
+  assert.equal(VERSION_CODE,92);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.53: garis kaki rapor dicetak sebagai footer halaman (seperti footer Word) di dasar
+     setiap halaman. Tidak ada bentuk data yang berubah.
+     Rilis 1.4.52: pratinjau printer dan Leger di Android muncul lagi (penyambung dialog cetak
+     dicabut) dan garis kaki rapor kembali ke dasar kertas. Tidak ada bentuk data yang berubah.
+     Rilis 1.4.51: garis kaki rapor tidak pernah lagi sendirian di halaman baru (judul tabel
+     berulang ikut ditiru, garis kaki tetap terikat ke tanda tangan, beforeprint tidak menimpa
+     hitungan Android). Tidak ada bentuk data yang berubah.
+     Rilis 1.4.50: garis kaki rapor memakai margin printer Android yang sebenarnya supaya tidak
+     meloncat ke halaman berikutnya. Tidak ada bentuk data yang berubah.
+     Rilis 1.4.49: garis kaki rapor turun ke dasar halaman terakhir tiap siswa, dan dialog
+     cetak Android langsung memakai kertas A4. Tidak ada bentuk data yang berubah.
+     Rilis 1.4.48: membuka Nilai Rapor setelah CP/TP diganti tidak tersendat lagi (simpanan
+     massal ditulis sekali lewat satuTulis) dan perbaikan hasil audit. Database tetap.
+
+     Rilis 1.4.47: TP Bawaan turunan CP 046 per kelas dan semester. Hanya data bawaan dan
+     tombol Pakai TP Bawaan; TP yang dipasang memakai bentuk TP sekolah 1.4.46, database tetap.
+
+     Rilis 1.4.46: TP Semester sekolah (Semester 1 dan 2, semua kelas, semua mapel). Butir CP
+     buatan guru memperoleh kolom opsional tpSemester; data lama tetap terbaca, database tetap.
+
+     Rilis 1.4.45: halaman Penilaian tidak lagi menampilkan kotak Tujuan Pembelajaran lama.
+     Hanya tampilan; database tetap.
+
+     Rilis 1.4.44: CP Manual cukup diisi Nama Butir CP; rumusan dibuat otomatis. Butir CP
+     memperoleh kolom opsional rumusanOtomatis; data lama tetap terbaca, database tetap.
 
      Rilis 1.4.43: tanpa kedip tampilan bawaan saat aplikasi dibuka dengan tema tersimpan.
      Hanya tampilan; database tetap.
@@ -199,10 +225,10 @@ test('release v1.4.43 uses versionCode 82 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.43-TANPA-KEDIP');
-  /* Rilis sebelumnya bergeser ke 1.4.42 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.53-KAKI-FOOTER-HALAMAN');
+  /* Rilis sebelumnya bergeser ke 1.4.52 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.42',versionCode:81});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.52',versionCode:91});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

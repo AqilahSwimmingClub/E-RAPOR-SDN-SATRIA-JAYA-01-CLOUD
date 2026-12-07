@@ -1,7 +1,6 @@
 import { ASSESSMENT_TYPES, PESAN_TANPA_BUTIR_AKTIF_NILAI, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSheet, saveAssessmentScores, scopeSummativeAverage } from '../services/assessment.js';
-import { listCpButir } from '../services/cp-butir.js';
+import { listCpButirForSemester } from '../services/cp-butir.js';
 import { fillAllAssessmentScores } from '../services/assessment-bulk.js';
-import { listActiveObjectives, phaseForClassId } from '../services/learning-objectives.js';
 import { assessmentTemplateFilename, assessmentTemplateWorkbook, commitAssessmentImport, previewAssessmentImport } from '../services/assessment-import.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { dailyEffectiveSheet, getDailyAttendanceMode } from '../services/report.js';
@@ -35,9 +34,9 @@ function askScore({title,message,defaultValue='80'}){
 
 export function renderAssessment(session){
   const subjects=listActiveSubjects(session);let subjectId=subjects[0]?.id||'';let assessmentType=ASSESSMENT_TYPES[0].id;
-  const root=el(`<div><div class="page-head"><div><h1>Penilaian</h1><p>Input nilai 0–100 untuk siswa Kelas ${escapeHtml(session.classId)} pada scope aktif.</p></div><div class="actions"><button class="btn btn-primary" data-save>${icon('save',17)} Simpan Nilai</button></div></div><section class="card assessment-filter"><div class="field compact-field"><label for="assessmentSubject">Mata Pelajaran Aktif</label><select class="input" id="assessmentSubject" data-subject>${subjects.map(subject=>`<option value="${escapeHtml(subject.id)}">${escapeHtml(subject.name)}</option>`).join('')}</select></div><div class="field compact-field"><label for="assessmentType">Jenis Penilaian</label><select class="input" id="assessmentType" data-type>${ASSESSMENT_TYPES.map(type=>`<option value="${type.id}">${escapeHtml(type.label)}</option>`).join('')}</select></div><div class="field compact-field form-span-2" data-butir-field><label for="assessmentButir">Butir CP yang Dinilai</label><select class="input" id="assessmentButir" data-butir></select><p class="muted" data-butir-note></p></div><div class="field compact-field"><label for="assessmentFillTarget">Tampilkan Siswa</label><select class="input" id="assessmentFillTarget" data-fill-target><option value="">Semua Siswa</option></select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><section data-objectives></section><section data-summary></section><div data-list></div></div>`);
+  const root=el(`<div><div class="page-head"><div><h1>Penilaian</h1><p>Input nilai 0–100 untuk siswa Kelas ${escapeHtml(session.classId)} pada scope aktif.</p></div><div class="actions"><button class="btn btn-primary" data-save>${icon('save',17)} Simpan Nilai</button></div></div><section class="card assessment-filter"><div class="field compact-field"><label for="assessmentSubject">Mata Pelajaran Aktif</label><select class="input" id="assessmentSubject" data-subject>${subjects.map(subject=>`<option value="${escapeHtml(subject.id)}">${escapeHtml(subject.name)}</option>`).join('')}</select></div><div class="field compact-field"><label for="assessmentType">Jenis Penilaian</label><select class="input" id="assessmentType" data-type>${ASSESSMENT_TYPES.map(type=>`<option value="${type.id}">${escapeHtml(type.label)}</option>`).join('')}</select></div><div class="field compact-field form-span-2" data-butir-field><label for="assessmentButir">Butir CP yang Dinilai</label><select class="input" id="assessmentButir" data-butir></select><p class="muted" data-butir-note></p></div><div class="field compact-field"><label for="assessmentFillTarget">Tampilkan Siswa</label><select class="input" id="assessmentFillTarget" data-fill-target><option value="">Semua Siswa</option></select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><section data-summary></section><div data-list></div></div>`);
   root.querySelector('.page-head .actions').insertAdjacentHTML('afterbegin','<button class="btn btn-light" data-template>Download Template Nilai</button><button class="btn btn-light" data-import>Import Nilai</button><button class="btn btn-light" data-fill-all>Isi Semua Nilai</button>');
-  const listHost=root.querySelector('[data-list]');const objectiveHost=root.querySelector('[data-objectives]');const summaryHost=root.querySelector('[data-summary]');const saveButton=root.querySelector('[data-save]');
+  const listHost=root.querySelector('[data-list]');const summaryHost=root.querySelector('[data-summary]');const saveButton=root.querySelector('[data-save]');
   if(!subjects.length){root.querySelector('[data-subject]').disabled=true;root.querySelector('[data-type]').disabled=true;saveButton.disabled=true;root.querySelector('[data-template]').disabled=true;root.querySelector('[data-import]').disabled=true;listHost.innerHTML='<section class="card empty-state"><h3>Tidak ada mata pelajaran aktif</h3><p>Aktifkan mata pelajaran melalui Mapping Mata Pelajaran.</p></section>';return root;}
 
   /* Template Nilai membawa seluruh siswa rombel aktif beserta nilai yang sudah tersimpan pada
@@ -88,43 +87,14 @@ export function renderAssessment(session){
     listHost.querySelectorAll(`[data-average-cell][data-id="${CSS.escape(studentId)}"]`).forEach(cell=>{cell.textContent=rata===null?'—':rata;});
   }
 
-  /* Tujuan Pembelajaran ditentukan HANYA di menu Tujuan Pembelajaran. Halaman Penilaian
-     membacanya apa adanya — tidak ada pemilihan TP kedua di sini, dan tidak ada daftar TP
-     tersendiri per komponen. Seluruh komponen (Formatif, Harian, Praktik, Sumatif Lingkup
-     Materi, Sumatif Akhir) memakai TP aktif yang sama, dan tetap menghasilkan SATU nilai
-     per siswa.
+  /* KOTAK TUJUAN PEMBELAJARAN DIHAPUS (v1.4.45).
 
-     Isi TP tidak dicetak ke dalam tabel nilai karena teksnya panjang dan akan menyempitkan
-     kolom nilai; yang tampil adalah ringkasan beserta panel "Lihat TP". */
-  function openObjectiveViewer(objectives){
-    const fase=(()=>{try{return phaseForClassId(session.classId);}catch{return '';}})();
-    const namaMapel=subjects.find(item=>item.id===subjectId)?.name||subjectId;
-    const modal=el(`<div class="modal-backdrop"><div class="modal-card modal-wide" role="dialog" aria-modal="true">
-      <div class="modal-head"><div><h3>Tujuan Pembelajaran Aktif</h3>
-        <p>${escapeHtml(namaMapel)}${fase?` · Fase ${escapeHtml(fase)}`:''} · ${objectives.length} TP aktif</p></div>
-        <button type="button" class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div>
-      <p class="objective-picker-note">TP ini berlaku untuk seluruh komponen penilaian. Untuk mengubahnya, buka menu Tujuan Pembelajaran.</p>
-      <ol class="objective-view-list">${objectives.map(item=>`<li><strong>${escapeHtml(item.code)}</strong> ${escapeHtml(item.description)}</li>`).join('')}</ol>
-      <div class="modal-actions"><button type="button" class="btn btn-primary" data-ok>Tutup</button></div></div></div>`);
-    document.body.append(modal);
-    const tutup=()=>modal.remove();
-    modal.querySelector('[data-close]').onclick=tutup;modal.querySelector('[data-ok]').onclick=tutup;
-  }
-
-  function drawObjectives(){
-    let objectives=[];
-    try{objectives=listActiveObjectives(session,subjectId);}catch{objectives=[];}
-    if(!objectives.length){
-      objectiveHost.innerHTML='<section class="card source-banner">Belum ada Tujuan Pembelajaran aktif untuk mata pelajaran ini. Buka menu <strong>Tujuan Pembelajaran</strong> lalu centang TP yang dipakai; Penilaian dan deskripsi rapor otomatis mengikutinya.</section>';
-      return;
-    }
-    const fase=(()=>{try{return phaseForClassId(session.classId);}catch{return '';}})();
-    const komponen=ASSESSMENT_TYPES.find(type=>type.id===assessmentType)?.label||'';
-    objectiveHost.innerHTML=`<section class="card objective-reference"><div class="objective-reference-head"><h2>Tujuan Pembelajaran Aktif</h2><p>Diambil otomatis dari menu Tujuan Pembelajaran. Seluruh komponen penilaian memakai TP yang sama, dan tetap menghasilkan SATU nilai per siswa. Deskripsi rapor juga disusun dari TP ini beserta hasil nilainya.</p></div>
-      <div class="objective-active-bar"><span class="objective-active-count"><strong>${objectives.length} TP aktif</strong>${komponen?` · dipakai ${escapeHtml(komponen)}`:''}</span><div class="row-actions"><button class="btn btn-light btn-small" data-view-tp>Lihat TP</button></div></div>
-      <div class="objective-reference-foot"><span>Ubah TP melalui menu Tujuan Pembelajaran</span>${fase?`<span>Fase ${escapeHtml(fase)}</span>`:''}</div></section>`;
-    objectiveHost.querySelector('[data-view-tp]').onclick=()=>openObjectiveViewer(objectives);
-  }
+     Halaman ini dulu menampilkan kotak "Tujuan Pembelajaran Aktif", atau pesan "Belum ada
+     Tujuan Pembelajaran aktif ... Buka menu Tujuan Pembelajaran". Keduanya peninggalan masa TP:
+     menu Tujuan Pembelajaran sudah tidak ada, nilai dan deskripsi rapor hanya disusun dari
+     Butir CP aktif, dan isi TP lama bukan turunan naskah CP Keputusan Kepala BSKAP Nomor
+     046/H/KR/2025. Pemilik melihat TP itu tidak sesuai dengan dokumen CP resmi, jadi kotaknya
+     dibuang dari layar. Data TP lama tetap utuh di penyimpanan dan di backup. */
 
   /* BUTIR CP YANG SEDANG DINILAI.
 
@@ -138,7 +108,7 @@ export function renderAssessment(session){
   let cpButirId='';
   function butirTersedia(){
     if(!subjectId)return [];
-    try{return listCpButir(session,subjectId,{activeOnly:true});}catch{return [];}
+    try{return listCpButirForSemester(session,subjectId);}catch{return [];}
   }
   function drawButir(){
     const field=root.querySelector('[data-butir-field]');
@@ -158,13 +128,13 @@ export function renderAssessment(session){
   }
   /* Kalimat panjang Butir CP dipendekkan untuk dropdown saja; yang tersimpan tetap id-nya. */
   function ringkasButir(item){
-    const teks=String(item?.teori||item?.praktik||item?.description||item?.id||'').trim();
+    /* TP Semester sekolah tampil dengan kalimat aslinya, persis seperti yang diketik sekolah. */
+    const teks=String((item?.tpSemester?item.name:'')||item?.teori||item?.praktik||item?.description||item?.id||'').trim();
     return teks.length>90?`${teks.slice(0,88)}…`:teks;
   }
 
   function draw(){
     drawButir();
-    drawObjectives();
     /* NILAI YANG SEDANG DIPAKAI HARUS MENJADI ANGKA YANG PALING TERLIHAT.
 
        Ketika Nilai Kehadiran aktif, yang mengisi slot Penilaian Harian pada Nilai Akhir adalah

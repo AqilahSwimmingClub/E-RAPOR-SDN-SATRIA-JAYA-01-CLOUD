@@ -1,5 +1,5 @@
 import { listStudents } from './students.js';
-import { loadDb, scopeKey, updateDb } from './storage.js';
+import { loadDb, scopeKey, updateDb, satuTulis } from './storage.js';
 
 export const ATTITUDE_DIMENSIONS=[
   {id:'faith',label:'Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia'},
@@ -214,7 +214,9 @@ export function clearStudentAttitude(session,studentId,dimensionId){
    mengirim capaian tetap menghasilkan deskripsi tanpa klausa bukti, bukan bukti yang dikarang.
    Deskripsi tiap murid tetap dibuat ulang dengan namanya sendiri, dan guru masih bebas
    menyunting satu per satu sesudahnya. */
-export function saveClassAttitudeBulk(session,dimensionIds,level,evidenceByDimension={}){
+/* Banyak simpanan, satu kali tulis (satuTulis, v1.4.48). */
+export function saveClassAttitudeBulk(...args){return satuTulis(()=>saveClassAttitudeBulkLangsung(...args));}
+function saveClassAttitudeBulkLangsung(session,dimensionIds,level,evidenceByDimension={}){
   assertTeacher(session);
   const daftar=[...new Set((Array.isArray(dimensionIds)?dimensionIds:[dimensionIds])
     .map(id=>String(id||'').trim()).filter(Boolean))];

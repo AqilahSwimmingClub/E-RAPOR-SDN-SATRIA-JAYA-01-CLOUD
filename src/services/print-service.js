@@ -1,4 +1,5 @@
 import { APP_NAME } from '../data/app-identity.js';
+import { pasangKakiHalaman, pasangKakiRaporSaatCetak } from './kaki-rapor.js';
 /* Preview dokumen selalu tersedia DI DALAM aplikasi sebelum dialog cetak perangkat dibuka.
    Electron/Chromium memang tidak menyertakan print preview bawaan, sehingga dialog Windows
    menampilkan "This app doesn't support print preview". Preview palsu tidak dibuat; alurnya
@@ -25,6 +26,8 @@ export function orientasiCetak(){
 }
 
 export function printCurrentDocument({title=APP_NAME,savePdf=false}={}){
+  /* Garis kaki rapor dicetak sebagai footer halaman di dasar kertas, seperti footer Word (v1.4.53). */
+  try{pasangKakiHalaman();}catch{/* garis kaki tetap di bawah tanda tangan */}
   if(globalThis.desktopBridge?.printCurrent){
     /* Simpan PDF memakai printToPDF Electron; Cetak membuka dialog perangkat setelah
        dokumennya lebih dulu ditampilkan di aplikasi. */
@@ -83,4 +86,5 @@ export const LANGKAH_PRINTER=Object.freeze({
     'Tekan Cetak, ketuk "Printer", pilih printer, lalu Cetak.',
   ],
 });
+pasangKakiRaporSaatCetak();
 export const PrintService=Object.freeze({printCurrentDocument,showDocumentPreview,isDesktop,platformCetak,bukaPengaturanPrinter,petunjukPilihPrinter});

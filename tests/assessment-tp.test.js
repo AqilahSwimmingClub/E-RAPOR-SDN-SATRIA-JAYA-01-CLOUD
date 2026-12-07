@@ -209,10 +209,11 @@ test('TP TIDAK LAGI menjadi cadangan, bahkan setelah seluruh Butir CP dinonaktif
     'data TP lama tidak dihapus, hanya tidak dipakai');
 });
 
-test('Halaman Penilaian menampilkan acuan TP tanpa input angka per TP',()=>{
+test('Halaman Penilaian tidak menampilkan TP dan tidak punya input angka per TP',()=>{
   const sumber=read('src/pages/assessment.js');
   const tanpaKomentar=sumber.replace(/\/\*[\s\S]*?\*\//g,'');
-  assert.match(tanpaKomentar,/listActiveObjectives/,'halaman membaca TP aktif dari menu Tujuan Pembelajaran');
+  /* v1.4.45: kotak TP lama dibuang dari Penilaian; yang dinilai hanya Butir CP. */
+  assert.equal(/listActiveObjectives/.test(tanpaKomentar),false,'halaman tidak lagi membaca TP');
   assert.equal(/setSelectedAssessmentObjectives|setActiveObjective/.test(tanpaKomentar),false,
     'Penilaian tidak lagi menjadi tempat memilih TP');
   assert.equal(/data-objective[^>]*type="number"/.test(tanpaKomentar),false,'tidak ada input angka per TP');

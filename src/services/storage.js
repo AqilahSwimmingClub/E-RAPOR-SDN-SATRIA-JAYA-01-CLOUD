@@ -137,7 +137,43 @@ function tulisRaw(raw){
   return raw;
 }
 
+/* SATU KALI TULIS UNTUK BANYAK PERUBAHAN (v1.4.48).
+
+   Setiap updateDb menulis ulang SELURUH database (kelas 39 murid: +-1,7 MB, sekitar 30 ms per
+   tulis). Proses yang menyimpan ratusan catatan berturut-turut - penyelarasan rapor setelah CP/TP
+   diganti, Generate deskripsi semua siswa - dulu tersendat belasan detik karenanya.
+
+   Di dalam satuTulis(fn) seluruh updateDb bekerja pada SATU salinan database, lalu salinan itu
+   ditulis sekali saat fn selesai. Hasil akhirnya sama dengan menulis satu per satu:
+   - loadDb() di dalamnya membaca salinan itu, jadi setiap langkah melihat perubahan langkah
+     sebelumnya;
+   - bila fn melempar, perubahan yang sudah terjadi TETAP ditulis lebih dulu (sama seperti dulu:
+     simpanan sebelum galat sudah tersimpan), baru galatnya diteruskan;
+   - bila tab/perangkat lain menulis lebih dulu (konflik revisi), fn diulang di atas data
+     terbaru, sama dengan aturan pengulangan updateDb.
+   satuTulis di dalam satuTulis cukup menumpang pada yang luar. */
+let tulisTertunda=null;
+export function satuTulis(fn){
+  if(tulisTertunda)return fn();
+  for(let percobaan=0;;percobaan+=1){
+    tulisTertunda={db:null};
+    let hasil,galat=null;
+    try{hasil=fn();}catch(error){galat=error;}
+    const tertunda=tulisTertunda;tulisTertunda=null;
+    if(tertunda.db){
+      try{saveDb(tertunda.db);}
+      catch(error){
+        if(error?.konflikRevisi&&percobaan<3){invalidateDbCache();continue;}
+        throw error;
+      }
+    }
+    if(galat)throw galat;
+    return hasil;
+  }
+}
+
 export function loadDb(){
+  if(tulisTertunda?.db)return tulisTertunda.db;
   try {
     const raw = bacaRaw();
     if (!raw) return baseDb();
@@ -187,6 +223,34 @@ export function saveDb(db){
    Batas tiga kali disengaja: konflik yang masih berulang setelah itu bukan lagi balapan biasa,
    dan lebih baik dilaporkan kepada guru daripada diulang tanpa akhir. */
 export function updateDb(mutator){
+  if(tulisTertunda){
+    /* Di dalam satuTulis: salinan pribadi dibuat sekali, lalu setiap mutator mengubahnya
+       langsung. Supaya mutator yang GAGAL di tengah jalan tidak meninggalkan setengah
+       perubahan (sama seperti updateDb biasa yang membuang drafnya), setiap koleksi tingkat
+       atas yang disentuh mutator disalin dangkal lebih dulu dan dikembalikan bila ia melempar. */
+    if(!tulisTertunda.db)tulisTertunda.db=clone(loadDb());
+    const draft=tulisTertunda.db;
+    const cadangan=new Map();
+    const catat=(target,prop)=>{
+      if(cadangan.has(prop))return;
+      const nilai=target[prop];
+      cadangan.set(prop,{ada:Object.prototype.hasOwnProperty.call(target,prop),
+        nilai:nilai&&typeof nilai==='object'?(Array.isArray(nilai)?[...nilai]:{...nilai}):nilai});
+    };
+    const pengawas=new Proxy(draft,{
+      get(target,prop){if(typeof prop==='string')catat(target,prop);return target[prop];},
+      set(target,prop,value){if(typeof prop==='string')catat(target,prop);target[prop]=value;return true;},
+      deleteProperty(target,prop){if(typeof prop==='string')catat(target,prop);delete target[prop];return true;},
+    });
+    let result;
+    try{result=mutator(pengawas);}
+    catch(error){
+      for(const [prop,{ada,nilai}] of cadangan){if(ada)draft[prop]=nilai;else delete draft[prop];}
+      throw error;
+    }
+    if(result&&result!==pengawas&&result!==draft)tulisTertunda.db=result;
+    return tulisTertunda.db;
+  }
   for(let percobaan=0;;percobaan+=1){
     const db = loadDb();
     const draft = clone(db);

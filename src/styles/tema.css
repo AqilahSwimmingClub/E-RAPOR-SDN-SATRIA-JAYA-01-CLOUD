@@ -108,7 +108,11 @@ html[data-tema][data-di-aplikasi] .data-table th,html[data-tema][data-di-aplikas
 html[data-tema][data-di-aplikasi] .data-table td{color:var(--t-tinta);border-bottom-color:var(--t-garis)}
 html[data-tema][data-di-aplikasi] .data-table td>span{color:var(--t-redup)}
 html[data-tema][data-di-aplikasi] .data-table tbody tr:hover td{background:var(--t-rona)}
-html[data-tema][data-di-aplikasi] .data-table .cell-actions{background:var(--t-kartu)}
+/* Kolom yang menempel di kanan tidak boleh tembus pandang (v1.4.48): kartu tema dilapis di atas
+   warna isian padat, juga saat baris disorot - sama seperti kolom No/Nama di Leger. */
+html[data-tema][data-di-aplikasi] .data-table td.cell-actions{background:linear-gradient(var(--t-kartu),var(--t-kartu)),linear-gradient(var(--t-isian),var(--t-isian)),#fff}
+html[data-tema][data-di-aplikasi] .data-table th.cell-actions{background:linear-gradient(var(--t-kartu2),var(--t-kartu2)),linear-gradient(var(--t-isian),var(--t-isian)),#fff}
+html[data-tema][data-di-aplikasi] .data-table tbody tr:hover td.cell-actions{background:linear-gradient(var(--t-rona),var(--t-rona)),linear-gradient(var(--t-kartu),var(--t-kartu)),linear-gradient(var(--t-isian),var(--t-isian)),#fff}
 
 /* -------------------------------------------------- Tombol: selalu sewarna tema */
 html[data-tema][data-di-aplikasi] .btn-primary,html[data-tema][data-di-aplikasi] .btn-primary:hover{color:var(--t-teks-utama);border-color:transparent}

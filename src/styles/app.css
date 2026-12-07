@@ -386,6 +386,8 @@ html,body{color-scheme:light}
   .report-a4 .report-learning-table thead{display:table-header-group}
   .report-a4 .report-lower-grid,.report-a4 .response-box,.report-a4 .report-signatures{break-inside:avoid}
   .report-a4 .document-foot{break-before:avoid}
+  /* v1.4.53: garis kaki dicetak sebagai footer halaman (@page margin box) oleh
+     src/services/kaki-rapor.js; elemen .document-foot lalu disembunyikan saat dicetak. */
   .report-a4+.report-a4{break-before:page}
   /* Lebar area cetak A4 potret hanya 718px sehingga aturan ringkas layar ikut terpakai saat
      mencetak dan membuat blok tanda tangan menumpuk satu kolom. Tata letak kertas dikembalikan
@@ -1293,9 +1295,13 @@ textarea.input{color:var(--light-ink)}
 .data-table th{background:rgba(214,243,255,.62);color:#215f70;border-bottom:1px solid var(--kaca-tepi)}
 .data-table td{border-bottom:1px solid rgba(70,210,220,.18)}
 .data-table tbody tr:hover td{background:rgba(226,250,250,.5)}
-.data-table .cell-actions{background:linear-gradient(150deg,var(--kaca-1),var(--kaca-2));
+.data-table .cell-actions{background:linear-gradient(150deg,var(--kaca-1),var(--kaca-2)),#fff;
   box-shadow:-8px 0 12px -10px rgba(13,71,86,.28)}
-.data-table th.cell-actions{background:rgba(214,243,255,.86)}
+.data-table th.cell-actions{background:linear-gradient(rgba(214,243,255,.86),rgba(214,243,255,.86)),#fff}
+/* v1.4.48: kolom yang menempel di kanan (mis. Deskripsi di Input Nilai Rapor) berdiri di atas sel
+   lain saat tabel digulir ke samping. Warnanya kaca tembus pandang, jadi tulisan KKTP/Status di
+   bawahnya ikut terbaca. Lapisan putih padat di bawah kaca menutupnya, juga saat baris disorot. */
+.data-table tbody tr:hover td.cell-actions{background:linear-gradient(rgba(226,250,250,.5),rgba(226,250,250,.5)),linear-gradient(150deg,var(--kaca-1),var(--kaca-2)),#fff}
 .table-scroll{border-radius:12px}
 
 /* Isian form: mint sangat muda, bukan putih pekat. Teksnya tetap gelap. */
@@ -1623,3 +1629,31 @@ select.input option{background:#fff;color:var(--light-ink)}
 
 /* Panduan printer (v1.4.24) */
 .panduan-printer{margin:12px 0 4px;padding-left:20px;font-size:12.5px;line-height:1.6}.panduan-printer li{margin-bottom:6px}
+/* Form CP Manual (v1.4.44): contoh deskripsi otomatis dan rumusan opsional yang dilipat. */
+.cp-contoh-deskripsi:empty{display:none}
+.cp-contoh-deskripsi{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:12px;line-height:1.55}
+.cp-contoh-deskripsi strong{display:block;margin-bottom:4px;font-size:11.5px}
+.cp-contoh-deskripsi p{margin:3px 0 0}
+.cp-contoh-deskripsi span{font-weight:750;color:var(--muted)}
+.cp-rumusan-sendiri{margin:0 0 10px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
+.cp-rumusan-sendiri summary{cursor:pointer;font-size:12.5px;font-weight:750;color:var(--muted);padding:2px 0}
+.cp-rumusan-sendiri[open] summary{margin-bottom:8px}
+@media print{.cp-contoh-deskripsi,.cp-rumusan-sendiri{display:none}}
+/* TP Semester Sekolah (v1.4.46) */
+.tp-semester-card{margin-bottom:16px}
+.tp-semester-card .section-head p{max-width:640px}
+.cp-tag.cp-tag-tp{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--maroon);font-weight:800}
+.badge-danger{background:#fde8e8;color:#a11d1d}
+.tp-import-pesan{display:block;margin-top:4px;color:var(--muted);font-size:10.5px;line-height:1.4;max-width:220px}
+.tp-import-table td{vertical-align:top;font-size:12px}
+.tp-editor-daftar{display:grid;gap:12px;margin:8px 0 12px}
+.tp-editor-mapel{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
+.tp-editor-mapel h4{margin:0 0 8px;font-size:13.5px}
+.tp-editor-semester{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tp-editor-semester .field{margin:0}
+.tp-editor-semester label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tp-editor-semester label .badge{margin-left:0;padding:2px 7px;font-size:10px}
+.tp-editor-isi{min-height:74px;resize:vertical;line-height:1.45}
+@media (max-width:720px){.tp-editor-semester{grid-template-columns:1fr}}
+@media print{.tp-semester-card,.tp-editor{display:none}}
+.cp-tag.cp-tag-libur{color:#8a5a12}

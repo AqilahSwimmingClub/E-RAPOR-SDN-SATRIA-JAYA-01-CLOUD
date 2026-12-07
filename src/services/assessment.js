@@ -2,7 +2,7 @@ import { ASSESSMENT_DEFAULT } from '../data/constants.js';
 import { listStudents } from './students.js';
 import { bacaDenganWarisanGenap, kunciGanjilPasangan, loadDb, scopeKey, updateDb } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
-import { listCpButir } from './cp-butir.js';
+import { listCpButirForSemester } from './cp-butir.js';
 import { cpEvidenceKomponen, cpEvidenceLain, hapusCpEvidence, pindahkanEvidenceLama,
   tulisCpEvidence } from './cp-evidence.js';
 import { defaultReportRubric, normalizeReportRubric, readReportRubric, rubricConsistency,
@@ -268,7 +268,8 @@ export const PESAN_BUTIR_NILAI_WAJIB='Pilih Butir CP aktif yang sedang dinilai.'
    Penugasan Guru dari Admin. */
 export function assertCpButirDinilai(session,subjectId,cpButirId){
   const id=String(cpButirId||'').trim();
-  const aktif=listCpButir(session,subjectId,{activeOnly:true});
+  /* Butir yang berlaku pada semester berjalan - termasuk TP Semester sekolah (v1.4.46). */
+  const aktif=listCpButirForSemester(session,subjectId);
   if(!aktif.length)throw new Error(PESAN_TANPA_BUTIR_AKTIF_NILAI);
   if(!id)throw new Error(PESAN_BUTIR_NILAI_WAJIB);
   const butir=aktif.find(item=>item.id===id);
