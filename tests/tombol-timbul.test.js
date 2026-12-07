@@ -40,3 +40,8 @@ test('D. dipasang sekali oleh app.js dan ikut cache offline',()=>{
   assert.equal((read('src/app.js').match(/pasangKilauTombol\(\)/g)||[]).length,1);
   assert.match(read('sw.js'),/'\.\/src\/ui\/tombol-tek\.js'/);
 });
+
+test('E. v1.4.62: SEMUA tombol menu navigasi timbul, bukan hanya yang aktif',()=>{
+  assert.match(bagian,/:where\(\.btn,\.tab,\.role-btn,\.alur-item,\.folder-tema,\.kartu-gaya-dashboard,\.pilihan-tema,\.nav-item,\.nav-group-toggle\)::before\{/);
+  assert.match(bagian,/:where\(\.nav-item:not\(\.active\),\.nav-group-toggle:not\(\.active\)\)::before\{/);
+});

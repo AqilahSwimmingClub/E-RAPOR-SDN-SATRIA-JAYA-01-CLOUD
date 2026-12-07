@@ -54,6 +54,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
       <nav class="nav" data-nav></nav>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-footer"><div class="nav-section" style="padding-top:0">KELUAR</div><button class="nav-item logout-btn" data-logout>${icon('logout',18)}<span>Keluar</span></button></div>
+      <div class="sidebar-kutip" aria-hidden="true">${icon('school',22)}<span>Mendidik dengan hati,<br/>menilai dengan teliti.</span></div>
     </aside>
     <main class="main">
       <header class="topbar">

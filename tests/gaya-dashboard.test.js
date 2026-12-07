@@ -91,3 +91,20 @@ test('I. Panggung Kaca: bingkai gelap dari warna tinta tema, tepi warna aktif, k
 test('J. HP/tablet mendatar: gambar dipendekkan',()=>{
   assert.match(bagianGaya,/@media screen and \(orientation:landscape\) and \(max-height:560px\)/);
 });
+
+test('K. Lukisan Alam (v1.4.62): papan menu melayang hanya pada gaya ini, kartu berhias bukit warna tema',()=>{
+  assert.ok(GAYA_DASHBOARD.includes('lukis'));
+  assert.ok(FOLDER_GAYA_DASHBOARD.find(f=>f.id==='bergambar').isi.includes('lukis'));
+  assert.equal(NAMA_GAYA_DASHBOARD.lukis,'Lukisan Alam');
+  const aturan=bagianGaya.replace(/\/\*[\s\S]*?\*\//g,'');
+  /* Papan menu bawaan (setinggi layar) tidak diubah: setiap aturan .sidebar di bagian ini
+     terikat pada gaya lukis. */
+  for(const p of aturan.match(/[^{}]*\.sidebar[^{]*\{/g)||[])
+    assert.match(p,/data-gaya-dashboard="lukis"|^\s*\.sidebar-kutip\{$/,p);
+  assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.sidebar-spacer\{display:none\}/,'panel tidak memanjang sampai bawah');
+  assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.nav\{flex:0 1 auto/);
+  assert.match(aturan,/--lukis-panel:color-mix\(in srgb,color-mix\(in srgb,var\(--t-tinta\)/);
+  assert.match(aturan,/\.dash-stat:nth-child\(2\)\{--rona-kartu:var\(--t-aktif\)\}/);
+  assert.match(aturan,/left bottom\/100% 42px no-repeat/,'bukit hanya di jalur bawah, tidak di belakang tulisan');
+  assert.match(read('src/ui/layout.js'),/<div class="sidebar-kutip" aria-hidden="true">/);
+});

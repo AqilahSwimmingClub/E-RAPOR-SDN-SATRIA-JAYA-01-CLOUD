@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.61 uses versionCode 100 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.61');
-  assert.equal(VERSION_CODE,100);
+test('release v1.4.62 uses versionCode 101 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.62');
+  assert.equal(VERSION_CODE,101);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.62: gaya dashboard Lukisan Alam dengan papan menu melayang; semua tombol menu
+     timbul. Hanya tampilan; tidak ada bentuk database yang berubah.
 
      Rilis 1.4.61: gaya dashboard Panggung Kaca, gaya dashboard untuk Langit Biru, tombol timbul
      dengan kilau saat diklik. Hanya tampilan; tidak ada bentuk database yang berubah.
@@ -249,10 +252,10 @@ test('release v1.4.61 uses versionCode 100 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.61-PANGGUNG-KACA-TOMBOL-TIMBUL');
-  /* Rilis sebelumnya bergeser ke 1.4.60 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.62-LUKISAN-ALAM');
+  /* Rilis sebelumnya bergeser ke 1.4.61 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.60',versionCode:99});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.61',versionCode:100});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
