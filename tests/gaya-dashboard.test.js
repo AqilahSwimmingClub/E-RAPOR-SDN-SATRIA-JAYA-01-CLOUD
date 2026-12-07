@@ -33,10 +33,10 @@ test('B. preferensi disimpan per perangkat (localStorage) dan nilai asing kembal
   delete globalThis.localStorage;
 });
 
-test('C. pasangTema memasang data-gaya-dashboard hanya saat tema aktif',()=>{
+test('C. pasangTema: gaya dipasang dengan tema; tanpa tema hanya bila bukan Standar (v1.4.61)',()=>{
   const src=read('src/services/theme.js');
-  assert.match(src,/delete root\.dataset\.gayaDashboard/);
   assert.match(src,/root\.dataset\.gayaDashboard=GAYA_DASHBOARD\.includes\(pref\.gayaDashboard\)/);
+  assert.match(src,/if\(GAYA_DASHBOARD\.includes\(pref\.gayaDashboard\)&&pref\.gayaDashboard!=='standar'\)root\.dataset\.gayaDashboard=pref\.gayaDashboard;\s*else delete root\.dataset\.gayaDashboard;/);
 });
 
 test('D. dashboard: setiap bagian punya penanda, pita tema tetap ada, sapaan memakai salamWaktu',()=>{
@@ -47,17 +47,20 @@ test('D. dashboard: setiap bagian punya penanda, pita tema tetap ada, sapaan mem
   assert.doesNotMatch(src,/setInterval/,'tanpa pewaktu di dashboard supaya ringan');
 });
 
-test('E. CSS gaya dashboard: setiap gaya punya aturan, hanya berlaku saat tema aktif',()=>{
-  for(const g of GAYA_DASHBOARD.filter(g=>g!=='standar'))assert.match(bagianGaya,new RegExp(`html\\[data-tema\\]\\[data-di-aplikasi\\]\\[data-gaya-dashboard="${g}"\\]`),g);
+test('E. CSS gaya dashboard: setiap gaya punya aturan, hanya di dalam aplikasi',()=>{
+  for(const g of GAYA_DASHBOARD.filter(g=>g!=='standar'))assert.match(bagianGaya,new RegExp(`html\\[data-di-aplikasi\\]\\[data-gaya-dashboard="${g}"\\]`),g);
   const pemilih=bagianGaya.match(/^[^{}@/\n][^{}]*\{/gm)||[];
   for(const p of pemilih.filter(p=>p.includes('data-gaya-dashboard')))
-    assert.match(p,/html\[data-tema\]\[data-di-aplikasi\]\[data-gaya-dashboard=/,p);
-  assert.match(bagianGaya,/\.dash-sampul\{display:contents\}/,'tanpa tema susunan tidak berubah');
-  assert.match(bagianGaya,/\.dash-sapa\{display:none\}/);
+    assert.match(p,/html\[data-di-aplikasi\]\[data-gaya-dashboard/,p);
+  assert.match(bagianGaya,/\.dash-sampul,\.dash-isi\{display:contents\}/,'gaya Standar: susunan tidak berubah');
+  assert.match(bagianGaya,/\.dash-sapa,\.dash-kutip\{display:none\}/);
 });
 
 test('F. dashboard tetap diam dan ringan: tanpa animasi, video, gambar baru, atau warna hex',()=>{
-  assert.doesNotMatch(bagianGaya,/animation|@keyframes|transition|<video|url\(/i);
+  const aturan=bagianGaya.replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.doesNotMatch(aturan,/animation|@keyframes|transition|<video|backdrop-filter/i);
+  /* Satu-satunya url(): gambar halaman Masuk bawaan untuk Langit Biru (sudah ada, tidak menambah unduhan). */
+  assert.deepEqual(bagianGaya.match(/url\([^)]*\)/g),["url('../../assets/login-background.webp')"]);
   assert.doesNotMatch(bagianGaya,/(?:^|[;{])\s*(?:color|background)\s*:\s*#/m);
   assert.doesNotMatch(read('src/pages/dashboard.js'),/latar-gerak|<video|pasangLatarGerak/);
 });
@@ -67,5 +70,24 @@ test('G. jendela Tema: folder dan pilihan gaya dashboard, nonaktif pada Langit B
   assert.match(src,/data-folder-gaya-dashboard/);
   assert.match(src,/data-pilih-gaya-dashboard/);
   assert.match(src,/terapkan\(\{gayaDashboard:gaya\}\)/);
-  assert.match(src,/pref\.id===TEMA_BAWAAN\?' disabled':''/);
+  assert.doesNotMatch(src,/data-pilih-gaya-dashboard[^`]*disabled/,'v1.4.61: aktif juga pada Langit Biru');
+  assert.match(src,/terapkan\(\{id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar'\}\)/,'Kembalikan Tampilan Bawaan = Standar');
+});
+
+test('H. Langit Biru memakai gambar & warna halaman Masuk bawaan (senada dengan halaman Masuk)',()=>{
+  assert.match(bagianGaya,/html\[data-di-aplikasi\]\[data-gaya-dashboard\]:where\(:not\(\[data-tema\]\)\)\{\s*--t-gambar:url\('\.\.\/\.\.\/assets\/login-background\.webp'\)/);
+  assert.match(read('src/styles/app.css'),/url\('\.\.\/\.\.\/assets\/login-background\.webp'\)/,'berkas yang sama dengan halaman Masuk');
+});
+
+test('I. Panggung Kaca: bingkai gelap dari warna tinta tema, tepi warna aktif, kutipan hias',()=>{
+  assert.ok(GAYA_DASHBOARD.includes('panggung'));
+  assert.ok(FOLDER_GAYA_DASHBOARD.find(f=>f.id==='bergambar').isi.includes('panggung'));
+  assert.match(bagianGaya,/--panggung:color-mix\(in srgb,var\(--t-tinta\)/);
+  assert.match(bagianGaya,/\[data-gaya-dashboard="panggung"\] \.dash-isi\{display:flex/);
+  assert.match(bagianGaya,/\[data-gaya-dashboard="panggung"\] \.dash-kutip\{display:block/);
+  assert.match(read('src/pages/dashboard.js'),/<div class="dash-isi">/);
+});
+
+test('J. HP/tablet mendatar: gambar dipendekkan',()=>{
+  assert.match(bagianGaya,/@media screen and \(orientation:landscape\) and \(max-height:560px\)/);
 });

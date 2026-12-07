@@ -46,6 +46,7 @@ import { ringkasanDeskripsi, selaraskanRaporTersimpan } from './services/report-
 import { rapikanLogoTersimpan } from './services/logo-transparan.js';
 import { icon } from './ui/icons.js';
 import { bukaTiraiTema, muatTemaAwal, pasangKacaMasuk, pasangLatarGerak } from './services/theme.js';
+import { pasangKilauTombol } from './ui/tombol-tek.js';
 import { runAppMigrations } from './services/migrations.js';
 import { ensureDefaultSubjects, hapusMapelSeniDanBudaya } from './services/seed.js';
 
@@ -361,6 +362,7 @@ if(startupError){
   /* Tema tampilan perangkat ini (v1.4.26). Hanya tampilan layar; kegagalannya berakhir di tema
      bawaan dan tidak pernah menahan aplikasi. */
   muatTemaAwal().catch(()=>{});
+  pasangKilauTombol();
   onRouteChange(mount);
   initRouter(session?'dashboard':'login');
   /* Status lisensi disegarkan sekali setelah tampilan pertama berdiri. */

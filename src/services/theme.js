@@ -27,16 +27,17 @@ export const BATAS_GERAK_MB=15;
 export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa']);
 /* Gaya Dashboard (v1.4.60). Hanya mengatur SUSUNAN dan WARNA lewat CSS: tidak ada gambar
    tambahan, tidak ada animasi, tidak ada video - gambar/video bergerak tetap HANYA di halaman
-   masuk. Disimpan per perangkat bersama preferensi tema. Berlaku bila tema (bukan Langit Biru)
-   dipakai, persis seperti gaya halaman masuk. */
-export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','fokus','angka']);
+   masuk. Disimpan per perangkat bersama preferensi tema.
+   v1.4.61: berlaku juga pada tampilan bawaan Langit Biru (gambarnya = gambar halaman Masuk
+   bawaan, sehingga dashboard dan halaman Masuk tetap senada), dan gaya baru "Panggung Kaca". */
+export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','panggung','fokus','angka']);
 export const FOLDER_GAYA_DASHBOARD=Object.freeze([
   Object.freeze({id:'klasik',nama:'Klasik',isi:Object.freeze(['standar','ringkas'])}),
-  Object.freeze({id:'bergambar',nama:'Bergambar',isi:Object.freeze(['sampul','sapa'])}),
+  Object.freeze({id:'bergambar',nama:'Bergambar',isi:Object.freeze(['panggung','sampul','sapa'])}),
   Object.freeze({id:'kerja',nama:'Fokus Kerja',isi:Object.freeze(['fokus','angka'])})
 ]);
 export const NAMA_GAYA_DASHBOARD=Object.freeze({
-  standar:'Standar',ringkas:'Ringkas',sampul:'Sampul Besar',sapa:'Sapaan',fokus:'Alur di Depan',angka:'Angka di Depan'
+  standar:'Standar',ringkas:'Ringkas',sampul:'Sampul Besar',sapa:'Sapaan',panggung:'Panggung Kaca',fokus:'Alur di Depan',angka:'Angka di Depan'
 });
 
 /* Salam menurut jam setempat untuk gaya Kartu Sapaan (v1.4.55). */
@@ -298,8 +299,11 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const warna=warnaUntuk(pref);
   const gambar=pref.id===TEMA_SENDIRI?gambarSendiri:tema?.gambar;
   if(!tema||!warna||!gambar){
-    delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;delete root.dataset.gayaDashboard;
+    delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;
     [...VARIABEL_TEMA,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
+    /* Tampilan bawaan pun boleh memakai gaya dashboard (v1.4.61). Standar = persis seperti dulu. */
+    if(GAYA_DASHBOARD.includes(pref.gayaDashboard)&&pref.gayaDashboard!=='standar')root.dataset.gayaDashboard=pref.gayaDashboard;
+    else delete root.dataset.gayaDashboard;
     return;
   }
   root.dataset.tema=tema.id;

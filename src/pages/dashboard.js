@@ -162,12 +162,15 @@ export function renderDashboard(session){
   /* Gaya Dashboard (v1.4.60): setiap bagian diberi penanda dash-bagian-* supaya gaya pilihan
      guru dapat MENYUSUN ULANG bagian lewat CSS (order) tanpa kode tambahan. Sapaan .dash-sapa
      hanya tampil pada gaya Sapaan; teks salamnya dihitung sekali saat dashboard dibuka (tanpa
-     pewaktu, supaya ringan). Tidak ada gambar baru dan tidak ada animasi di dashboard. */
+     pewaktu, supaya ringan). Tidak ada gambar baru dan tidak ada animasi di dashboard.
+     .dash-isi (v1.4.61) membungkus isi dashboard; biasanya display:contents (tidak berpengaruh),
+     pada gaya Panggung Kaca menjadi bingkai kaca gelap di atas gambar tema. */
   const root=el(`<div class="dash">
     <div class="dash-sampul dash-bagian-sampul">
       <div class="tema-pita" aria-hidden="true"></div>
       <div class="dash-sapa"><span class="dash-sapa-salam">${escapeHtml(salamWaktu())},</span><strong class="dash-sapa-nama">${escapeHtml(profile.name)}</strong><span class="dash-sapa-ket">${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</span></div>
     </div>
+    <div class="dash-isi">
     <section class="dash-hero dash-bagian-hero">
       <div class="dash-hero-text">
         <span class="dash-chip">${escapeHtml(session.semester)}</span>
@@ -180,6 +183,8 @@ export function renderDashboard(session){
     <section class="dash-stat-grid dash-bagian-angka">${stats.join('')}</section>
     <section class="dash-panel-grid dash-bagian-grafik">${chartPanel}${listPanel}</section>
     <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-samping">${sidePanel}</section>
+    <p class="dash-kutip" aria-hidden="true">Mendidik dengan Hati, Menilai dengan Teliti</p>
+    </div>
   </div>`);
   root.querySelectorAll('[data-alur-route]').forEach(tombol=>{tombol.onclick=()=>{location.hash=tombol.dataset.alurRoute;};});
   return root;
