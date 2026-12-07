@@ -1,7 +1,7 @@
 import { bacaDenganWarisanGenap, loadDb, scopeKey } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
 import { listCpButirForSemester } from './cp-butir.js';
-import { cpEvidenceSiswa } from './cp-evidence.js';
+import { cpEvidenceKelas, cpEvidenceSiswa } from './cp-evidence.js';
 import { listStudents } from './students.js';
 import { ASSESSMENT_TYPES, getAssessmentSettings } from './assessment.js';
 import { categoryForScore } from './report-rubric.js';
@@ -81,19 +81,22 @@ export function requireKktp(session,subjectId){
    bukti sebuah kompetensi, sebab tidak ada yang tahu kompetensi mana yang diukurnya. */
 export function buktiButirSiswa(session,subjectId,studentId){
   requireActiveSubject(session,subjectId);
+  return kelompokkanBukti(cpEvidenceSiswa(loadDb(),session,subjectId,studentId));
+}
+/* Sumbernya adalah KOLEKSI BUKTI, tempat satu komponen dapat menyimpan beberapa Butir CP
+   sekaligus. Karena setiap bukti membawa butirnya sendiri, nilai kegiatan penilaian yang
+   mengukur kompetensi A tidak pernah ikut menghitung kompetensi B: pengelompokan di bawah
+   memakai `cpButirId` catatan itu, bukan komponen tempat ia disimpan. Urutan bukti mengikuti
+   urutan komponen penilaian aplikasi, bukan urutan penyimpanan, supaya hasilnya sama persis
+   setiap kali dibaca. */
+function kelompokkanBukti(daftarBukti){
   const label=new Map(ASSESSMENT_TYPES.map(item=>[item.id,item.label]));
   const hasil=new Map();
-  /* Sumbernya adalah KOLEKSI BUKTI, tempat satu komponen dapat menyimpan beberapa Butir CP
-     sekaligus. Karena setiap bukti membawa butirnya sendiri, nilai kegiatan penilaian yang
-     mengukur kompetensi A tidak pernah ikut menghitung kompetensi B: pengelompokan di bawah
-     memakai `cpButirId` catatan itu, bukan komponen tempat ia disimpan. */
-  for(const bukti of cpEvidenceSiswa(loadDb(),session,subjectId,studentId)){
+  for(const bukti of daftarBukti){
     if(!hasil.has(bukti.cpButirId))hasil.set(bukti.cpButirId,[]);
     hasil.get(bukti.cpButirId).push({assessmentType:bukti.assessmentType,
       assessmentLabel:label.get(bukti.assessmentType)||bukti.assessmentType,score:bukti.score});
   }
-  /* Urutan bukti mengikuti urutan komponen penilaian aplikasi, bukan urutan penyimpanan,
-     supaya hasilnya sama persis setiap kali dibaca. */
   const urutan=ASSESSMENT_TYPES.map(item=>item.id);
   for(const daftar of hasil.values())
     daftar.sort((a,b)=>urutan.indexOf(a.assessmentType)-urutan.indexOf(b.assessmentType));
@@ -110,7 +113,10 @@ export function capaianButirSiswa(session,subjectId,studentId){
   const kktp=requireKktp(session,subjectId);
   const rubrik=getAssessmentSettings(session,subjectId).rubric;
   const bukti=buktiButirSiswa(session,subjectId,studentId);
-  return listCpButirForSemester(session,subjectId).map(butir=>{
+  return capaianDariBukti(listCpButirForSemester(session,subjectId),bukti,kktp,rubrik);
+}
+function capaianDariBukti(daftarButir,bukti,kktp,rubrik){
+  return daftarButir.map(butir=>{
     const daftar=bukti.get(butir.id)||[];
     const capaian=hitungCapaianButir(daftar);
     return {
@@ -140,13 +146,29 @@ export function capaianButirSiswa(session,subjectId,studentId){
    sehingga hasilnya dapat diulang. */
 export function ringkasanCapaianSiswa(session,subjectId,studentId){
   const daftar=capaianButirSiswa(session,subjectId,studentId);
+  return ringkasDari(daftar,subjectId,studentId,daftar[0]?.kktp??requireKktp(session,subjectId));
+}
+/* Ringkasan capaian SELURUH siswa satu mata pelajaran sekaligus (v1.4.54): KKTP, rubrik, Butir
+   CP aktif, dan bukti dibaca SATU kali, lalu tiap siswa diringkas dengan aturan yang sama persis
+   dengan ringkasanCapaianSiswa. Map studentId -> ringkasan. */
+export function ringkasanCapaianSemuaSiswa(session,subjectId,studentIds){
+  const kktp=requireKktp(session,subjectId);
+  const rubrik=getAssessmentSettings(session,subjectId).rubric;
+  const daftarButir=listCpButirForSemester(session,subjectId);
+  const buktiKelas=cpEvidenceKelas(loadDb(),session,subjectId);
+  return new Map(studentIds.map(studentId=>{
+    const daftar=capaianDariBukti(daftarButir,kelompokkanBukti(buktiKelas.get(studentId)||[]),kktp,rubrik);
+    return [studentId,ringkasDari(daftar,subjectId,studentId,kktp)];
+  }));
+}
+function ringkasDari(daftar,subjectId,studentId,kktp){
   const dinilai=daftar.filter(item=>item.dinilai);
   const tertinggi=dinilai.length?Math.max(...dinilai.map(item=>item.capaian)):null;
   const kekuatan=dinilai.filter(item=>item.capaian===tertinggi);
   const penguatan=dinilai.filter(item=>item.mencapai===false);
   return {
     subjectId,studentId,
-    kktp:daftar[0]?.kktp??requireKktp(session,subjectId),
+    kktp,
     butir:daftar,
     dinilai,
     belumDinilai:daftar.filter(item=>!item.dinilai),

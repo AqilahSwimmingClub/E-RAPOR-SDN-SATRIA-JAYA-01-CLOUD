@@ -1,10 +1,12 @@
-import { butirKalimatRapor, composeReportButirDescription, cpAcuanFor, kategoriRapor, substansiButir } from './cp-descriptions.js';
+import { butirKalimatRapor, composeReportButirDescription, composeReportDuaBagian, cpAcuanFor, kategoriRapor, substansiButir } from './cp-descriptions.js';
 import { getAssessmentSettings } from './assessment.js';
 import { listCpButirForSemester } from './cp-butir.js';
 import { calculateReportScore, getReportScore } from './report.js';
 import { listStudents } from './students.js';
 import { loadDb, scopeKey, updateDb } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
+import { ringkasanCapaianSemuaSiswa, ringkasanCapaianSiswa } from './cp-attainment.js';
+import { FORMAT_DUA_BAGIAN, getFormatDeskripsiRapor } from './format-deskripsi.js';
 
 
 function clone(value){return JSON.parse(JSON.stringify(value));}
@@ -74,7 +76,32 @@ export const PESAN_TANPA_BUTIR_AKTIF='Belum ada Butir CP aktif untuk mata pelaja
    satu merangkum capaian satu semester dari Nilai Akhir, yang lain menceritakan satu kegiatan
    penilaian dari predikat. Menyatukan keduanya membuat dua kolom berbeda di rapor berbunyi
    sama. */
-function cpDescription(session,subjectId,studentId){
+/* Format Dua Bagian (v1.4.54): dibaca dari capaian per Butir CP aktif murid itu. Tanpa nilai
+   per butir, atau bila tidak satu pun butir mencapai KKTP, hasilnya null dan pemanggil memakai
+   kalimat satu bagian dari Nilai Akhir. */
+function teksDuaBagian(session,subjectId,student,ringkasan=null){
+  if(!ringkasan){try{ringkasan=ringkasanCapaianSiswa(session,subjectId,student.id);}catch{return null;}}
+  return teksDuaBagianDariRingkasan(ringkasan,student.name);
+}
+/* Penyusun yang sama dipakai jalur cepat satu rombel (report-bulk) dengan ringkasan yang
+   dibaca sekaligus untuk seluruh siswa. */
+export function teksDuaBagianDariRingkasan(ringkasan,studentName){
+  const kuat=(ringkasan?.kekuatan||[]).filter(item=>item.mencapai===true);
+  if(!kuat.length)return null;
+  const idKuat=new Set(kuat.map(item=>item.cpButirId));
+  const perlu=(ringkasan.penguatan||[]).filter(item=>!idKuat.has(item.cpButirId))
+    .sort((a,b)=>a.capaian-b.capaian);
+  return composeReportDuaBagian({studentName,kuat:kuat.map(item=>item.butir),
+    perlu:perlu.map(item=>item.butir),kategoriKuat:kuat[0].kategori});
+}
+/* Ringkasan capaian seluruh siswa satu mapel, hanya bila format Dua Bagian dipilih. Gagal
+   (mis. KKTP belum diatur) berarti null: setiap siswa memakai kalimat satu bagian. */
+export function ringkasanDuaBagianMapel(session,subjectId,studentIds){
+  if(getFormatDeskripsiRapor()!==FORMAT_DUA_BAGIAN)return null;
+  try{return ringkasanCapaianSemuaSiswa(session,subjectId,studentIds);}catch{return new Map();}
+}
+
+function cpDescription(session,subjectId,studentId,ringkasanMapel=null){
   requireActiveSubject(session,subjectId);
   const student=studentOf(session,studentId);
   const {finalScore,kktp,rubric}=finalScoreOf(session,subjectId,studentId);
@@ -82,7 +109,10 @@ function cpDescription(session,subjectId,studentId){
   let butir=[];
   try{butir=listCpButirForSemester(session,subjectId);}catch{butir=[];}
   if(!butir.length)return null;
-  const text=composeReportButirDescription({studentName:student.name,butir,finalScore,rubric});
+  const text=(getFormatDeskripsiRapor()===FORMAT_DUA_BAGIAN&&(ringkasanMapel
+      ?teksDuaBagianDariRingkasan(ringkasanMapel.get(student.id),student.name)
+      :teksDuaBagian(session,subjectId,student)))
+    ||composeReportButirDescription({studentName:student.name,butir,finalScore,rubric});
   if(!text)return null;
   /* Catatan yang dihasilkan tidak lagi membawa rujukan TP sama sekali - bukan pula
      `objectiveIds:null`. Yang ditunjuk hanyalah Butir CP yang benar-benar menjadi dasarnya. */
@@ -91,8 +121,8 @@ function cpDescription(session,subjectId,studentId){
     bestObjectiveId:null,improvementObjectiveId:null,finalScore,kktp};
 }
 
-export function generateReportDescription(session,subjectId,studentId){
-  const dariCp=cpDescription(session,subjectId,studentId);
+export function generateReportDescription(session,subjectId,studentId,{ringkasanMapel=null}={}){
+  const dariCp=cpDescription(session,subjectId,studentId,ringkasanMapel);
   if(dariCp)return dariCp;
   /* Tidak ada cadangan. Mata pelajaran tanpa Butir CP aktif tidak menghasilkan deskripsi, dan
      guru diberi tahu apa yang harus dilakukan - bukan diberi kalimat yang tampak benar. */
@@ -116,6 +146,7 @@ export function generateAllReportDescriptions(session,subjectId,{overwriteEdited
   const students=listStudents(session,{classId:session.classId});
   const hasil={subjectId,total:students.length,terisi:0,dilewati:[],gagal:[]};
   const antrean=[];
+  const ringkasanMapel=ringkasanDuaBagianMapel(session,subjectId,students.map(student=>student.id));
   for(const student of students){
     try{
       /* `requireScore` dipakai jalur OTOMATIS. Deskripsi rapor menyatakan tingkat capaian, dan
@@ -136,7 +167,7 @@ export function generateAllReportDescriptions(session,subjectId,{overwriteEdited
         hasil.dilewati.push({studentId:student.id,name:student.name,alasan:'deskripsi diedit guru'});
         continue;
       }
-      const dibuat=generateReportDescription(session,subjectId,student.id);
+      const dibuat=generateReportDescription(session,subjectId,student.id,{ringkasanMapel});
       antrean.push({subjectId,studentId:student.id,dibuat});
     }catch(error){
       hasil.gagal.push({studentId:student.id,name:student.name,alasan:error.message});

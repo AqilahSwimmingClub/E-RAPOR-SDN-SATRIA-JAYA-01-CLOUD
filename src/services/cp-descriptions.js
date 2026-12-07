@@ -486,6 +486,24 @@ export function composeReportButirDescription({studentName='',butir=[],finalScor
   return kalimatRapor(kategoriRapor(finalScore,rubric),rangkai(isi),studentName);
 }
 
+// DESKRIPSI DUA BAGIAN (v1.4.54, dipakai bila sekolah memilih format Dua Bagian).
+// Bagian pertama menyebut Butir CP yang PALING dikuasai murid, bagian kedua menyebut Butir CP
+// yang belum tuntas. Keduanya paling banyak dua butir; pemilihannya dilakukan pemanggil
+// (descriptions.js) dari capaian per butir. Bila tidak ada butir yang belum tuntas, bagian kedua
+// tidak ditulis - kekurangan tidak pernah dikarang. Tingkat kata bagian pertama dibaca dari
+// kategori rubrik butir terkuat.
+const TINGKAT_DIKUASAI=Object.freeze({'SANGAT BAIK':'penguasaan yang sangat baik','BAIK':'penguasaan yang baik'});
+export function composeReportDuaBagian({studentName='',kuat=[],perlu=[],kategoriKuat=null}={}){
+  const nama=String(studentName||'').trim();
+  const isiKuat=(Array.isArray(kuat)?kuat:[]).slice(0,MAKS_KOMPETENSI_RAPOR).map(item=>substansiButir(item,'teori')).filter(Boolean);
+  if(!nama||!isiKuat.length)return null;
+  const isiPerlu=(Array.isArray(perlu)?perlu:[]).slice(0,MAKS_KOMPETENSI_RAPOR).map(item=>substansiButir(item,'teori')).filter(Boolean);
+  const tingkat=TINGKAT_DIKUASAI[kategoriKuat]||'penguasaan yang cukup';
+  const bagian=[`Ananda ${nama} menunjukkan ${tingkat} dalam ${frasaKerja(rangkai(isiKuat))}.`];
+  if(isiPerlu.length)bagian.push(`Ananda perlu bimbingan dalam ${frasaKerja(rangkai(isiPerlu))}.`);
+  return bagian.join(' ');
+}
+
 /* --------------------------------------------------------------------- PENJAGA KEBOCORAN */
 
 /* Satu tempat untuk memeriksa bahwa kalimat yang keluar tidak memuat bahasa administratif
