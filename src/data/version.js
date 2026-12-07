@@ -1,9 +1,9 @@
-export const APP_VERSION='1.4.59';
-export const VERSION_CODE=98;
+export const APP_VERSION='1.4.60';
+export const VERSION_CODE=99;
 export const APP_SCHEMA_VERSION=5;
 /* Penanda build sementara. Ditampilkan di halaman Pengaturan supaya terlihat langsung apakah
    aplikasi yang sedang dibuka benar-benar hasil build terbaru, bukan APK/EXE lama. */
-export const BUILD_TAG='1.4.59-HAPUS-HAK-AKSES-GURU';
+export const BUILD_TAG='1.4.60-GAYA-DASHBOARD';
 /* Rilis APK sebelumnya. Dipakai test untuk memastikan versionCode selalu naik sehingga APK
    baru dapat dipasang menimpa APK lama. Perbarui bersamaan saat menaikkan versi di atas. */
-export const PREVIOUS_RELEASE=Object.freeze({version:'1.4.58',versionCode:97});
+export const PREVIOUS_RELEASE=Object.freeze({version:'1.4.59',versionCode:98});

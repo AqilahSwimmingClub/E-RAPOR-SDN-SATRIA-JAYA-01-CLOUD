@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.59 uses versionCode 98 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.59');
-  assert.equal(VERSION_CODE,98);
+test('release v1.4.60 uses versionCode 99 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.60');
+  assert.equal(VERSION_CODE,99);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.60: Gaya Dashboard (folder Klasik/Bergambar/Fokus Kerja) disimpan per perangkat di
+     preferensi tema localStorage. Tidak ada bentuk database yang berubah.
 
      Rilis 1.4.59: menu Hak Akses Guru dihapus (hanya tampilan ulang). Tidak ada bentuk data
      yang berubah.
@@ -243,10 +246,10 @@ test('release v1.4.59 uses versionCode 98 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.59-HAPUS-HAK-AKSES-GURU');
-  /* Rilis sebelumnya bergeser ke 1.4.58 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.60-GAYA-DASHBOARD');
+  /* Rilis sebelumnya bergeser ke 1.4.59 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.58',versionCode:97});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.59',versionCode:98});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

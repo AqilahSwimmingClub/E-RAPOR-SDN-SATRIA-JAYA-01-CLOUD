@@ -6,6 +6,7 @@ import { LABEL_STATUS_ALUR, langkahAdmin, langkahGuru } from '../services/alur-r
 import { getReportCompleteness } from '../services/documents.js';
 import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services/master.js';
 import { getSubjectMapping } from '../services/storage.js';
+import { salamWaktu } from '../services/theme.js';
 import { listStudents } from '../services/students.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
 import { icon } from '../ui/icons.js';
@@ -158,9 +159,16 @@ export function renderDashboard(session){
 
   /* Pita gambar tema (v1.4.27): tersembunyi pada tampilan bawaan, tampil hanya saat tema
      bergambar aktif. Murni gambar tanpa teks, jadi tidak ada tulisan yang bisa tenggelam. */
+  /* Gaya Dashboard (v1.4.60): setiap bagian diberi penanda dash-bagian-* supaya gaya pilihan
+     guru dapat MENYUSUN ULANG bagian lewat CSS (order) tanpa kode tambahan. Sapaan .dash-sapa
+     hanya tampil pada gaya Sapaan; teks salamnya dihitung sekali saat dashboard dibuka (tanpa
+     pewaktu, supaya ringan). Tidak ada gambar baru dan tidak ada animasi di dashboard. */
   const root=el(`<div class="dash">
-    <div class="tema-pita" aria-hidden="true"></div>
-    <section class="dash-hero">
+    <div class="dash-sampul dash-bagian-sampul">
+      <div class="tema-pita" aria-hidden="true"></div>
+      <div class="dash-sapa"><span class="dash-sapa-salam">${escapeHtml(salamWaktu())},</span><strong class="dash-sapa-nama">${escapeHtml(profile.name)}</strong><span class="dash-sapa-ket">${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</span></div>
+    </div>
+    <section class="dash-hero dash-bagian-hero">
       <div class="dash-hero-text">
         <span class="dash-chip">${escapeHtml(session.semester)}</span>
         <h1>Dashboard ${escapeHtml(profile.name)}</h1>
@@ -168,10 +176,10 @@ export function renderDashboard(session){
       </div>
       <div class="dash-hero-gauges">${gauges.join('')}</div>
     </section>
-    <section class="dash-panel-grid dash-panel-grid-wide">${panelAlur(langkah,isAdmin)}</section>
-    <section class="dash-stat-grid">${stats.join('')}</section>
-    <section class="dash-panel-grid">${chartPanel}${listPanel}</section>
-    <section class="dash-panel-grid dash-panel-grid-wide">${sidePanel}</section>
+    <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-alur">${panelAlur(langkah,isAdmin)}</section>
+    <section class="dash-stat-grid dash-bagian-angka">${stats.join('')}</section>
+    <section class="dash-panel-grid dash-bagian-grafik">${chartPanel}${listPanel}</section>
+    <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-samping">${sidePanel}</section>
   </div>`);
   root.querySelectorAll('[data-alur-route]').forEach(tombol=>{tombol.onclick=()=>{location.hash=tombol.dataset.alurRoute;};});
   return root;

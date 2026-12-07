@@ -169,6 +169,86 @@ html[data-tema][data-di-aplikasi] .tema-pita{display:block;height:clamp(130px,26
 @media (max-width:767px){html[data-tema][data-di-aplikasi] .tema-pita{height:clamp(120px,24vh,220px);margin-bottom:12px}}
 @media print{.tema-pita{display:none!important}}
 
+/* ======================================================== Gaya Dashboard (v1.4.60)
+   Dipilih guru di jendela Tema (folder Klasik / Bergambar / Fokus Kerja), disimpan per
+   perangkat. SELURUHNYA CSS: bagian dashboard hanya disusun ulang (order) atau diperbesar/
+   diperkecil. Tidak ada gambar tambahan, tidak ada animasi, tidak ada video - gambar/video
+   bergerak tetap hanya di halaman masuk. Tanpa tema (Langit Biru) atribut gaya tidak dipasang,
+   sehingga tampilan bawaan tidak berubah sama sekali. */
+.dash-sampul{display:contents}
+.dash-sapa{display:none}
+@media screen{
+/* Ringkas: tanpa pita gambar, jarak dan kartu dirapatkan - paling hemat layar HP. */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .tema-pita{display:none}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash{gap:10px}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-hero{padding:12px 16px}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-hero h1{font-size:18px;margin:4px 0 2px}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-stat-grid,
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-panel-grid{gap:10px}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-stat{padding:12px 14px}
+
+/* Sampul Besar dan Sapaan: gambar tema menjadi sampul lebar; kartu judul (Sampul) atau
+   sapaan (Sapaan) menumpang di bagian bawah gambar. Gambar dan tulisan berbagi satu sel grid. */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-sampul,
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sampul{display:grid;grid-template:1fr/1fr;
+  border-radius:var(--radius);overflow:hidden;border:1px solid var(--t-garis);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sampul"] .tema-pita,
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .tema-pita{grid-area:1/1;margin:0;border:0;border-radius:0;box-shadow:none;
+  height:clamp(200px,40vh,420px)}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-sampul{margin-bottom:calc(-1 * clamp(70px,11vh,110px))}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-hero{position:relative;margin:0 clamp(10px,3vw,36px)}
+/* Sapaan: salam mengikuti jam perangkat, dengan tirai gelap di belakang tulisan supaya
+   terbaca di atas gambar terang maupun gelap. */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa{grid-area:1/1;align-self:end;display:flex;flex-direction:column;gap:2px;
+  padding:clamp(40px,9vh,90px) clamp(16px,3vw,32px) clamp(16px,3vh,26px);
+  background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.42) 60%,rgba(0,0,0,0));color:rgb(255,255,255);
+  text-shadow:0 1px 3px rgba(0,0,0,.6)}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa-salam{font-size:clamp(15px,2.2vw,19px);font-weight:600}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa-nama{font-size:clamp(22px,3.6vw,34px);font-weight:800;line-height:1.15}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa-ket{font-size:clamp(12px,1.6vw,14px);opacity:.92}
+/* Judul hero sudah diwakili sapaan; yang tersisa adalah meteran capaian. */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-hero-text{display:none}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-hero{grid-template-columns:minmax(0,1fr)}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-hero-gauges{justify-content:center}
+
+/* Alur di Depan: panel Alur Pengerjaan Rapor naik ke paling atas, pita gambar mengecil. */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="fokus"] .dash-bagian-alur{order:-2}
+/* .dash-sampul memakai display:contents, jadi order dipasang pada isinya (pita gambar). */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="fokus"] .dash-bagian-sampul>*{order:-3}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="fokus"] .tema-pita{height:clamp(70px,12vh,120px);margin:0}
+
+/* Angka di Depan: kartu angka naik tepat di bawah judul dan angkanya diperbesar. */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="angka"] .dash-bagian-angka{order:-1}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="angka"] .dash-bagian-sampul>*{order:-3}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="angka"] .dash-bagian-hero{order:-2}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="angka"] .tema-pita{height:clamp(90px,15vh,150px);margin:0}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="angka"] .dash-stat-value{font-size:clamp(26px,3.4vw,36px)}
+}
+@media screen and (max-width:767px){
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sampul"] .tema-pita,
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sapa"] .tema-pita{height:clamp(170px,30vh,260px)}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-sampul{margin-bottom:-56px}
+/* Di HP kartu angka tetap dua kolom pada gaya Ringkas & Angka di Depan, supaya tidak memanjang. */
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-stat-grid,
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="angka"] .dash-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-tema][data-di-aplikasi][data-gaya-dashboard="angka"] .dash-stat-value{font-size:26px}
+}
+@media print{.dash-sapa{display:none!important}}
+
+/* Pratinjau mini gaya dashboard di jendela Tema: kotak-kotak CSS, tanpa gambar. */
+.pilihan-gaya-masuk [data-folder-gaya-dashboard]{display:inline-flex;align-items:center;gap:5px}
+.pilihan-gaya-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.kartu-gaya-dashboard{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;border:1px solid rgba(15,23,42,.14);
+  background:rgba(255,255,255,.7);cursor:pointer;font:inherit;font-size:12px;font-weight:600;text-align:left;color:inherit}
+.kartu-gaya-dashboard[aria-pressed="true"]{border-color:var(--maroon,#7d1d3f);box-shadow:0 0 0 2px var(--maroon,#7d1d3f)}
+.kartu-gaya-dashboard:disabled{opacity:.5;cursor:not-allowed}
+.skema-dash{display:flex;flex-direction:column;gap:3px;height:64px;padding:4px;border-radius:8px;background:rgba(15,23,42,.06);overflow:hidden}
+.skema-dash i{display:block;border-radius:3px;background:rgba(15,23,42,.22);flex:0 0 auto}
+.skema-dash .s-gbr{background:linear-gradient(135deg,rgba(14,165,233,.55),rgba(34,197,94,.5))}
+.skema-dash .s-judul{height:10px}.skema-dash .s-alur{height:12px;background:rgba(125,29,63,.45)}
+.skema-dash .s-angka{height:9px;background:repeating-linear-gradient(90deg,rgba(15,23,42,.28) 0 22%,transparent 22% 26%)}
+.skema-dash .s-isi{flex:1 1 auto}
+
 /* ======================================================== Jendela pemilih tema */
 .tombol-tema{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
   background:rgba(255,255,255,.8);border:1px solid var(--sky-line);color:var(--sky-ink)}
