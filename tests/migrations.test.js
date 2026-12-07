@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.56 uses versionCode 95 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.56');
-  assert.equal(VERSION_CODE,95);
+test('release v1.4.57 uses versionCode 96 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.57');
+  assert.equal(VERSION_CODE,96);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.57: tema dikelompokkan dalam folder (Pemandangan, Edukasi, Abstrak, Bawaan & Foto
+     Sendiri) di jendela Tema. Tidak ada bentuk data yang berubah.
 
      Rilis 1.4.56: gaya Kartu Sapaan tanpa plakat (pengembang langsung di atas gambar, logo tanpa
      pil putih) dan salam diperbarui tiap menit. Tidak ada bentuk data yang berubah.
@@ -233,10 +236,10 @@ test('release v1.4.56 uses versionCode 95 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.56-SAPAAN-TANPA-PLAKAT');
-  /* Rilis sebelumnya bergeser ke 1.4.55 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.57-FOLDER-TEMA');
+  /* Rilis sebelumnya bergeser ke 1.4.56 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.55',versionCode:94});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.56',versionCode:95});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

@@ -8,16 +8,34 @@ import {
   BATAS_KECERAHAN, DAFTAR_TEMA, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
   BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
+import { KATEGORI_TEMA, kategoriTema, temaById } from '../data/themes.js';
 
 function contohWarna(warna){
   if(!warna)return '';
   return `<span class="contoh-warna-tema" aria-hidden="true"><i style="background:${warna.utama}"></i><i style="background:${warna.aktif}"></i><i style="background:${warna.papan}"></i></span>`;
 }
 
+function latarTema(tema){
+  const urlSendiri=tema.id===TEMA_SENDIRI?urlGambarSendiriSaatIni():null;
+  return tema.gambar?`url('${tema.gambar}')`:urlSendiri?`url('${urlSendiri}')`:tema.contoh;
+}
+
+/* Folder tema (v1.4.57): sampulnya tiga gambar tema pertama di folder itu, ditumpuk. Folder yang
+   berisi tema yang sedang dipakai diberi tanda "Dipakai". */
+function kartuFolder(kategori,folder,pref){
+  const daftar=kategori.tema.map(temaById).filter(Boolean);
+  const sampul=daftar.slice(0,3).map(tema=>`<i style="background-image:${escapeHtml(latarTema(tema))}"></i>`).join('');
+  return `<button type="button" class="folder-tema" data-folder-tema="${kategori.id}" aria-pressed="${kategori.id===folder}">
+    <span class="sampul-folder" aria-hidden="true">${sampul}</span>
+    <span class="nama-folder">${icon('folder',14)} ${escapeHtml(kategori.nama)}</span>
+    <span class="jumlah-folder">${daftar.length} tema${kategori.tema.includes(pref.id)?' • Dipakai':''}</span>
+  </button>`;
+}
+
 function kartuTema(tema,pref){
   const dipilih=pref.id===tema.id;
   const urlSendiri=tema.id===TEMA_SENDIRI?urlGambarSendiriSaatIni():null;
-  const latar=tema.gambar?`url('${tema.gambar}')`:urlSendiri?`url('${urlSendiri}')`:tema.contoh;
+  const latar=latarTema(tema);
   const warna=tema.id===TEMA_SENDIRI?warnaUntuk(pref.id===TEMA_SENDIRI?pref:{...pref,id:TEMA_SENDIRI}):tema.warna;
   const ket=tema.id===TEMA_SENDIRI&&!urlSendiri?'Belum ada gambar - ketuk untuk memilih':tema.id===TEMA_SENDIRI&&pref.bergerak?'Bergerak di halaman Masuk, diam di dalam aplikasi':tema.keterangan;
   return `<button type="button" class="pilihan-tema" data-pilih-tema="${tema.id}" aria-pressed="${dipilih}">
@@ -34,6 +52,7 @@ export function bukaPemilihTema(){
   const overlay=el(`<div class="modal-backdrop" data-pemilih-tema><div class="modal-card pemilih-tema" role="dialog" aria-modal="true" aria-labelledby="judul-tema">
     <div class="modal-head"><div><h3 id="judul-tema">Tema Tampilan</h3><p>Hanya mengubah tampilan layar di perangkat ini. Nilai, data siswa, dan hasil cetak rapor tidak berubah.</p></div>
       <button class="btn btn-light btn-icon" type="button" data-cancel aria-label="Tutup">${icon('x',17)}</button></div>
+    <div class="baris-folder-tema" role="group" aria-label="Folder tema" data-baris-folder></div>
     <div class="daftar-tema" data-daftar-tema></div>
     <div class="pengaturan-tema">
       <div class="field"><label for="kecerahan-tema">Kecerahan gambar latar</label>
@@ -67,9 +86,14 @@ export function bukaPemilihTema(){
   const slider=overlay.querySelector('[data-kecerahan-tema]');
   const berkas=overlay.querySelector('[data-berkas-gambar]');
   let pref=bacaPreferensiTema();
+  /* Folder yang terbuka: mula-mula folder tema yang sedang dipakai. */
+  let folder=kategoriTema(pref.id);
+  const barisFolder=overlay.querySelector('[data-baris-folder]');
 
   const gambar=()=>{
-    daftar.innerHTML=DAFTAR_TEMA.map(tema=>kartuTema(tema,pref)).join('');
+    barisFolder.innerHTML=KATEGORI_TEMA.map(kategori=>kartuFolder(kategori,folder,pref)).join('');
+    const isi=KATEGORI_TEMA.find(kategori=>kategori.id===folder)?.tema||[];
+    daftar.innerHTML=DAFTAR_TEMA.filter(tema=>isi.includes(tema.id)).map(tema=>kartuTema(tema,pref)).join('');
     slider.value=String(pref.kecerahan);
     slider.disabled=pref.id===TEMA_BAWAAN;
     overlay.querySelector('[data-hapus-gambar]').disabled=!urlGambarSendiriSaatIni();
@@ -80,6 +104,11 @@ export function bukaPemilihTema(){
   };
   const terapkan=perubahan=>{pref=simpanPreferensiTema(perubahan);pasangTema(pref);gambar();};
 
+  barisFolder.addEventListener('click',event=>{
+    const id=event.target.closest('[data-folder-tema]')?.dataset.folderTema;
+    if(!id||id===folder)return;
+    folder=id;gambar();
+  });
   daftar.addEventListener('click',event=>{
     const id=event.target.closest('[data-pilih-tema]')?.dataset.pilihTema;
     if(!id)return;

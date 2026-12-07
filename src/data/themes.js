@@ -119,3 +119,13 @@ export const PASANGAN_KONTRAS=Object.freeze([
 ]);
 
 export function temaById(id){return DAFTAR_TEMA.find(tema=>tema.id===id)||null;}
+
+/* Folder tema (v1.4.57). Permintaan pemilik: tema dikelompokkan agar jendela Tema tidak menumpuk.
+   Setiap tema WAJIB masuk tepat satu folder (dijaga test tema-folder). */
+export const KATEGORI_TEMA=Object.freeze([
+  Object.freeze({id:'pemandangan',nama:'Pemandangan',tema:Object.freeze(['sakura','malam','pantai','angkasa','hutan','danau','pondok','purnama','negeri'])}),
+  Object.freeze({id:'edukasi',nama:'Edukasi',tema:Object.freeze(['sekolah','peta','citacita','sains','kimia','matematika','papantulis'])}),
+  Object.freeze({id:'abstrak',nama:'Abstrak',tema:Object.freeze(['batik','kibor','coretan','doodle','biruilmu'])}),
+  Object.freeze({id:'umum',nama:'Bawaan & Foto Sendiri',tema:Object.freeze([TEMA_BAWAAN,TEMA_SENDIRI])}),
+]);
+export function kategoriTema(id){return (KATEGORI_TEMA.find(k=>k.tema.includes(id))||KATEGORI_TEMA.at(-1)).id;}
