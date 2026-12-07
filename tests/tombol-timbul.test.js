@@ -42,6 +42,18 @@ test('D. dipasang sekali oleh app.js dan ikut cache offline',()=>{
 });
 
 test('E. v1.4.62: SEMUA tombol menu navigasi timbul, bukan hanya yang aktif',()=>{
-  assert.match(bagian,/:where\(\.btn,\.tab,\.role-btn,\.alur-item,\.folder-tema,\.kartu-gaya-dashboard,\.pilihan-tema,\.nav-item,\.nav-group-toggle\)::before\{/);
-  assert.match(bagian,/:where\(\.nav-item:not\(\.active\),\.nav-group-toggle:not\(\.active\)\)::before\{/);
+  assert.match(bagian,/:where\(\.btn,\.tab,\.role-btn,\.alur-item,\.folder-tema,\.kartu-gaya-dashboard,\.pilihan-tema,\.nav-item,\.nav-group-toggle,[^)]*\)::before\{/);
+  assert.match(bagian,/:where\(\.nav-item:not\(\.active\),\.nav-group-toggle:not\(\.active\)[^)]*\)::before\{/);
+});
+
+test('F. v1.4.66: semua yang bisa diklik ikut timbul, termasuk di halaman Masuk',()=>{
+  const daftar=bagian.match(/:where\(([^)]*)\)::before\{\s*content:"";position:absolute;inset:0;z-index:-1/)[1].split(',');
+  for(const kelas of ['.login-submit','.login-ghost','.login-link','.password-toggle','.tombol-tema','.mobile-menu',
+    '.admin-class-status','.completion-subject','.handover-row','.objective-reference-item'])
+    {assert.ok(daftar.includes(kelas),`${kelas} belum timbul`);assert.ok(PEMILIH_TOMBOL_TEK.split(',').includes(kelas),`${kelas} belum berkilau`);}
+  assert.match(bagian,/:where\(\.login-field\)::before\{content:"";position:absolute;inset:0;z-index:-1/,'kotak isian halaman Masuk');
+  assert.match(bagian,/:where\(\.switch\)::before\{/,'sakelar ON');
+  assert.match(bagian,/:where\(input\[type="checkbox"\],input\[type="radio"\]\)\{filter:drop-shadow/,'kotak centang');
+  assert.match(bagian,/::file-selector-button\{/,'tombol pilih file');
+  assert.match(bagian,/:where\(\.input:not\(\.login-shell \.input\)/,'kotak isian & pilihan di aplikasi');
 });

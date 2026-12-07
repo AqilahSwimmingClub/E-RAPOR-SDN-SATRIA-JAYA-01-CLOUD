@@ -916,21 +916,21 @@ html[data-tema][data-di-aplikasi] .pilihan-rasio .tab[aria-pressed="true"],html[
    - :where() membuat aturan ini berprioritas nol, sehingga tata letak/posisi tombol yang sudah
      ada tidak pernah tergeser. */
 @media screen{
-:where(.btn,.tab,.role-btn,.nav-item,.nav-group-toggle,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema){
+:where(.btn,.tab,.role-btn,.nav-item,.nav-group-toggle,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item){
   position:relative;isolation:isolate;--tek:var(--t-aktif,rgb(56,214,240));
   transition:transform .12s ease,filter .12s ease}
-:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle)::before{
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item)::before{
   content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
   background:linear-gradient(to bottom,rgba(255,255,255,.34),rgba(255,255,255,0) 46%,rgba(0,0,0,.08));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.14),0 2px 0 rgba(0,0,0,.08),0 5px 12px rgba(0,0,0,.14)}
-:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle):where(:hover:not(:disabled)){transform:translateY(-1px)}
-:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle):where(:active:not(:disabled)){transform:translateY(1px) scale(.985)}
-:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle):where(:active:not(:disabled))::before{
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:hover:not(:disabled)){transform:translateY(-1px)}
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:active:not(:disabled)){transform:translateY(1px) scale(.985)}
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:active:not(:disabled))::before{
   box-shadow:inset 0 2px 6px rgba(0,0,0,.26),0 1px 0 rgba(0,0,0,.06)}
-:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle):where(:focus-visible){
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:focus-visible){
   outline:2px solid var(--tek);outline-offset:2px}
 /* Menu samping: timbul lebih halus (daftarnya panjang); menu aktif tetap timbul penuh. */
-:where(.nav-item:not(.active),.nav-group-toggle:not(.active))::before{
+:where(.nav-item:not(.active),.nav-group-toggle:not(.active),.handover-row,.objective-reference-item)::before{
   background:linear-gradient(to bottom,rgba(255,255,255,.16),rgba(255,255,255,0) 50%,rgba(0,0,0,.05));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.1),0 2px 5px rgba(0,0,0,.08)}
 /* Kilau saat diklik: cincin cahaya mengembang + sapuan garis cahaya. */
@@ -942,9 +942,37 @@ html[data-tema][data-di-aplikasi] .pilihan-rasio .tab[aria-pressed="true"],html[
 @keyframes cincin-tek{
   0%{outline:2px solid var(--tek);outline-offset:0}
   100%{outline:2px solid rgba(0,0,0,0);outline-offset:7px}}
+/* v1.4.66 — Semua yang bisa diklik ikut timbul (permintaan pemilik: bukan hanya Admin/Guru).
+   Tombol MASUK, Lupa Password, ikon mata, tombol Tema, tombol menu HP, kartu kelas/mapel yang
+   bisa dipilih sudah masuk daftar di atas. Di bawah ini: kotak isian & pilihan, sakelar ON,
+   kotak centang, dan tombol pilih file. Hanya bayangan; ukuran dan posisi tidak berubah. */
+:where(.login-field){isolation:isolate}
+:where(.login-field)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,.3),rgba(255,255,255,0) 50%,rgba(0,0,0,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.08),0 2px 0 rgba(0,0,0,.05),0 4px 10px rgba(0,0,0,.1)}
+:where(.login-field:focus-within)::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.08)}
+/* Kotak isian/pilihan di dalam aplikasi (di halaman Masuk kotaknya .login-field di atas). */
+:where(.input:not(.login-shell .input):not(.password-wrap .input):not(:focus):not(:disabled),.password-wrap:not(.login-shell .password-wrap):not(:focus-within)){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 0 rgba(0,0,0,.07),0 2px 5px rgba(0,0,0,.09)}
+/* Tautan teks Lupa Password menjadi tombol pil kecil yang timbul. */
+button.login-link{border-radius:999px;padding:7px 16px;text-decoration:none}
+/* Ikon mata: tombol bulat kecil timbul. */
+:where(.login-shell .password-toggle){border-radius:50%;width:30px;height:30px;min-height:30px;display:grid;place-items:center}
+/* Sakelar ON: pil timbul di sekeliling kotak centang + tulisan (tanpa menggeser tata letak). */
+:where(.switch){position:relative;isolation:isolate;cursor:pointer}
+:where(.switch)::before{content:"";position:absolute;inset:-4px -8px;z-index:-1;border-radius:999px;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,.34),rgba(255,255,255,0) 50%,rgba(0,0,0,.05));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.12)}
+/* Kotak centang & pilihan bulat: bayang timbul. */
+:where(input[type="checkbox"],input[type="radio"]){filter:drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+/* Tombol "Pilih File". */
+:where(input[type="file"])::file-selector-button{border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:7px 12px;margin-right:10px;cursor:pointer;font-weight:700;
+  color:var(--t-teks-utama,#fff);background:linear-gradient(to bottom,rgba(255,255,255,.3),rgba(255,255,255,0) 50%,rgba(0,0,0,.08)),var(--t-utama,#2fa8ff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.16),0 2px 5px rgba(0,0,0,.16)}
+:where(input[type="file"])::file-selector-button:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.25)}
 }
 @media (prefers-reduced-motion:reduce){
   .tek-klik,.tek-klik::after{animation:none}
-  :where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle){transition:none}
+  :where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item){transition:none}
 }
 @media print{.tek-klik::after{display:none}}
