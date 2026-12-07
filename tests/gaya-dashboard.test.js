@@ -155,3 +155,11 @@ test('N. v1.4.64: kartu angka semua dari warna tema; tulisan Keluar hanya satu; 
   assert.match(layout,/<span>Keluar<\/span>/);
   assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.topbar,html\[data-di-aplikasi\]\[data-gaya-dashboard="ceria"\] \.topbar,\s*html\[data-di-aplikasi\]\[data-gaya-dashboard="lukis"\] \.footer,html\[data-di-aplikasi\]\[data-gaya-dashboard="ceria"\] \.footer\{\s*background:transparent/);
 });
+
+test('O. v1.4.65: tulisan bilah atas/kaki mengikuti terang-gelap tema pada kedua gaya melayang',()=>{
+  const aturan=bagianGaya.replace(/\/\*[\s\S]*?\*\//g,'');
+  for(const g of ['lukis','ceria']){
+    assert.match(aturan,new RegExp(`\\[data-gaya-dashboard="${g}"\\] \\.footer[,{]`),g);
+    assert.match(aturan,new RegExp(`\\[data-gaya-dashboard="${g}"\\]\\[data-tema-gelap\\] \\.footer`),g+' gelap');
+  }
+});

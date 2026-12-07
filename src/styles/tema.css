@@ -439,20 +439,23 @@ html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-grid{grid-templat
 html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar,
 html[data-di-aplikasi][data-gaya-dashboard="lukis"] .footer,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .footer{
   background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Tulisan mengikuti terang-gelapnya GAMBAR tema (bukan warna panel): tema terang = tulisan gelap
+   berpendar krem; tema gelap (mis. Malam) = tulisan terang berpendar gelap. */
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .profile-text span,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .footer,
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .page-sub,
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .profile-text span,
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .footer{color:var(--t-tinta);
   text-shadow:0 0 2px rgb(255,252,246),0 0 5px rgb(255,252,246),0 0 10px rgb(255,252,246),0 0 16px rgba(255,252,246,.9)}
-html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-sub,
-html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .profile-text span,
-html[data-di-aplikasi][data-gaya-dashboard="lukis"] .footer{color:rgb(246,244,238);
-  text-shadow:0 0 2px rgba(18,22,18,.95),0 0 5px rgba(18,22,18,.85),0 0 10px rgba(18,22,18,.7),0 0 16px rgba(18,22,18,.5)}
-html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-title{font-family:var(--lukis-serif);font-size:21px}
-/* Tema gelap (mis. Malam): latar gelap, jadi Pastel Ceria memakai tulisan terang berpendar gelap. */
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .profile-text span,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .footer,
 html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .page-sub,
 html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .profile-text span,
 html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .footer{color:rgb(246,244,238);
   text-shadow:0 0 2px rgba(18,22,18,.95),0 0 5px rgba(18,22,18,.85),0 0 10px rgba(18,22,18,.7),0 0 16px rgba(18,22,18,.5)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-title{font-family:var(--lukis-serif);font-size:21px}
 
 /* Alur di Depan: panel Alur Pengerjaan Rapor naik ke paling atas, pita gambar mengecil. */
 html[data-di-aplikasi][data-gaya-dashboard="fokus"] .dash-bagian-alur{order:-2}
