@@ -871,6 +871,8 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
 .kaki .kaki-merek img{display:block;width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 3px #fbf3e4,0 4px 12px rgba(96,70,36,.28)}
 .kaki .kaki-merek strong{font-size:14px;color:var(--tinta)}
 .kaki .kaki-merek span{display:block;font-size:14px;font-weight:600;line-height:1.2;color:#5b4a35;margin:0}
+.kaki .kaki-teks{display:flex;flex-direction:column;gap:3px}
+.kaki .kaki-hak-cipta{display:block;font-size:12.5px;font-weight:500;line-height:1.2;color:#7a6650}
 
 /* --------------------------------------------------------------------- Ukuran layar */
 @media(min-width:1000px){
