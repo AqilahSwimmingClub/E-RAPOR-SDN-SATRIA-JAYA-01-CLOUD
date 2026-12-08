@@ -650,6 +650,14 @@ test('33a. Beranda memakai gambar desain utuh dengan tombol dan papan yang bisa 
   assert.match(gaya,/@media\(min-width:760px\)\{\s*\.beranda-utuh\{display:block/);
 });
 
+test('33b. Delapan menu tetap tampil di tablet; tombol menu hanya untuk HP',()=>{
+  const gaya=read('public/beli/beli.css');
+  /* Permintaan pemilik (v1.4.84): di tablet menu atas tidak boleh hilang ke tombol hamburger. */
+  assert.match(gaya,/@media\(max-width:819px\)\{\s*\.nav-toggle\{display:inline-flex\}/);
+  assert.match(gaya,/@media\(min-width:820px\)\{\s*\.nav-toggle\{display:none\}/);
+  assert.match(gaya,/@media\(min-width:820px\) and \(max-width:1379px\)\{[^}]*\.nav-isi\{[^}]*flex-wrap:wrap/,'menu turun ke baris kedua bila tidak muat satu baris');
+});
+
 test('34. Isi halaman tetap tampil walau pengamat kemunculan tidak melapor',()=>{
   const skrip=read('public/beli/beli.js');
   assert.match(skrip,/setTimeout\(tampilkanSemua,1200\)/,'ada jaring pengaman tanpa syarat');

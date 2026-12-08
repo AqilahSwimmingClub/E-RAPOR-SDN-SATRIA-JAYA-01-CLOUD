@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.83 uses versionCode 122 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.83');
-  assert.equal(VERSION_CODE,122);
+test('release v1.4.84 uses versionCode 123 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.84');
+  assert.equal(VERSION_CODE,123);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.84: menu toko /beli tetap tampil di tablet dan laptop kecil (820px ke atas),
+     tidak lagi disembunyikan di tombol hamburger. Database tidak berubah.
 
      Rilis 1.4.83: Beranda toko /beli memakai gambar desain pemilik utuh (papan jenjang
      menjadi SD) dengan tombol & papan timbul yang bisa diklik; menu Pemesanan dan Pembayaran
@@ -318,10 +321,10 @@ test('release v1.4.83 uses versionCode 122 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.83-TOKO-RAPI');
-  /* Rilis sebelumnya bergeser ke 1.4.82 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.84-MENU-TABLET');
+  /* Rilis sebelumnya bergeser ke 1.4.83 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.82',versionCode:121});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.83',versionCode:122});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
