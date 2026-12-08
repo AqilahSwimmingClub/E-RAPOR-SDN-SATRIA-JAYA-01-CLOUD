@@ -433,10 +433,71 @@ html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label{font-weight
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-kutip{display:block;order:20;padding:16px 20px;border-radius:24px;text-align:center;
   font-size:clamp(14px,1.6vw,17px);font-weight:750;color:var(--t-tinta);border:1px solid rgba(255,255,255,.9);
   background:var(--t-ceria-kutip);box-shadow:var(--ceria-bayang)}
+/* Tata letak teks dashboard Pastel Ceria (v1.4.68). Permintaan pemilik: posisi teks enak
+   dilihat dan tidak monoton.
+   - Spanduk sapaan: tanggal hari ini (pil kecil) di atas salam, nama besar, lalu pil info
+     semester & kelas, lalu tombol Lanjutkan.
+   - Kartu angka: ikon besar di kiri, judul kecil berhuruf kapital di atas angka besar,
+     keterangan dalam pil di bawah.
+   - Layar lebar: kartu angka (2x2) dan "Ringkasan Hari Ini" (lingkaran progres) bersebelahan,
+     bukan bertumpuk selebar layar. Judul panel diberi garis aksen warna tema.
+   Hanya CSS + teks kecil yang tersembunyi pada gaya lain; tanpa gambar dan tanpa animasi. */
+.dash-sapa-tanggal,.dash-sapa-info,.dash-ringkas{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa{gap:2px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-tanggal{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:5px 12px;
+  border-radius:999px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.9);font-size:12px;font-weight:700;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-salam{color:var(--t-utama);font-weight:800;letter-spacing:.01em}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-nama{letter-spacing:-.01em;margin:2px 0}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-info{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);font-size:12px;font-weight:750;color:var(--t-tinta);
+  box-shadow:0 3px 8px rgba(40,50,45,.08)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-chip .icon{color:var(--t-utama)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-aksi{margin-top:14px}
+/* Kartu angka. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat{display:grid;grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:"ikon label" "ikon nilai" "kaki kaki";column-gap:14px;align-items:center;padding:18px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-head{display:contents}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon{grid-area:ikon;width:52px;height:52px;border-radius:18px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon .icon{width:22px;height:22px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label{grid-area:label;align-self:end;font-size:11.5px;font-weight:800;
+  text-transform:uppercase;letter-spacing:.06em;opacity:.78}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-value{grid-area:nilai;align-self:start;margin:2px 0 0;font-size:clamp(24px,2.3vw,30px);line-height:1.1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-foot{grid-area:kaki;margin-top:14px;padding:7px 11px;border-radius:12px;
+  background:rgba(255,255,255,.58);font-size:11.5px;font-weight:650}
+/* Ringkasan Hari Ini (lingkaran progres): judul di kiri, lingkaran di kanan. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero{grid-template-columns:minmax(0,1fr) auto;gap:18px 24px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-text{display:block}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-text>:not(.dash-ringkas){display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas{display:block}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas h2{margin:0 0 6px;font-size:clamp(17px,1.8vw,20px);font-weight:850;color:var(--t-tinta);
+  padding-left:12px;border-left:4px solid var(--t-utama)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas p{margin:0;font-size:12.5px;line-height:1.5;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-gauges{justify-content:center}
+/* Judul panel: garis aksen warna tema. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-panel-head h3{padding-left:12px;border-left:4px solid var(--t-utama);font-weight:850;color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-panel-head p{padding-left:16px}
+/* Layar lebar: kartu angka 2x2 bersebelahan dengan Ringkasan Hari Ini. */
+@media (min-width:1200px){
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash>*,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>*{grid-column:1/-1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-angka{grid-column:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero{grid-column:2;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas h2{display:inline-block;text-align:left}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .dash-hero-gauges{gap:10px;flex-wrap:nowrap}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge{min-width:0;flex:0 1 112px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge-ring{width:min(104px,100%);height:auto;aspect-ratio:1;padding:9px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge-core strong{font-size:clamp(16px,1.6vw,21px)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge-core span{font-size:8.5px;margin-top:4px;max-width:none;white-space:nowrap}
+}
 @media (max-width:600px){
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sampul{grid-template-columns:minmax(0,1fr)}
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .tema-pita{height:clamp(130px,22vh,190px)}
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat{grid-template-areas:"ikon ikon" "label label" "nilai nilai" "kaki kaki";padding:14px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon{width:42px;height:42px;border-radius:14px;margin-bottom:10px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero{grid-template-columns:minmax(0,1fr)}
 }
 
 /* Tanpa plakat atas-bawah (v1.4.64). Permintaan pemilik: pada gaya berpapan menu melayang

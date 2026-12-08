@@ -164,3 +164,16 @@ test('O. v1.4.65: tulisan bilah atas/kaki mengikuti terang-gelap tema pada kedua
     assert.match(aturan,new RegExp(`\\[data-gaya-dashboard="${g}"\\]\\[data-tema-gelap\\] \\.footer`),g+' gelap');
   }
 });
+
+test('P. v1.4.68: tata letak teks Pastel Ceria tidak monoton (tanggal, pil info, kartu ikon besar, ringkasan bersebelahan)',()=>{
+  const dash=read('src/pages/dashboard.js');
+  assert.match(dash,/<span class="dash-sapa-tanggal">/);
+  assert.match(dash,/<span class="dash-sapa-info"><span class="dash-sapa-chip">/);
+  assert.match(dash,/<div class="dash-ringkas"><h2>Ringkasan Hari Ini<\/h2>/);
+  const aturan=css.replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.match(aturan,/\.dash-sapa-tanggal,\.dash-sapa-info,\.dash-ringkas\{display:none\}/,'gaya lain tidak berubah');
+  assert.match(aturan,/\[data-gaya-dashboard="ceria"\] \.dash-stat\{display:grid;grid-template-columns:auto minmax\(0,1fr\);\s*grid-template-areas:"ikon label" "ikon nilai" "kaki kaki"/);
+  assert.match(aturan,/@media \(min-width:1200px\)\{\nhtml\[data-di-aplikasi\]\[data-gaya-dashboard="ceria"\] \.dash\{display:grid;grid-template-columns:minmax\(0,1\.6fr\) minmax\(0,1fr\)/);
+  assert.match(aturan,/\.dash-isi>\.dash-bagian-angka\{grid-column:1;/);
+  assert.match(aturan,/\.dash-isi>\.dash-bagian-hero\{grid-column:2;/);
+});

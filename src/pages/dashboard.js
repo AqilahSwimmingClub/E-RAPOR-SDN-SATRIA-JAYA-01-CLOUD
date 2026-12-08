@@ -161,6 +161,8 @@ export function renderDashboard(session){
      bergambar aktif. Murni gambar tanpa teks, jadi tidak ada tulisan yang bisa tenggelam. */
   /* Tombol "Lanjutkan" di spanduk sapaan (gaya Pastel Ceria) = langkah alur berikutnya. */
   const lanjut=langkah.find(item=>item.berikutnya)||null;
+  /* Tanggal hari ini untuk spanduk sapaan (v1.4.68); dihitung sekali saat dashboard dibuka. */
+  const tanggalHariIni=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   /* Gaya Dashboard (v1.4.60): setiap bagian diberi penanda dash-bagian-* supaya gaya pilihan
      guru dapat MENYUSUN ULANG bagian lewat CSS (order) tanpa kode tambahan. Sapaan .dash-sapa
      hanya tampil pada gaya Sapaan; teks salamnya dihitung sekali saat dashboard dibuka (tanpa
@@ -170,7 +172,7 @@ export function renderDashboard(session){
   const root=el(`<div class="dash">
     <div class="dash-sampul dash-bagian-sampul">
       <div class="tema-pita" aria-hidden="true"></div>
-      <div class="dash-sapa"><span class="dash-sapa-salam">${escapeHtml(salamWaktu())},</span><strong class="dash-sapa-nama">${escapeHtml(profile.name)}</strong><span class="dash-sapa-ket">${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</span>${lanjut?`<button type="button" class="btn btn-primary dash-sapa-aksi" data-alur-route="${escapeHtml(lanjut.route)}">${icon('activity',17)} Lanjutkan: ${escapeHtml(lanjut.judul)}</button>`:''}</div>
+      <div class="dash-sapa"><span class="dash-sapa-tanggal">${icon('calendar',14)} ${escapeHtml(tanggalHariIni)}</span><span class="dash-sapa-salam">${escapeHtml(salamWaktu())},</span><strong class="dash-sapa-nama">${escapeHtml(profile.name)}</strong><span class="dash-sapa-ket">${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</span><span class="dash-sapa-info"><span class="dash-sapa-chip">${icon('clipboard',14)} ${escapeHtml(session.semester)}</span><span class="dash-sapa-chip">${icon(isAdmin?'settings':'users',14)} ${isAdmin?'Administrator':`Kelas ${escapeHtml(session.classId)} · ${students.length} siswa`}</span></span>${lanjut?`<button type="button" class="btn btn-primary dash-sapa-aksi" data-alur-route="${escapeHtml(lanjut.route)}">${icon('activity',17)} Lanjutkan: ${escapeHtml(lanjut.judul)}</button>`:''}</div>
     </div>
     <div class="dash-isi">
     <section class="dash-hero dash-bagian-hero">
@@ -178,6 +180,7 @@ export function renderDashboard(session){
         <span class="dash-chip">${escapeHtml(session.semester)}</span>
         <h1>Dashboard ${escapeHtml(profile.name)}</h1>
         <p>${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</p>
+        <div class="dash-ringkas"><h2>Ringkasan Hari Ini</h2><p>${isAdmin?'Progres nilai, deskripsi, dan kelengkapan rapor seluruh rombel.':`Kehadiran hari ini dan kelengkapan rapor Kelas ${escapeHtml(session.classId)}.`}</p></div>
       </div>
       <div class="dash-hero-gauges">${gauges.join('')}</div>
     </section>
