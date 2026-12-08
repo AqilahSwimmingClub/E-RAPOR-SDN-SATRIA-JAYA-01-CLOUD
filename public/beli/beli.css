@@ -554,15 +554,28 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
     transition:transform .5s cubic-bezier(.3,1.3,.5,1),width .5s cubic-bezier(.3,1.3,.5,1),opacity .2s}
   .btn-nav{margin:0}
 }
-/* Tablet & laptop kecil (820-1379px): menu tetap tampil. Baris atas merek + tombol Daftarkan Sekolah,
-   baris kedua papan pil delapan menu di tengah. */
-@media(min-width:820px) and (max-width:1379px){
-  .nav-isi{position:relative;flex-wrap:wrap;row-gap:10px;padding-right:14px}
-  .nav-menu{order:3;width:100%;justify-content:center}
-  .nav-tautan{padding:9px 12px;font-size:14.5px}
-  .btn-nav{position:absolute;top:13px;right:14px;width:auto;margin:0;min-height:46px;padding:10px 18px;font-size:14.5px}
+/* v1.4.85: menu atas selalu satu baris, sejajar logo dan tepat di tengah tinggi navbar,
+   mulai lebar tablet (820px). Tombol "Daftarkan Sekolah" di navbar dihapus atas permintaan
+   pemilik karena tombol yang sama sudah ada di Beranda. Hamburger hanya untuk HP. */
+@media(min-width:820px){
+  .nav-isi{flex-wrap:nowrap;align-items:center;min-height:68px;padding-top:8px;padding-bottom:8px}
+  .nav-menu{margin-left:auto;margin-right:auto;align-self:center}
+  .nav-pil{align-items:center}
 }
-@media(min-width:820px) and (max-width:919px){.nav-tautan{padding:8px 9px;font-size:13.5px}.nav-pil{padding:4px}}
+@media(min-width:820px) and (max-width:1199px){
+  .nav-tautan{padding:8px 10px;font-size:14px}
+  .nav-pil{padding:4px}
+  .nav-isi{gap:10px}
+}
+@media(min-width:960px) and (max-width:1099px){
+  .nav-tautan{padding:7px 8px;font-size:13.5px}
+  .nav-logo{width:40px;height:40px}
+  .nav-merek strong{font-size:15px}.nav-merek small{font-size:12.5px}
+}
+@media(min-width:820px) and (max-width:959px){
+  .nav-merek span{display:none}
+  .nav-tautan{padding:7px 8px;font-size:13px}
+}
 @keyframes turun{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
 
 /* ---------------------------------------------------------------- Layar & animasi */
@@ -999,7 +1012,7 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
   .layar.masuk .bu-tombol,.beranda-utuh.muncul .bu-tombol{animation:bu-naik .7s cubic-bezier(.2,.85,.25,1.25) both;animation-delay:calc(.25s + var(--i)*.09s)}
   @keyframes bu-naik{from{opacity:0;transform:translateY(40%) rotateX(-35deg)}to{opacity:1;transform:none}}
   .beranda-utuh~.hero-grid{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0}
-  .mode-layar #beranda:not([hidden]){display:flex;flex-direction:column;justify-content:center}
+  .mode-layar #beranda:not([hidden]){padding-top:18px}
   .beranda-utuh~.hero-grid .hero-aksi,.beranda-utuh~.hero-grid .hero-visual,.beranda-utuh~.beranda-kartu{display:none}
 }
 @media(prefers-reduced-motion:reduce){.bu-tombol,.bu-mulai::after{animation:none!important;transition:none}}

@@ -456,7 +456,7 @@ const MENU_BELI=[['Beranda','beranda'],['Keunggulan','keunggulan'],['Pemesanan',
   ['Pembayaran','pembayaran'],['Unduh','unduh'],['Tutorial','tutorial'],['Produk','produk'],
   ['Hubungi Developer','kontak']];
 
-test('25. Navbar memuat merek Djawas Tech, delapan menu, dan tombol Daftarkan Sekolah',()=>{
+test('25. Navbar memuat merek Djawas Tech dan delapan menu',()=>{
   const teks=halaman();
   /* v1.4.82: navbar mengikuti gambar pemilik - merek DJAWAS TECH, delapan menu dalam satu
      papan pil, dan tombol Daftarkan Sekolah. Hubungi Developer kini menjadi menu sendiri. */
@@ -467,7 +467,10 @@ test('25. Navbar memuat merek Djawas Tech, delapan menu, dan tombol Daftarkan Se
       `menu ${label} menuju #${tujuan}`);
     assert.match(teks,new RegExp(`<section class="layar[^"]*" id="${tujuan}"`),`panel #${tujuan} ada di halaman`);
   }
-  assert.match(teks,/id="tombol-daftar" href="#form-pemesanan">\s*Daftarkan Sekolah/);
+  /* v1.4.85: tombol Daftarkan Sekolah di navbar dihapus atas permintaan pemilik; tombol yang
+     sama ada di Beranda. */
+  assert.equal(/id="tombol-daftar"/.test(teks),false);
+  assert.match(teks,/class="bu-tombol bu-daftar" href="#form-pemesanan"/);
   assert.match(teks,/id="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="nav-menu"/,'tombol menu ponsel');
 });
 
@@ -652,10 +655,11 @@ test('33a. Beranda memakai gambar desain utuh dengan tombol dan papan yang bisa 
 
 test('33b. Delapan menu tetap tampil di tablet; tombol menu hanya untuk HP',()=>{
   const gaya=read('public/beli/beli.css');
-  /* Permintaan pemilik (v1.4.84): di tablet menu atas tidak boleh hilang ke tombol hamburger. */
+  /* Permintaan pemilik (v1.4.84-1.4.85): di tablet menu atas tampil satu baris di tengah
+     navbar, tidak disembunyikan di tombol hamburger. */
   assert.match(gaya,/@media\(max-width:819px\)\{\s*\.nav-toggle\{display:inline-flex\}/);
   assert.match(gaya,/@media\(min-width:820px\)\{\s*\.nav-toggle\{display:none\}/);
-  assert.match(gaya,/@media\(min-width:820px\) and \(max-width:1379px\)\{[^}]*\.nav-isi\{[^}]*flex-wrap:wrap/,'menu turun ke baris kedua bila tidak muat satu baris');
+  assert.match(gaya,/@media\(min-width:820px\)\{\s*\.nav-isi\{flex-wrap:nowrap;align-items:center/,'menu satu baris, sejajar tengah');
 });
 
 test('34. Isi halaman tetap tampil walau pengamat kemunculan tidak melapor',()=>{
