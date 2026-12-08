@@ -32,3 +32,16 @@ test('C. dipasang oleh tata letak dan ikut cache offline',()=>{
   assert.match(read('src/ui/layout.js'),/pasangSejajarMenu\(shell\);\n  return shell;/);
   assert.match(read('sw.js'),/'\.\/src\/ui\/sejajar-menu\.js'/);
 });
+
+test('D. v1.4.70: papan menu, bilah atas, dan kaki menyatu jadi satu bingkai (tanpa garis pemisah)',()=>{
+  const H='html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"])';
+  const bagian=css.slice(css.indexOf('Bingkai papan menyatu'));
+  assert.ok(bagian.startsWith('Bingkai papan menyatu (v1.4.70)'));
+  assert.match(bagian,/@media screen and \(min-width:768px\)\{/,'HP (laci) tidak berubah');
+  for(const aturan of [' .sidebar{border-right-color:transparent}',' .topbar{border-bottom-color:transparent}',' .footer{border-top-color:transparent}'])
+    assert.ok(bagian.includes(H+aturan),aturan);
+  assert.ok(bagian.includes(H+' .main::before{top:var(--tinggi-atas,68px);background:radial-gradient(circle at 100% 100%,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}'));
+  assert.ok(bagian.includes(H+' .main::after{bottom:var(--isi-bawah,53px);background:radial-gradient(circle at 100% 0,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}'));
+  assert.match(bagian,/pointer-events:none/,'sudut tidak menghalangi klik');
+  assert.match(read('src/ui/sejajar-menu.js'),/setProperty\('--tinggi-atas'/);
+});

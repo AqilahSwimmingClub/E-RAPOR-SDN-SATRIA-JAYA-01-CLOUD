@@ -66,6 +66,23 @@ html[data-tema][data-di-aplikasi] .mobile-menu,html[data-tema][data-di-aplikasi]
 html[data-tema][data-di-aplikasi] .topbar .btn-light{background:var(--t-papan-hover);color:var(--t-teks-papan);border:1px solid var(--t-garis)}
 html[data-tema][data-di-aplikasi] .topbar .btn-light:hover,html[data-tema][data-di-aplikasi] .tombol-tema:hover{background:var(--t-papan-hover);filter:brightness(.96)}
 html[data-tema][data-di-aplikasi] .footer{background:var(--t-papan);color:var(--t-teks-papan-redup);border-top:1px solid var(--t-garis);text-shadow:none}
+/* Bingkai papan menyatu (v1.4.70). Permintaan pemilik: papan menu kiri, bilah atas, dan kaki
+   halaman tidak terlihat terpisah oleh garis; ketiganya satu bingkai sewarna (--t-papan), dan isi
+   halaman tampil sebagai jendela dengan sudut dalam membulat di kiri atas & kiri bawah.
+   Garis pemisah hanya disamarkan (warna transparan) sehingga ukuran tidak bergeser satu piksel pun.
+   Sudut bulat = dua lapisan kecil 22px berwarna papan pada .main (tanpa gambar, tanpa animasi);
+   posisinya mengikuti tinggi bilah atas & kaki yang diukur src/ui/sejajar-menu.js.
+   Hanya layar >= 768px (di HP papan menu berupa laci) dan bukan gaya berpapan melayang. */
+@media screen and (min-width:768px){
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .sidebar{border-right-color:transparent}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .topbar{border-bottom-color:transparent}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .footer{border-top-color:transparent}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main{position:relative}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::before,
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::after{content:"";position:absolute;left:0;width:22px;height:22px;z-index:25;pointer-events:none}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::before{top:var(--tinggi-atas,68px);background:radial-gradient(circle at 100% 100%,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::after{bottom:var(--isi-bawah,53px);background:radial-gradient(circle at 100% 0,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}
+}
 html[data-tema][data-di-aplikasi] .avatar-placeholder{background:var(--t-aktif);color:var(--t-teks-aktif)}
 html[data-tema][data-di-aplikasi] .drawer-backdrop{background:rgba(0,0,0,.45)}
 
