@@ -16,6 +16,10 @@ export const OFFICIAL_DOWNLOAD_HOSTS=Object.freeze([
   'github.com',
   'objects.githubusercontent.com',
   'release-assets.githubusercontent.com',
+  /* v1.4.80: Pemilik menyimpan berkas rilis di Google Drive miliknya sendiri. Hanya dua host
+     resmi Drive yang diterima, persis sama, bukan seluruh *.google.com. */
+  'drive.google.com',
+  'drive.usercontent.google.com',
 ]);
 
 export const UPDATE_STATUS=Object.freeze({

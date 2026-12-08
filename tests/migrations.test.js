@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.79 uses versionCode 118 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.79');
-  assert.equal(VERSION_CODE,118);
+test('release v1.4.80 uses versionCode 119 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.80');
+  assert.equal(VERSION_CODE,119);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.80: tautan Google Drive diterima sebagai alamat unduhan Versi Aplikasi (server dan
+     aplikasi). Database tidak berubah.
 
      Rilis 1.4.79: halaman toko /beli bergaya ilustrasi senja dengan papan & tombol timbul;
      DjawasTech License Center bergaya soft UI dengan halaman masuk kertas berlapis. Database
@@ -304,10 +307,10 @@ test('release v1.4.79 uses versionCode 118 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.79-SENJA-TIMBUL');
-  /* Rilis sebelumnya bergeser ke 1.4.78 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.80-UNDUH-GDRIVE');
+  /* Rilis sebelumnya bergeser ke 1.4.79 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.78',versionCode:117});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.79',versionCode:118});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

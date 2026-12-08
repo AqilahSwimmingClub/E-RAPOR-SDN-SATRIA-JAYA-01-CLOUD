@@ -89,7 +89,7 @@ Versi baru selalu berstatus **draf**; sekolah hanya menerima versi yang sudah di
 tanpa alamat unduhan resmi tidak dapat diterbitkan, supaya sekolah tidak pernah melihat
 "Pembaruan Tersedia" tanpa cara mendapatkannya. Setiap tindakan tercatat di Riwayat/audit log.
 
-Host rilis resmi dapat ditambah lewat environment server `UPDATE_DOWNLOAD_HOSTS` (dipisah koma)
+Host rilis resmi: GitHub (`github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`) dan, sejak 1.4.80, Google Drive (`drive.google.com`, `drive.usercontent.google.com`). Host lain dapat ditambah lewat environment server `UPDATE_DOWNLOAD_HOSTS` (dipisah koma)
 bila kelak rilis dipindahkan — tetap daftar-putih, tetap server-side.
 
 ## 6. Android dan Windows

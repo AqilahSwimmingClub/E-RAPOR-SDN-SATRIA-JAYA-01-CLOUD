@@ -537,7 +537,7 @@ async function gambarPelanggan(host){
 async function gambarVersi(host){
   host.innerHTML=`<section class="card">
       <h2>Tambah Versi Aplikasi</h2>
-      <p class="sub">Alamat unduhan wajib https dan berada pada host rilis resmi. Versi baru tersimpan
+      <p class="sub">Alamat unduhan wajib https dari GitHub Release atau Google Drive (bagikan sebagai "Siapa saja yang memiliki link"). Versi baru tersimpan
         sebagai draf; sekolah hanya menerima versi yang sudah Diterbitkan.</p>
       <form class="row" data-tambah style="margin-top:12px">
         <div><label>Platform</label><select name="platform" required>
@@ -547,7 +547,7 @@ async function gambarVersi(host){
         <div><label>Minimum Didukung</label><input name="minSupportedVersion" placeholder="1.2.0"/></div>
         <div><label>Tanggal Rilis</label><input name="releasedAt" type="date"/></div>
         <div style="flex:1 1 100%"><label>Alamat Unduhan Resmi</label>
-          <input name="downloadUrl" placeholder="https://github.com/.../e-rapor-1.2.2.apk"/></div>
+          <input name="downloadUrl" placeholder="https://drive.google.com/file/d/…/view"/></div>
         <div style="flex:1 1 100%"><label>Catatan Rilis</label>
           <textarea name="notes" rows="3" placeholder="Ringkasan perubahan yang dibaca sekolah."></textarea></div>
         <div><button class="btn" type="submit">Simpan Versi</button></div>
