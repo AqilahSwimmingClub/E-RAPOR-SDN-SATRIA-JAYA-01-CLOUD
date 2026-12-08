@@ -581,7 +581,11 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
 /* ---------------------------------------------------------------- Layar & animasi */
 .layar-wadah{perspective:1400px}
 .layar{position:relative;padding:34px 0 60px;overflow:hidden}
-.mode-layar .layar{min-height:calc(100vh - 110px)}
+/* v1.4.89: halaman disusun kolom setinggi layar; panel mengisi sisa ruang sehingga footer
+   selalu terlihat di dasar layar tanpa perlu digulir (panel yang panjang tetap mendorongnya). */
+.mode-layar body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.mode-layar .layar-wadah{flex:1 0 auto}
+.mode-layar .kaki{flex:none}
 .mode-layar .layar[hidden]{display:none}
 .layar.keluar{animation:layar-keluar .28s cubic-bezier(.5,0,.75,0) both}
 .layar.masuk .anim{animation:layar-masuk .75s cubic-bezier(.2,.85,.25,1.05) both;animation-delay:calc(var(--i,0) * 70ms + 40ms)}
@@ -865,7 +869,7 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
 .produk-detail .btn{margin-top:8px}
 
 /* ------------------------------------------------------------------------- Kaki */
-.kaki{background:none;color:#5b5348;padding:22px 0 calc(56px + env(safe-area-inset-bottom));border:0}
+.kaki{background:none;color:#5b5348;padding:14px 0 calc(22px + env(safe-area-inset-bottom));border:0}
 .kaki-baris{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
 .kaki .kaki-merek{display:flex;align-items:center;gap:12px;min-height:46px}
 .kaki .kaki-merek img{display:block;width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 3px #fbf3e4,0 4px 12px rgba(96,70,36,.28)}
@@ -997,7 +1001,7 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
    ditekan. HP: susunan teks biasa supaya tulisan tidak terlalu kecil. */
 .beranda-utuh{display:none}
 @media(min-width:760px){
-  .beranda-utuh{display:block;position:relative;width:min(100% - 32px,1280px);margin:6px auto 0;
+  .beranda-utuh{display:block;position:relative;width:min(100% - 32px,1280px,(100vh - 250px) * 2.153);margin:6px auto 0;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(180deg,transparent,#000 4%);
     -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(180deg,transparent,#000 4%);mask-composite:intersect}
   .bu-dasar{display:block;width:100%;height:auto}
