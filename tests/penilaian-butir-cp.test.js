@@ -141,7 +141,7 @@ test('6. Tujuan Pembelajaran legacy tidak dapat dipakai sebagai Butir CP penilai
 test('7. Bukti satu siswa tidak bocor ke siswa lain',()=>{
   useMemoryStorage();
   const sesi=siapkan();
-  const a=tambahSiswa(sesi,1,'Adwa');const b=tambahSiswa(sesi,2,'Budi');
+  const a=tambahSiswa(sesi,1,'Arka');const b=tambahSiswa(sesi,2,'Budi');
   const mapel=mapelBerbutir(sesi,a)[0];
   const butir=listCpButir(sesi,mapel,{activeOnly:true})[0];
   saveAssessmentScores(sesi,mapel,'daily',{[a.id]:90},{cpButirId:butir.id});
@@ -164,7 +164,7 @@ test('9. Bukti tidak bocor antar rombel maupun antar semester',()=>{
   const ganjil=siapkan('5B',SEMESTER);
   const genap=siapkan('5B',`Genap ${ACADEMIC_YEAR}`);
   const lain=siapkan('5C',SEMESTER);
-  const siswa=tambahSiswa(ganjil,1,'Adwa');
+  const siswa=tambahSiswa(ganjil,1,'Arka');
   const mapel=mapelBerbutir(ganjil,siswa)[0];
   const butir=listCpButir(ganjil,mapel,{activeOnly:true})[0];
   saveAssessmentScores(ganjil,mapel,'daily',{[siswa.id]:90},{cpButirId:butir.id});
@@ -428,13 +428,13 @@ test('24. KKTP dan Rubrik tidak menghasilkan kesimpulan yang bertentangan',()=>{
 
 test('25. Kompetensi terkuat dan area penguatan diambil dari capaian, bukan nilai tertinggi mapel',()=>{
   useMemoryStorage();
-  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Adwa');
+  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Arka');
   const mapel=mapelBerbutir(sesi,siswa)[0];
   aturKktp(sesi,mapel,75);
   const [a,b]=listCpButir(sesi,mapel,{activeOnly:true});
   saveAssessmentScores(sesi,mapel,'formative',{[siswa.id]:95},{cpButirId:a.id});
   saveAssessmentScores(sesi,mapel,'daily',{[siswa.id]:60},{cpButirId:b.id});
-  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Adwa'});
+  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Arka'});
   assert.equal(komposisi.terkuat.cpButirId,a.id);
   assert.deepEqual(komposisi.penguatan.map(item=>item.cpButirId),[b.id]);
   assert.equal(komposisi.kompetensiKuat[0],a.teori||a.praktik);
@@ -443,25 +443,25 @@ test('25. Kompetensi terkuat dan area penguatan diambil dari capaian, bukan nila
 
 test('26. Bila seluruh kompetensi yang dinilai mencapai KKTP, tidak ada kekurangan yang dikarang',()=>{
   useMemoryStorage();
-  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Adwa');
+  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Arka');
   const mapel=mapelBerbutir(sesi,siswa)[0];
   aturKktp(sesi,mapel,75);
   const [a,b]=listCpButir(sesi,mapel,{activeOnly:true});
   saveAssessmentScores(sesi,mapel,'formative',{[siswa.id]:90},{cpButirId:a.id});
   saveAssessmentScores(sesi,mapel,'daily',{[siswa.id]:80},{cpButirId:b.id});
-  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Adwa'});
+  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Arka'});
   assert.equal(komposisi.seluruhnyaMencapai,true);
   assert.deepEqual(komposisi.kompetensiPenguatan,[]);
 });
 
 test('27. Kompetensi tanpa bukti tidak pernah masuk ke dalam bahan deskripsi',()=>{
   useMemoryStorage();
-  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Adwa');
+  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Arka');
   const mapel=mapelBerbutir(sesi,siswa)[0];
   aturKktp(sesi,mapel,75);
   const butir=listCpButir(sesi,mapel,{activeOnly:true});
   saveAssessmentScores(sesi,mapel,'daily',{[siswa.id]:90},{cpButirId:butir[0].id});
-  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Adwa'});
+  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Arka'});
   const dipakai=new Set([...komposisi.kompetensiKuat,...komposisi.kompetensiPenguatan]);
   for(const item of butir.slice(1)){
     const frasa=item.teori||item.praktik;
@@ -471,12 +471,12 @@ test('27. Kompetensi tanpa bukti tidak pernah masuk ke dalam bahan deskripsi',()
 
 test('28. Bahan deskripsi tidak memuat angka, kode CP, fase, maupun istilah teknis',()=>{
   useMemoryStorage();
-  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Adwa');
+  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Arka');
   const mapel=mapelBerbutir(sesi,siswa)[0];
   aturKktp(sesi,mapel,75);
   const butir=listCpButir(sesi,mapel,{activeOnly:true})[0];
   saveAssessmentScores(sesi,mapel,'daily',{[siswa.id]:90},{cpButirId:butir.id});
-  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Adwa'});
+  const komposisi=komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Arka'});
   for(const frasa of [...komposisi.kompetensiKuat,...komposisi.kompetensiPenguatan]){
     assert.equal(/\d/.test(frasa),false,`tanpa angka: ${frasa}`);
     assert.equal(/\bfase\s*[abc]\b/i.test(frasa),false,`tanpa fase: ${frasa}`);
@@ -487,17 +487,17 @@ test('28. Bahan deskripsi tidak memuat angka, kode CP, fase, maupun istilah tekn
 
 test('29. Tanpa satu pun bukti, tidak ada bahan deskripsi yang dihasilkan',()=>{
   useMemoryStorage();
-  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Adwa');
+  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Arka');
   const mapel=mapelBerbutir(sesi,siswa)[0];
   aturKktp(sesi,mapel,75);
-  assert.equal(komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Adwa'}),null);
+  assert.equal(komposisiDeskripsiCapaian(sesi,mapel,siswa.id,{studentName:'Arka'}),null);
 });
 
 /* ------------------------------------------- §26 PREDIKAT INTRAKURIKULER OTOMATIS */
 
 test('30. Predikat Intrakurikuler dibaca dari capaian, bukan ditebak guru',()=>{
   useMemoryStorage();
-  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Adwa');
+  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Arka');
   const mapel=mapelBerbutir(sesi,siswa)[0];
   aturKktp(sesi,mapel,75);
   const butir=listCpButir(sesi,mapel,{activeOnly:true})[0];
@@ -512,7 +512,7 @@ test('30. Predikat Intrakurikuler dibaca dari capaian, bukan ditebak guru',()=>{
 
 test('31. Tanpa bukti nilai, predikat tetap menjadi pilihan guru',()=>{
   useMemoryStorage();
-  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Adwa');
+  const sesi=siapkan();const siswa=tambahSiswa(sesi,1,'Arka');
   const mapel=mapelBerbutir(sesi,siswa)[0];
   aturKktp(sesi,mapel,75);
   assert.equal(predikatIntraDariCapaian(sesi,mapel,siswa.id),null,'aplikasi tidak menebak');

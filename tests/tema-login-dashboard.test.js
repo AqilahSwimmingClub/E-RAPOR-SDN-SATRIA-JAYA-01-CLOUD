@@ -57,7 +57,7 @@ function panggung(){
   const sesi=guru();
   saveSubjectMapping(sesi,SUBJECTS_DEFAULT.map((item,index)=>({...item,active:true,order:index+1})));
   const siswa=createStudent(sesi,{classId:'5B',nis:'5B-1',nisn:'4411000001',
-    name:'Adwa Habibi Rizky',gender:'L',photo:''});
+    name:'Arka Budi Santosa',gender:'L',photo:''});
   return {sesi,siswa};
 }
 /* Kata tugas tidak dihitung sebagai pengulangan: bahasa Indonesia yang wajar memang
@@ -389,12 +389,12 @@ test('18. Kartu tetap terbaca, dan tema BARU memang menyentuh seluruh kerangka',
 
 test('19. Kasus yang dilaporkan tidak lagi mengulang kata "baik"',()=>{
   const butir=[{teori:'iman kepada hari akhir serta qada dan qadar'}];
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa Habibi Rizky',butir,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka Budi Santosa',butir,
     jenis:'teori',predicate:'Baik'});
   assert.equal((teks.toLowerCase().match(/\bbaik\b/g)||[]).length,1,`"baik" tepat sekali — ${teks}`);
   assert.deepEqual(kataTerulang(teks),[],teks);
   assert.ok(teks.includes('iman kepada hari akhir serta qada dan qadar'),'substansi CP utuh');
-  assert.ok(teks.startsWith('Ananda Adwa Habibi Rizky ')&&teks.endsWith('.'));
+  assert.ok(teks.startsWith('Ananda Arka Budi Santosa ')&&teks.endsWith('.'));
 });
 
 test('20. Keempat predikat, Teori dan Praktik, bebas dari pengulangan kata',()=>{

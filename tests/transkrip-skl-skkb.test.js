@@ -52,8 +52,8 @@ function siapkan(identitas=SEKOLAH_A,{classId='6A',aktif=MAPEL_AKTIF}={}){
   saveSchoolMaster(admin,identitas);
   const scope=guru(classId);
   saveSubjectMapping(scope,SUBJECTS_DEFAULT.map((item,index)=>({...item,active:aktif.includes(item.id),order:index+1})));
-  const siswa=createStudent(scope,{classId,nis:'202101019',nisn:'3135557402',name:'Tasa Sabilah',gender:'P',
-    birthPlace:'Bekasi',birthDate:'2013-02-19',religion:'Islam',parentName:'Dasta',address:'Kp. Contoh'});
+  const siswa=createStudent(scope,{classId,nis:'202101019',nisn:'9900000402',name:'Tari Salsabila',gender:'P',
+    birthPlace:'Bekasi',birthDate:'2013-02-19',religion:'Islam',parentName:'Darsono',address:'Kp. Contoh'});
   return {scope,siswa};
 }
 function isiNilai(scope,studentId,nilai=[83.47,85.7,85.05,87.45]){
@@ -75,8 +75,8 @@ test('T1. Transkrip menyusun identitas sekolah dan siswa dari data tersimpan',()
   saveDiplomaNumbers(admin,[{studentId:siswa.id,number:'111202664291709'}]);
   isiNilai(scope,siswa.id);
   const html=transcriptSheet(buildTranscriptDocument(admin,scope.classId,siswa.id));
-  for(const potongan of ['SD Negeri Melati Indah 03','11112222','Tasa Sabilah','Bekasi, 19 Februari 2013',
-    '3135557402','111202664291709','2 Mei 2026','400.3.11.1/278/SD/VI/2026','Sri Wahyuni, S.Pd.','197001012000012001'])
+  for(const potongan of ['SD Negeri Melati Indah 03','11112222','Tari Salsabila','Bekasi, 19 Februari 2013',
+    '9900000402','111202664291709','2 Mei 2026','400.3.11.1/278/SD/VI/2026','Sri Wahyuni, S.Pd.','197001012000012001'])
     assert.ok(html.includes(potongan),`transkrip memuat ${potongan}`);
   assert.ok(html.includes('TRANSKRIP NILAI'));
   assert.ok(html.includes('Kab. Anggrek, 13 Juli 2026'),'tanggal penerbitan surat memakai kota penerbitan');
@@ -148,8 +148,8 @@ test('S1. SKL memakai identitas dinamis dan tahun ajaran aktif',()=>{
   saveStudentDocuments(admin,[{studentId:siswa.id,sklNumber:'400.3.11.1/337/Disdik/V/2026'}]);
   saveGraduationStatus(scope,siswa.id,'GRADUATED');
   const html=sklSheet(buildSklDocument(admin,scope.classId,siswa.id));
-  for(const potongan of ['SURAT KETERANGAN','LULUS','SD Negeri Melati Indah 03','Tasa Sabilah',
-    '202101019','3135557402','400.3.11.1/337/Disdik/V/2026',ACADEMIC_YEAR])
+  for(const potongan of ['SURAT KETERANGAN','LULUS','SD Negeri Melati Indah 03','Tari Salsabila',
+    '202101019','9900000402','400.3.11.1/337/Disdik/V/2026',ACADEMIC_YEAR])
     assert.ok(html.includes(potongan),`SKL memuat ${potongan}`);
 });
 
@@ -207,8 +207,8 @@ test('K1. SKKB memuat seluruh identitas yang diminta formatnya',()=>{
   saveStudentDocuments(admin,[{studentId:siswa.id,skkbNumber:'DK.02/414/SD/VI/2026',
     examNumber:'12-0120-031-2',conductPredicate:'Baik'}]);
   const html=skkbSheet(buildSkkbDocument(admin,scope.classId,siswa.id));
-  for(const potongan of ['SURAT KETERANGAN KELAKUAN','Tasa Sabilah','Bekasi, 19 Februari 2013','Perempuan',
-    'Dasta','202101019','3135557402','12-0120-031-2','DK.02/414/SD/VI/2026',
+  for(const potongan of ['SURAT KETERANGAN KELAKUAN','Tari Salsabila','Bekasi, 19 Februari 2013','Perempuan',
+    'Darsono','202101019','9900000402','12-0120-031-2','DK.02/414/SD/VI/2026',
     'SD Negeri Melati Indah 03','Kecamatan Sukamaju','Kabupaten Anggrek'])
     assert.ok(html.includes(potongan),`SKKB memuat ${potongan}`);
 });
@@ -296,7 +296,7 @@ test('M2. Tidak ada identitas sekolah mana pun yang ditanam di kode modul',()=>{
   const berkas=['src/services/graduation-documents.js','src/pages/graduation-print.js',
     'src/pages/transcript.js','src/pages/transcript-admin.js'];
   const jejak=['Satria Jaya','20218098','Tambun Utara','Kabupaten Bekasi','Jawa Barat','Kp. Gebang',
-    'MARPUAH','Dzaidah','Tasa Sabilah','400.3.11.1','DK.02/414','111202664291709'];
+    'Tari Salsabila','400.3.11.1','DK.02/414','111202664291709'];
   for(const path of berkas){
     const isi=read(path);
     for(const kata of jejak)assert.equal(isi.includes(kata),false,`${path} tidak boleh memuat ${kata}`);

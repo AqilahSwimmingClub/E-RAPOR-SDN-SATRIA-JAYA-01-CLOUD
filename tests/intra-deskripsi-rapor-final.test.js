@@ -116,15 +116,15 @@ function periksaKalimat(teks,{kompetensi,dilarang=[]}={}){
 }
 
 test('1. Teori + Sangat Baik menyebut penguasaan sangat baik dan menutup dengan pemahaman yang kuat',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_TEORI,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_TEORI,
     jenis:'teori',predicate:'Sangat Baik'});
-  assert.ok(teks.startsWith('Ananda Adwa '),teks);
+  assert.ok(teks.startsWith('Ananda Arka '),teks);
   assert.match(teks,/sangat baik/);
   periksaKalimat(teks,{kompetensi:'konsep pecahan sederhana'});
 });
 
 test('2. Teori + Baik menyebut penguasaan baik dan menutup dengan telah memahami',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_TEORI,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_TEORI,
     jenis:'teori',predicate:'Baik'});
   assert.match(teks,/yang baik/);
   periksaKalimat(teks,{kompetensi:'konsep pecahan sederhana'});
@@ -134,14 +134,14 @@ test('2. Teori + Baik menyebut penguasaan baik dan menutup dengan telah memahami
 });
 
 test('3. Teori + Cukup menutup dengan penguatan, bukan pujian',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_TEORI,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_TEORI,
     jenis:'teori',predicate:'Cukup'});
   assert.match(teks,/cukup/);
   assert.match(teks,/, namun masih memerlukan penguatan agar penguasaannya semakin mantap\.$/);
 });
 
 test('4. Teori + Perlu Bimbingan menutup dengan penguatan bertahap',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_TEORI,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_TEORI,
     jenis:'teori',predicate:'Perlu Bimbingan'});
   assert.match(teks,/masih memerlukan bimbingan/);
   assert.match(teks,/perlu|pendampingan|penguatan/,'menyebut tindak lanjutnya');
@@ -149,7 +149,7 @@ test('4. Teori + Perlu Bimbingan menutup dengan penguatan bertahap',()=>{
 });
 
 test('5. Praktik + Sangat Baik menyebut keterampilan dan kemandirian',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_PRAKTIK,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_PRAKTIK,
     jenis:'praktik',predicate:'Sangat Baik'});
   assert.match(teks,/keterampilan yang sangat baik|sangat terampil/);
   assert.match(teks,/mandiri|runtut|konsisten|rapi/,'menutup dengan mutu pelaksanaannya');
@@ -157,7 +157,7 @@ test('5. Praktik + Sangat Baik menyebut keterampilan dan kemandirian',()=>{
 });
 
 test('6. Praktik + Baik menutup dengan cukup mandiri',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_PRAKTIK,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_PRAKTIK,
     jenis:'praktik',predicate:'Baik'});
   assert.match(teks,/keterampilan yang baik|terampil/);
   assert.match(teks,/cukup mandiri|tertib|lancar|langkah yang diajarkan/,'menutup sesuai tingkat Baik');
@@ -166,13 +166,13 @@ test('6. Praktik + Baik menutup dengan cukup mandiri',()=>{
 });
 
 test('7. Praktik + Cukup menutup dengan arahan pada beberapa tahapan',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_PRAKTIK,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_PRAKTIK,
     jenis:'praktik',predicate:'Cukup'});
   assert.match(teks,/, namun masih memerlukan arahan pada beberapa tahapan kegiatan\.$/);
 });
 
 test('8. Praktik + Perlu Bimbingan menutup dengan latihan bertahap',()=>{
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_PRAKTIK,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_PRAKTIK,
     jenis:'praktik',predicate:'Perlu Bimbingan'});
   assert.match(teks,/masih memerlukan bimbingan/);
   assert.match(teks,/perlu latihan bertahap untuk mengembangkan keterampilannya\.$/);
@@ -182,7 +182,7 @@ test('9. Praktik pada Butir CP pengetahuan-saja tidak mengarang keterampilan',()
   /* Guru memilih Praktik, tetapi butir yang dicentangnya hanya memuat rumusan pengetahuan.
      Kalimatnya wajib tetap berbahasa pemahaman - baik pembuka maupun penutupnya - sebab CP
      adalah sumber kebenaran kompetensi, bukan label jenis penilaian. */
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa',butir:BUTIR_TEORI,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka',butir:BUTIR_TEORI,
     jenis:'praktik',predicate:'Baik'});
   assert.match(teks,/konsep pecahan sederhana/);
   for(const dikarang of ['keterampilan','terampil','mempraktikkan','mendemonstrasikan',
@@ -243,7 +243,7 @@ test('13. Tujuan Pembelajaran legacy tidak menjadi cadangan',()=>{
 test('14. Isi Otomatis Semua Siswa mengikuti predikat masing-masing siswa',()=>{
   useMemoryStorage();
   const sesi=siapkan();
-  const adwa=tambahSiswa(sesi,1,'Adwa');
+  const adwa=tambahSiswa(sesi,1,'Arka');
   const budi=tambahSiswa(sesi,2,'Budi');
   const citra=tambahSiswa(sesi,3,'Citra');
   const mapel=mapelBerbutir(sesi,1,adwa)[0];
@@ -287,7 +287,7 @@ test('15. Nama murid pada deskripsi selalu nama murid itu sendiri',()=>{
   const sesi=siapkan();
   const mapel=mapelBerbutir(sesi,1)[0];
   const butir=butirPertama(sesi,mapel);
-  const daftar=[tambahSiswa(sesi,1,'Adwa Nur'),tambahSiswa(sesi,2,'Budi Santoso'),
+  const daftar=[tambahSiswa(sesi,1,'Arka Nur'),tambahSiswa(sesi,2,'Budi Santoso'),
     tambahSiswa(sesi,3,'Citra Lestari')];
   for(const murid of daftar){
     const teks=composeIntracurricularDescriptionFromCp(sesi,{studentName:murid.name,
@@ -384,7 +384,7 @@ test('20. Melepas centang tidak menghapus satu pun data akademik',()=>{
 test('21. Pilihan siswa A tidak memengaruhi siswa B',()=>{
   useMemoryStorage();
   const sesi=siapkan();
-  const a=tambahSiswa(sesi,1,'Adwa');
+  const a=tambahSiswa(sesi,1,'Arka');
   const b=tambahSiswa(sesi,2,'Budi');
   const mapel=mapelBerbutir(sesi,2,a);
   isiBeberapaMapel(sesi,a.id,mapel);
@@ -399,10 +399,10 @@ test('22. Semester Ganjil tidak bocor ke Genap',()=>{
   useMemoryStorage();
   const ganjil=siapkan(KELAS,SEMESTER);
   const genap=siapkan(KELAS,`Genap ${ACADEMIC_YEAR}`);
-  const muridGanjil=tambahSiswa(ganjil,1,'Adwa');
+  const muridGanjil=tambahSiswa(ganjil,1,'Arka');
   const mapel=mapelBerbutir(ganjil,2,muridGanjil);
   const muridGenap=createStudent(genap,{classId:KELAS,nis:'5B-1',nisn:'8800000001',
-    religion:'Islam',name:'Adwa',gender:'L',photo:'',id:muridGanjil.id});
+    religion:'Islam',name:'Arka',gender:'L',photo:'',id:muridGanjil.id});
   isiBeberapaMapel(ganjil,muridGanjil.id,mapel);
   assert.equal(getReportDocument(ganjil,muridGanjil.id).intracurricular.length,2);
   assert.equal(getReportDocument(genap,muridGenap.id).intracurricular.length,0,
@@ -415,7 +415,7 @@ test('23. Rombel lain tidak terpengaruh',()=>{
   useMemoryStorage();
   const limaB=siapkan('5B');
   const limaC=siapkan('5C');
-  const diB=tambahSiswa(limaB,1,'Adwa');
+  const diB=tambahSiswa(limaB,1,'Arka');
   const mapel=mapelBerbutir(limaB,2,diB);
   const diC=createStudent(limaC,{classId:'5C',nis:'5C-1',nisn:'8800000009',religion:'Islam',
     name:'Citra',gender:'P',photo:''});

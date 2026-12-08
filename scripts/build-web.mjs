@@ -23,7 +23,10 @@ const copiedDirectories=[
 /* assets/brand berisi berkas master logo beresolusi penuh. Ia hanya bahan baku bagi
    scripts/generate-icons.mjs; seluruh ikon yang dipakai aplikasi sudah dibuat dari sana.
    Menyertakannya hanya menambah beberapa megabyte ke dist dan ke APK tanpa pernah dibuka. */
-const excludedPaths=[resolve(projectRoot,'assets','brand')];
+/* assets/logo-sekolah.png adalah logo sekolah pertama pemakai aplikasi. Aplikasi tidak pernah
+   menampilkannya (setiap sekolah mengunggah logonya sendiri), jadi tidak ikut ke APK/EXE agar
+   paket untuk sekolah lain tidak membawa identitas sekolah tersebut (v1.4.74). */
+const excludedPaths=[resolve(projectRoot,'assets','brand'),resolve(projectRoot,'assets','logo-sekolah.png')];
 const isCopied=source=>!excludedPaths.some(path=>source===path||source.startsWith(`${path}/`));
 
 if(dirname(output)!==projectRoot||basename(output)!=='dist')throw new Error('Target build web tidak aman.');

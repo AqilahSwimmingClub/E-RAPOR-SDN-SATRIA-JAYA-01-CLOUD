@@ -27,7 +27,7 @@ function siapkan(){
   invalidateDbCache();
   const s={role:'teacher',classId:'5B',academicYear:ACADEMIC_YEAR,semester:`Ganjil ${ACADEMIC_YEAR}`};
   saveSubjectMapping(s,SUBJECTS_DEFAULT.map((x,i)=>({...x,active:['agama','mtk'].includes(x.id),order:i+1})));
-  const murid=['Adwa Habibi Rizky','Afrizal Alfarizi Setiadi'].map((name,i)=>createStudent(s,{classId:'5B',nis:`22230103${5+i}`,nisn:`315251300${i}`,name,gender:'L',religion:'Islam',photo:''}));
+  const murid=['Arka Budi Santosa','Fauzan Hadi Setiawan'].map((name,i)=>createStudent(s,{classId:'5B',nis:`22230103${5+i}`,nisn:`990000000${i}`,name,gender:'L',religion:'Islam',photo:''}));
   listCpButir(s,'agama').slice(0,2).forEach(b=>setCpButirActive(s,'agama',b.id,true));
   saveAssessmentSettings(s,'agama',{formative:30,daily:20,practice:20,scopeSummative:15,semesterSummative:15,kktp:70});
   for(const t of ['formative','daily','practice','scopeSummative','semesterSummative'])saveAssessmentScores(s,'agama',t,{[murid[0].id]:79,[murid[1].id]:89});

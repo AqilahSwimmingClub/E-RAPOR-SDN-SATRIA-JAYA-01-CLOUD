@@ -61,7 +61,7 @@ test('4. Predikat ditulis huruf besar seperti BAIK dan SANGAT BAIK',()=>{
 
 test('5. Deskripsi diawali nama panggilan murid seperti pada contoh',()=>{
   assert.equal(activityDescription(CONTOH,'Bayu Saputra'),`Ananda Bayu mampu menjelaskan dampak menjaga kebersihan bagi kesehatan dan kenyamanan bersama.`);
-  assert.equal(activityDescription('Aktif mengikuti kegiatan kepramukaan.','Adwa Habibi Rizky'),'Ananda Adwa aktif mengikuti kegiatan kepramukaan.');
+  assert.equal(activityDescription('Aktif mengikuti kegiatan kepramukaan.','Arka Budi Santosa'),'Ananda Arka aktif mengikuti kegiatan kepramukaan.');
 });
 
 test('6. Nama tidak ditambahkan dua kali bila guru sudah menuliskannya sendiri',()=>{

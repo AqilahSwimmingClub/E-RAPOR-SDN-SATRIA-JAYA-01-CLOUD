@@ -41,7 +41,7 @@ function setup(activeOrder,school=sekolah){
   useMemoryStorage();
   saveSchoolMaster(admin,school);
   saveSubjectMapping(guru,mapping(activeOrder));
-  const student=createStudent(guru,{classId:'6A',nis:'601',nisn:'3152513003',name:'Adwa Habibi Rizky',
+  const student=createStudent(guru,{classId:'6A',nis:'601',nisn:'9900000003',name:'Arka Budi Santosa',
     gender:'L',religion:'Islam',birthPlace:'Bekasi',birthDate:'2015-09-04',parentName:'Orang Tua'});
   saveGraduationSettings(admin,{graduationDate:'2026-06-15',documentDate:'2026-09-08',documentCity:''});
   return student;
@@ -78,7 +78,7 @@ test('Mapping Admin menjadi sumber tunggal visibility meski Mapping rombel dan n
   const legacyMapping=mapping(activeIds).map(subject=>subject.id==='koding'
     ?{...subject,parent:'Muatan Lokal'}:subject);
   saveSubjectMapping(guru,legacyMapping);
-  const student=createStudent(guru,{classId:'6A',nis:'601',nisn:'3152513003',name:'Adwa Habibi Rizky',
+  const student=createStudent(guru,{classId:'6A',nis:'601',nisn:'9900000003',name:'Arka Budi Santosa',
     gender:'L',religion:'Islam',birthPlace:'Bekasi',birthDate:'2015-09-04',parentName:'Orang Tua'});
   saveGraduationSettings(admin,{graduationDate:'2026-06-15',documentDate:'2026-09-08',documentCity:''});
   saveTranscriptScores(guru,student.id,{pancasila:84,pjok:89,sunda:85,koding:91});
@@ -150,7 +150,7 @@ test('nomor Muatan Lokal tetap memakai slot Mapping ketika mapel sebelumnya nona
   const seluruh=[...urutan,...SUBJECTS_DEFAULT.map(subject=>subject.id).filter(id=>!urutan.includes(id))];
   const aktif=new Set(urutan.filter(id=>id!=='bindo'));
   saveSubjectMapping(guru,seluruh.map((id,index)=>({...byId.get(id),active:aktif.has(id),order:index+1})));
-  const student=createStudent(guru,{classId:'6A',nis:'601',nisn:'3152513003',name:'Adwa Habibi Rizky',
+  const student=createStudent(guru,{classId:'6A',nis:'601',nisn:'9900000003',name:'Arka Budi Santosa',
     gender:'L',religion:'Islam',birthPlace:'Bekasi',birthDate:'2015-09-04',parentName:'Orang Tua'});
   saveGraduationSettings(admin,{graduationDate:'2026-06-15',documentDate:'2026-09-08',documentCity:''});
   saveTranscriptScores(guru,student.id,Object.fromEntries([...aktif].map((id,index)=>[id,70+index])));

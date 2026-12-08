@@ -21,7 +21,7 @@ function siapkan(){
   invalidateDbCache();
   const session={role:'teacher',classId:'5B',academicYear:ACADEMIC_YEAR,semester:`Ganjil ${ACADEMIC_YEAR}`};
   saveSubjectMapping(session,SUBJECTS_DEFAULT.map((item,index)=>({...item,active:['mtk','bindo'].includes(item.id),order:index+1})));
-  const data=[['Andi Saputra','222301035','0051234567'],['Bunga Lestari','-','3156305277'],['Citra Dewi','222301036','3157953989']];
+  const data=[['Andi Saputra','222301035','0051234567'],['Bunga Lestari','-','9900000277'],['Citra Dewi','222301036','9900000989']];
   const siswa=data.map(([name,nis,nisn])=>createStudent(session,{classId:'5B',nis,nisn,name,gender:'L',religion:'Islam',photo:''}));
   return {session,siswa};
 }
@@ -40,7 +40,7 @@ test('1. Template memuat nomor, nama siswa, nama mapel, dan semester; nilai di s
   const baris=reportTemplateCsv(session,'mtk').replace(/^﻿/,'').split('\r\n');
   assert.equal(baris[0],'No,Nama Siswa,NIS,NISN,Nilai Manual,Mata Pelajaran,Mapel ID,Rombel,Semester');
   assert.equal(baris[1],`1,Andi Saputra,222301035,0051234567,,Matematika,mtk,5B,Ganjil ${ACADEMIC_YEAR}`);
-  assert.match(baris[2],/^2,Bunga Lestari,-,3156305277,,/);
+  assert.match(baris[2],/^2,Bunga Lestari,-,9900000277,,/);
 });
 
 test('2. Template yang diisi langsung tersimpan ke siswa yang benar',()=>{
@@ -107,7 +107,7 @@ test('8. CSV Excel Indonesia (titik koma, nilai berkoma) dapat diimpor',()=>{
 
 test('9. Template lama (tanpa nama dan semester) tetap dapat diimpor',()=>{
   const {session,siswa}=siapkan();
-  const csv=`Rombel,NIS,NISN,Mapel ID,Nilai Manual\r\n5B,222301036,3157953989,mtk,66\r\n`;
+  const csv=`Rombel,NIS,NISN,Mapel ID,Nilai Manual\r\n5B,222301036,9900000989,mtk,66\r\n`;
   commitReportImport(session,previewReportImport(session,'mtk',csv));
   assert.equal(nilai(session,siswa[2].id),66);
 });

@@ -181,12 +181,12 @@ test('6. Intrakurikuler: nama + Butir CP aktif + Teori + predikat guru',()=>{
   useMemoryStorage();
   const session=guru('5B');
   aktifkanSemuaMapel(session);
-  const anak=tambahSiswa(session,1,'Adwa Habibi Rizky');
+  const anak=tambahSiswa(session,1,'Arka Budi Santosa');
   const subject=mapelBerButir(session,anak)[0];
   const butir=listIntracurricularButir(session,subject.id).slice(0,1);
   const teks=composeIntracurricularDescriptionFromCp(session,{studentName:anak.name,
     subjectId:subject.id,butirIds:butir.map(item=>item.id),jenis:'teori',predicate:'Baik'});
-  assert.match(teks,/^Ananda Adwa Habibi Rizky /,'dibuka dengan nama murid');
+  assert.match(teks,/^Ananda Arka Budi Santosa /,'dibuka dengan nama murid');
   assert.ok(teks.includes(String(butir[0].teori)),'memuat substansi Butir CP yang dipilih');
   assert.match(teks,/pemahaman|memahami|penguasaan/,'Teori berbicara pemahaman');
   assert.match(teks,/\.$/);
@@ -345,7 +345,7 @@ test('13-15. Empat rujukan final, otomatis, dan selalu menyapa murid',()=>{
   useMemoryStorage();
   const session=guru('5B');
   aktifkanSemuaMapel(session);
-  const anak=tambahSiswa(session,1,'Adwa Habibi Rizky');
+  const anak=tambahSiswa(session,1,'Arka Budi Santosa');
   const subject=mapelBerButir(session,anak)[0];
   /* Rubrik contoh dari permintaan: KKTP 75 dengan 90/80/75/0-74. */
   nilaiPenuh(session,subject.id,anak.id,80,75);

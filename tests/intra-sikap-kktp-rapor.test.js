@@ -613,7 +613,7 @@ test('20c. Rubrik yang tidak sah ditolak beserta alasannya',()=>{
 
 test('21. Kalimat rapor memakai empat rujukan final dan menyapa murid',()=>{
   const fokus='menganalisis pelaksanaan kewajiban, hak, dan tanggung jawab sebagai warga negara';
-  const nama='Adwa Habibi Rizky';
+  const nama='Arka Budi Santosa';
   /* EMPAT RUJUKAN FINAL, seluruhnya dibuka dengan nama murid. */
   assert.equal(kalimatRapor('SANGAT BAIK',fokus,nama),
     `Ananda ${nama} menunjukkan capaian penguasaan yang sangat baik dalam ${fokus}.`);
