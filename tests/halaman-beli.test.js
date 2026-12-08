@@ -46,7 +46,9 @@ function bangunDiDirektoriSementara(){
 
 test('1. Halaman /beli berdiri sendiri, tanpa login dan tanpa pengalihan ke #login',()=>{
   const teks=halaman();
-  assert.match(teks,/<title>e-Rapor — Solusi Digital Pengelolaan Rapor Sekolah<\/title>/);
+  /* v1.4.92: permintaan pemilik, nama di tab browser toko adalah Djawas Tech, bukan e-Rapor. */
+  assert.match(teks,/<title>Djawas Tech — Solusi Digital Pengelolaan Data Sekolah<\/title>/);
+  assert.match(teks,/<meta name="apple-mobile-web-app-title" content="Djawas Tech"\/>/);
   /* Tidak memuat aplikasi sekolah sama sekali: tidak ada router, tidak ada sesi. */
   assert.equal(teks.includes('src/app.js'),false,'tidak memuat aplikasi sekolah');
   for(const jejak of ['#login','#dashboard','location.hash','renderLogin','initRouter'])
@@ -69,7 +71,7 @@ test('2. Rewrite /beli dan /beli/ tersedia dan rewrite lama tidak berubah',()=>{
 test('3. Metadata halaman layak dibagikan dan metadata aplikasi tidak diubah',()=>{
   const teks=halaman();
   assert.match(teks,/<meta name="description" content="Kelola data siswa, penilaian, kegiatan pembelajaran, rapor dan leger sekolah dengan e-Rapor\."\/>/);
-  assert.match(teks,/property="og:title" content="e-Rapor — Solusi Digital Pengelolaan Rapor Sekolah"/);
+  assert.match(teks,/property="og:title" content="Djawas Tech — Solusi Digital Pengelolaan Data Sekolah"/);
   assert.match(teks,/<html lang="id">/);
   assert.match(teks,/name="viewport" content="width=device-width, initial-scale=1/);
   /* Judul dan deskripsi aplikasi sekolah tetap seperti semula. */
