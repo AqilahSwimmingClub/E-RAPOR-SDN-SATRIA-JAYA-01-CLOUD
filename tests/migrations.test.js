@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.91 uses versionCode 130 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.91');
-  assert.equal(VERSION_CODE,130);
+test('release v1.4.92 uses versionCode 131 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.92');
+  assert.equal(VERSION_CODE,131);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.92: nama di tab browser toko /beli menjadi "Djawas Tech — Solusi Digital
+     Pengelolaan Data Sekolah". Database tidak berubah.
 
      Rilis 1.4.91: logo resmi Djawas Tech (lambang lingkaran oranye dan tulisan merek) dipakai di ikon tab, navbar,
      dan footer toko /beli (versi cokelat). Database tidak berubah.
@@ -344,10 +347,10 @@ test('release v1.4.91 uses versionCode 130 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.91-LOGO-RESMI');
-  /* Rilis sebelumnya bergeser ke 1.4.90 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.92-NAMA-TAB');
+  /* Rilis sebelumnya bergeser ke 1.4.91 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.90',versionCode:129});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.91',versionCode:130});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
