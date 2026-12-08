@@ -6,6 +6,7 @@ import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services
 import { APP_NAME, DEVELOPER_PHOTO, FOOTER_CREDIT } from '../data/app-identity.js';
 import { SCHOOL_PLACEHOLDER } from '../data/constants.js';
 import { bukaPemilihTema } from './theme-picker.js';
+import { pasangSejajarMenu } from './sejajar-menu.js';
 
 /* Foto pembuat e-Rapor dipakai sebagai branding aplikasi di sidebar. Foto ini TIDAK pernah
    mengikuti foto profil guru, dan hanya tampil di antarmuka, tidak pernah di kertas dokumen. */
@@ -136,6 +137,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
   lepasPendengarProfil?.();
   document.addEventListener(PROFILE_UPDATED_EVENT,perbaruiProfil);
   lepasPendengarProfil=()=>document.removeEventListener(PROFILE_UPDATED_EVENT,perbaruiProfil);
+  pasangSejajarMenu(shell);
   return shell;
 }
 function humanize(v){return String(v||'Dashboard').split('-').map(x=>x[0]?.toUpperCase()+x.slice(1)).join(' ')}

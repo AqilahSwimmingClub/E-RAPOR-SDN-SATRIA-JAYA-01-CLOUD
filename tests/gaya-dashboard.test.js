@@ -103,7 +103,8 @@ test('K. Lukisan Alam (v1.4.62): papan menu melayang hanya pada gaya ini, kartu 
   for(const p of aturan.match(/[^{}]*\.sidebar[^{]*\{/g)||[])
     assert.match(p,/data-gaya-dashboard="(?:lukis|ceria)"|^\s*\.sidebar-kutip\{$|\.sidebar-kartu,/,p);
   assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.sidebar-spacer\{display:none\}/,'panel tidak memanjang sampai bawah');
-  assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.nav\{flex:0 1 auto/);
+  /* v1.4.67: panel menu mengisi tinggi area isi (sejajar atas-bawah), lihat sejajar-menu.test.js. */
+  assert.match(aturan,/\[data-gaya-dashboard="lukis"\] \.nav\{flex:1 1 auto/);
   assert.match(aturan,/--lukis-panel:var\(--t-lukis-panel\)/);
   assert.match(aturan,/\.dash-stat:nth-child\(2\)\{--rona-rgb:var\(--t-aktif-rgb\)\}/);
   assert.match(aturan,/left bottom\/100% 42px no-repeat/,'bukit hanya di jalur bawah, tidak di belakang tulisan');
@@ -116,7 +117,7 @@ test('L. Pastel Ceria (v1.4.63): panel menu pastel melayang, spanduk sapaan deng
   assert.equal(NAMA_GAYA_DASHBOARD.ceria,'Pastel Ceria');
   const aturan=bagianGaya.replace(/\/\*[\s\S]*?\*\//g,'');
   assert.match(aturan,/\.brand-sapa,\.sidebar-kartu,\.dash-sapa-aksi\{display:none\}/,'gaya lain tidak berubah');
-  assert.match(aturan,/\[data-gaya-dashboard="ceria"\] \.sidebar\{height:auto;max-height:calc\(100dvh - 28px\)/,'tidak sampai bawah');
+  assert.match(aturan,/\[data-gaya-dashboard="ceria"\] \.sidebar\{align-self:start;top:0;max-height:none;\s*height:calc\(100vh - var\(--isi-atas/,'melayang, setinggi area isi');
   assert.match(aturan,/--ceria-panel:var\(--t-ceria-panel\)/,'warna dari tema');
   assert.match(aturan,/\[data-gaya-dashboard="ceria"\] \.btn\{border-radius:14px\}/,'tombol rapi seragam');
   const layout=read('src/ui/layout.js');
