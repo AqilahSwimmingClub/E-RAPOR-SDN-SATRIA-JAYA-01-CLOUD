@@ -456,18 +456,21 @@ const MENU_BELI=[['Beranda','beranda'],['Keunggulan','keunggulan'],['Pemesanan',
   ['Pembayaran','pembayaran'],['Unduh','unduh'],['Tutorial','tutorial'],['Produk','produk'],
   ['Hubungi Developer','kontak']];
 
-test('25. Navbar memuat merek Djawas Tech, delapan menu, dan tombol Daftarkan Sekolah',()=>{
+test('25. Navbar memuat merek Djawas Tech dan delapan menu',()=>{
   const teks=halaman();
   /* v1.4.82: navbar mengikuti gambar pemilik - merek DJAWAS TECH, delapan menu dalam satu
      papan pil, dan tombol Daftarkan Sekolah. Hubungi Developer kini menjadi menu sendiri. */
   assert.match(teks,/<img class="nav-logo" src="\/beli\/assets\/djawas\/logo-dt\.svg"/,'lambang toko Djawas Tech, bukan logo sekolah tertentu');
-  assert.match(teks,/<span><strong>DJAWAS TECH<\/strong><small>e-Rapor<\/small><\/span>/);
+  assert.match(teks,/<span><strong>DJAWAS TECH<\/strong><small>Digital Solutions<\/small><\/span>/);
   for(const [label,tujuan] of MENU_BELI){
     assert.ok(teks.includes(`<a class="nav-tautan" href="#${tujuan}" data-nav="${tujuan}">${label}</a>`),
       `menu ${label} menuju #${tujuan}`);
     assert.match(teks,new RegExp(`<section class="layar[^"]*" id="${tujuan}"`),`panel #${tujuan} ada di halaman`);
   }
-  assert.match(teks,/id="tombol-daftar" href="#form-pemesanan">\s*Daftarkan Sekolah/);
+  /* v1.4.85: tombol Daftarkan Sekolah di navbar dihapus atas permintaan pemilik; tombol yang
+     sama ada di Beranda. */
+  assert.equal(/id="tombol-daftar"/.test(teks),false);
+  assert.match(teks,/class="bu-tombol bu-daftar" href="#form-pemesanan"/);
   assert.match(teks,/id="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="nav-menu"/,'tombol menu ponsel');
 });
 
@@ -558,8 +561,11 @@ test('28. Tutorial memuat tiga belas panduan dengan isi yang benar',()=>{
 test('29. Footer memuat lambang; kontak WhatsApp dan identitas pengembang ada di Hubungi Developer',()=>{
   const teks=halaman();
   const kaki=teks.slice(teks.indexOf('<footer class="kaki">'));
-  assert.match(kaki,/<img src="\/assets\/app-icon-192\.png" alt="Lambang e-Rapor"/,'lambang e-Rapor di footer');
-  assert.match(kaki,/<strong>e-Rapor<\/strong><span>Solusi Digital Pengelolaan Rapor Sekolah<\/span>/);
+  /* v1.4.86: atas permintaan pemilik, footer memakai lambang Djawas Tech berwarna cokelat
+     tanpa teks e-Rapor, dengan slogan "Solusi Digital Pengelolaan Data Sekolah". */
+  assert.match(kaki,/<img src="\/beli\/assets\/djawas\/logo-dt-coklat\.svg" alt="Lambang Djawas Tech"/,'lambang Djawas Tech di footer');
+  assert.match(kaki,/<span>Solusi Digital Pengelolaan Data Sekolah<\/span>/);
+  assert.equal(/<strong>e-Rapor<\/strong>/.test(kaki),false,'tanpa teks e-Rapor');
   /* v1.4.82: kontak dan kredit pindah ke panel Hubungi Developer sesuai gambar pemilik. */
   const kontak=teks.slice(teks.indexOf('id="kontak"'),teks.indexOf('<footer class="kaki">'));
   assert.match(kontak,/id="tautan-wa" data-wa-developer/,'nomor diisi dari konfigurasi dan dapat diklik');
@@ -648,6 +654,15 @@ test('33a. Beranda memakai gambar desain utuh dengan tombol dan papan yang bisa 
   /* Di HP susunan teks yang tampil supaya tetap terbaca; gambar utuh mulai 760px. */
   assert.match(gaya,/\.beranda-utuh\{display:none\}/);
   assert.match(gaya,/@media\(min-width:760px\)\{\s*\.beranda-utuh\{display:block/);
+});
+
+test('33b. Delapan menu tetap tampil di tablet; tombol menu hanya untuk HP',()=>{
+  const gaya=read('public/beli/beli.css');
+  /* Permintaan pemilik (v1.4.84-1.4.85): di tablet menu atas tampil satu baris di tengah
+     navbar, tidak disembunyikan di tombol hamburger. */
+  assert.match(gaya,/@media\(max-width:819px\)\{\s*\.nav-toggle\{display:inline-flex\}/);
+  assert.match(gaya,/@media\(min-width:820px\)\{\s*\.nav-toggle\{display:none\}/);
+  assert.match(gaya,/@media\(min-width:820px\)\{\s*\.nav-isi\{flex-wrap:nowrap;align-items:center/,'menu satu baris, sejajar tengah');
 });
 
 test('34. Isi halaman tetap tampil walau pengamat kemunculan tidak melapor',()=>{
