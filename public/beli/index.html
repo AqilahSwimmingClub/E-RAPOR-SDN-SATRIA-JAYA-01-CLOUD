@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="theme-color" content="#0b1a2f"/>
+<meta name="theme-color" content="#f3e8d6"/>
 <meta name="color-scheme" content="light"/>
 <title>e-Rapor — Solusi Digital Pengelolaan Rapor Sekolah</title>
 <meta name="description" content="Kelola data siswa, penilaian, kegiatan pembelajaran, rapor dan leger sekolah dengan e-Rapor."/>
@@ -16,6 +16,7 @@
      /beli/; dengan alamat relatif, ./beli.css pada /beli akan dicari di /beli.css dan gagal,
      sehingga halaman tampil tanpa gaya sama sekali. -->
 <link rel="icon" href="/assets/app-icon-192.png" type="image/png"/>
+<link rel="preload" href="/beli/assets/djawas/dm-serif-display-400.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="stylesheet" href="/beli/beli.css"/>
 </head>
 <body>
@@ -32,265 +33,159 @@
 </svg>
 
 <!-- ----------------------------------------------------------------------------- Navbar -->
+<!-- v1.4.82: tampilan Djawas Tech (krem & arang, papan dan tombol timbul). Setiap menu adalah
+     satu "layar"; berpindah menu dianimasikan oleh tampilan.js. Tanpa JavaScript seluruh
+     layar tetap tampil berurutan sehingga isi halaman tidak pernah hilang. -->
 <header class="navbar" id="navbar">
-  <div class="shell nav-isi">
+  <div class="nav-isi">
     <a class="nav-merek" href="#beranda">
-      <img class="nav-logo" src="/assets/app-icon-192.png" alt="Lambang e-Rapor" width="42" height="42"/>
-      <span><strong>e-Rapor</strong><small>Solusi Digital Pengelolaan Rapor Sekolah</small></span>
+      <img class="nav-logo" src="/beli/assets/djawas/logo-dt.svg" alt="Lambang Djawas Tech" width="46" height="46"/>
+      <span><strong>DJAWAS TECH</strong><small>e-Rapor</small></span>
     </a>
     <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Buka menu navigasi">
       <span></span><span></span><span></span>
     </button>
     <nav class="nav-menu" id="nav-menu" aria-label="Navigasi utama">
-      <ul>
+      <ul class="nav-pil">
         <li><a class="nav-tautan" href="#beranda" data-nav="beranda">Beranda</a></li>
         <li><a class="nav-tautan" href="#keunggulan" data-nav="keunggulan">Keunggulan</a></li>
-        <li><a class="nav-tautan" href="#cara-pemesanan" data-nav="cara-pemesanan">Cara Pemesanan</a></li>
+        <li><a class="nav-tautan" href="#pemesanan" data-nav="pemesanan">Pemesanan</a></li>
         <li><a class="nav-tautan" href="#pembayaran" data-nav="pembayaran">Pembayaran</a></li>
         <li><a class="nav-tautan" href="#unduh" data-nav="unduh">Unduh</a></li>
         <li><a class="nav-tautan" href="#tutorial" data-nav="tutorial">Tutorial</a></li>
+        <li><a class="nav-tautan" href="#produk" data-nav="produk">Produk</a></li>
+        <li><a class="nav-tautan" href="#kontak" data-nav="kontak">Hubungi Developer</a></li>
       </ul>
-      <a class="btn btn-emas btn-nav" id="tautan-developer" href="#" target="_blank" rel="noopener noreferrer">
-        <svg class="ikon" width="18" height="18" aria-hidden="true"><use href="#ikon-wa"/></svg>
-        Hubungi Developer
+      <a class="btn btn-gelap btn-nav" id="tombol-daftar" href="#form-pemesanan">
+        Daftarkan Sekolah
+        <svg class="ikon ikon-garis" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><rect x="8" y="6" width="8" height="3.5" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>
       </a>
     </nav>
   </div>
 </header>
 
-<!-- ------------------------------------------------------------------------------- Hero -->
-<section class="hero" id="beranda">
-  <div class="hero-glow" aria-hidden="true"></div>
-  <!-- v1.4.79: judul toko di atas ilustrasi senja (gambar latar di beli.css). -->
-  <div class="sg-judul">
-    <p class="sg-judul-besar">DJAWAS TECH</p>
-    <p class="sg-judul-kecil">SOLUSI DIGITAL PENDIDIKAN</p>
+<main class="layar-wadah" id="layar-wadah">
+
+<!-- ---------------------------------------------------------------------------- Beranda -->
+<section class="layar hero" id="beranda" aria-label="Beranda">
+  <div class="hiasan" aria-hidden="true"><i class="bola b1"></i><i class="bola b2 gelap"></i><i class="kubus k1"></i><i class="kubus k2"></i><i class="bola b3"></i></div>
+  <!-- Beranda memakai gambar desain pemilik secara utuh (laptop & tablet). Tombol dan papannya
+       dipotong dari gambar yang sama lalu diletakkan tepat di posisinya, sehingga bisa diklik dan
+       timbul 3D. Harga pada gambar mengikuti LICENSE_PRICE; bila harga berubah, gambar ini
+       perlu diperbarui. Pada HP, susunan teks di bawahnya yang tampil supaya tetap terbaca. -->
+  <div class="beranda-utuh">
+    <img class="bu-dasar" src="/beli/assets/djawas/beranda-utuh.webp" alt="" width="1408" height="654"/>
+    <a class="bu-tombol bu-daftar" href="#form-pemesanan" style="left:8.026%;top:49.388%;width:20.028%;height:8.104%;--tekan:13.208%;--i:0" aria-label="Daftarkan Sekolah Anda"><img src="/beli/assets/djawas/beranda-daftar.webp" alt="" width="282" height="53"/></a>
+    <a class="bu-tombol bu-harga" href="#pembayaran" style="left:28.764%;top:49.388%;width:17.543%;height:8.104%;--tekan:13.208%;--i:1" aria-label="Lihat harga lisensi dan cara pembayaran"><img src="/beli/assets/djawas/beranda-harga.webp" alt="" width="247" height="53"/></a>
+    <a class="bu-tombol bu-aman" href="#keunggulan" style="left:8.026%;top:74.312%;width:22.088%;height:21.101%;--tekan:5.072%;--i:2" aria-label="Offline-First dan Aman: lihat keunggulan e-Rapor"><img src="/beli/assets/djawas/beranda-aman.webp" alt="" width="311" height="138"/></a>
+    <a class="bu-tombol bu-data" href="#pembayaran" style="left:31.321%;top:74.312%;width:39.347%;height:21.101%;--tekan:5.072%;--i:3" aria-label="Data lokal sekolah, jenjang SD, bayar lewat Mandiri, GoPay, atau QRIS"><img src="/beli/assets/djawas/beranda-data.webp" alt="" width="554" height="138"/></a>
+    <a class="bu-tombol bu-mulai" href="#pemesanan" style="left:71.946%;top:74.312%;width:19.815%;height:21.101%;--tekan:5.072%;--i:4" aria-label="Mulai Sekarang: buka formulir pemesanan"><img src="/beli/assets/djawas/beranda-mulai.webp" alt="" width="279" height="138"/></a>
   </div>
   <div class="shell hero-grid">
-    <div class="hero-copy reveal">
-      <span class="badge">Solusi untuk Sekolah Modern</span>
-      <h1>Kelola Rapor Sekolah<br/><span class="emas">Lebih Mudah, Rapi,<br/>dan Terintegrasi</span></h1>
-      <p class="hero-lead">e-Rapor membantu sekolah mengelola data siswa, penilaian,
-        kegiatan pembelajaran, rapor, dan leger dalam satu aplikasi yang praktis.</p>
+    <div class="hero-copy anim">
+      <h1>Kelola Rapor Sekolah Lebih <br/>Mudah, Rapi, dan Terintegrasi</h1>
+      <p class="hero-lead">Solusi Digital Pengelolaan Rapor Sekolah — Data tetap milik sekolah,
+        Offline-first, dan mudah digunakan</p>
       <div class="hero-aksi">
-        <a class="btn btn-emas" href="#form-pemesanan">
-          <svg class="ikon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M10 21v-6h4v6"/></svg>
-          Daftarkan Sekolah Anda
-        </a>
-        <a class="btn btn-garis" data-wa-developer href="#" target="_blank" rel="noopener noreferrer">
-          <svg class="ikon" width="19" height="19" aria-hidden="true"><use href="#ikon-wa"/></svg>
-          Hubungi Developer
-        </a>
+        <a class="btn btn-gelap" href="#form-pemesanan">Daftarkan Sekolah Anda</a>
+        <a class="btn btn-garis" href="#pembayaran"><span data-harga>Harga Lisensi</span>&nbsp;/ Lisensi</a>
       </div>
-      <ul class="hero-trust">
-        <li>
-          <span class="trust-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-2.9 7.9-7 9-4.1-1.1-7-4.6-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <div><strong>Aman &amp; Terpercaya</strong><small>Data tetap milik sekolah</small></div>
-        </li>
-        <li>
-          <span class="trust-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span>
-          <div><strong>Offline-first</strong><small>Bisa digunakan tanpa internet</small></div>
-        </li>
-        <li>
-          <span class="trust-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>
-          <div><strong>Mudah Digunakan</strong><small>Antarmuka sederhana</small></div>
-        </li>
-      </ul>
     </div>
-
-    <!-- Visual perangkat disusun seluruhnya dari HTML/CSS: laptop sebagai objek utama, tablet
-         di depan kirinya, dan ponsel Android di depan kanannya. Bukan tangkapan layar, bukan
-         gambar stok, bukan foto orang, dan tidak ada satu pun bagian yang dapat diklik.
-         Isi ketiganya sengaja berbeda supaya terlihat bahwa e-Rapor dipakai di laptop, tablet,
-         maupun ponsel. -->
-    <div class="hero-visual reveal" aria-hidden="true">
-      <div class="panggung">
-
-        <!-- ------------------------------------------------------------------- Laptop -->
-        <div class="alat laptop">
-          <div class="laptop-tutup">
-            <div class="laptop-layar">
-              <div class="dasbor">
-                <aside class="ds-nav">
-                  <span class="ds-merek"><img src="/assets/app-icon-192.png" alt="" width="13" height="13"/>e-Rapor</span>
-                  <i class="aktif">Dashboard</i><i>Data Siswa</i><i>Guru</i><i>Kelas/Rombel</i>
-                  <i>Mata Pelajaran</i><i>Penilaian</i><i>Absensi</i><i>Rapor</i>
-                  <i>Leger</i><i>Kegiatan</i><i>Pengaturan</i>
-                </aside>
-                <div class="ds-isi">
-                  <div class="ds-atas">
-                    <div><small>Selamat Datang,</small><strong>SDN Maju Jaya 01</strong></div>
-                    <span class="ds-tahun">2025/2026</span>
-                  </div>
-                  <div class="ds-kartu">
-                    <div class="k1"><small>Siswa</small><b>248</b></div>
-                    <div class="k2"><small>Guru</small><b>18</b></div>
-                    <div class="k3"><small>Kelas</small><b>12</b></div>
-                    <div class="k4"><small>Mata Pelajaran</small><b>11</b></div>
-                  </div>
-                  <div class="ds-grafik">
-                    <div class="ds-panel">
-                      <small>Rekap Nilai Kelas</small>
-                      <div class="ds-batang"><i style="height:44%"></i><i style="height:66%"></i><i style="height:52%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:90%"></i><i style="height:72%"></i></div>
-                      <div class="ds-sumbu"><span>I</span><span>II</span><span>III</span><span>IV</span><span>V</span><span>VI</span><span>VII</span></div>
-                    </div>
-                    <div class="ds-panel">
-                      <small>Kehadiran Siswa</small>
-                      <div class="ds-donat"><span></span><b>96%</b></div>
-                      <div class="ds-legenda"><span class="l1">Hadir</span><span class="l2">Izin</span><span class="l3">Sakit</span></div>
-                    </div>
-                  </div>
-                  <div class="ds-panel ds-kegiatan">
-                    <small>Kegiatan &amp; Pengumuman</small>
-                    <p><em></em>Penilaian Sumatif Akhir Semester dimulai 2 Desember</p>
-                    <p><em class="b"></em>Cetak rapor Kelas VI dibuka pekan depan</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="laptop-alas"><span class="laptop-takik"></span></div>
-        </div>
-
-        <!-- ------------------------------------------------------------------- Tablet -->
-        <div class="alat tablet">
-          <div class="tablet-layar">
-            <div class="masuk">
-              <img class="masuk-logo" src="/assets/app-icon-192.png" alt="" width="30" height="30"/>
-              <strong>Masuk ke e-Rapor</strong>
-              <small>SDN Maju Jaya 01</small>
-              <span class="isian"><em>Username</em></span>
-              <span class="isian"><em>Password</em></span>
-              <span class="ingat"><i></i>Ingat saya</span>
-              <span class="tombol-utama">Masuk</span>
-            </div>
-          </div>
-          <span class="tablet-kamera"></span>
-        </div>
-
-        <!-- -------------------------------------------------------------- Ponsel Android -->
-        <div class="alat hp">
-          <span class="hp-speaker"></span>
-          <div class="hp-layar">
-            <div class="hp-atas">
-              <img src="/assets/app-icon-192.png" alt="" width="18" height="18"/>
-              <div><strong>e-Rapor</strong><small>SDN Maju Jaya 01</small></div>
-            </div>
-            <div class="hp-menu">
-              <span class="m1"><i></i>Data Siswa</span>
-              <span class="m2"><i></i>Absensi</span>
-              <span class="m3"><i></i>Penilaian</span>
-              <span class="m4"><i></i>Rapor</span>
-              <span class="m5"><i></i>Kegiatan</span>
-              <span class="m6"><i></i>Pengaturan</span>
-            </div>
-            <div class="hp-ringkas">
-              <span class="hp-judul">Ringkasan Kelas</span>
-              <p><em>Kelas VI A</em><b>32 siswa</b></p>
-              <p><em>Kehadiran</em><b>96%</b></p>
-              <p><em>Rapor siap</em><b>28/32</b></p>
-            </div>
-            <div class="hp-bawah"><i class="aktif"></i><i></i><i></i><i></i></div>
-          </div>
-        </div>
-
-      </div>
-      <p class="panggung-slogan"><strong>Satu Aplikasi</strong> untuk Semua Kebutuhan Sekolah
-        <span>Modern &bull; Praktis &bull; Terpercaya</span></p>
+    <div class="hero-visual anim" aria-hidden="true">
+      <img class="hero-gambar" src="/beli/assets/djawas/beranda-sekolah.webp" alt="" width="616" height="472"/>
     </div>
   </div>
-</section>
-
-<!-- ------------------------------------------------- v1.4.79: cerita toko bergambar senja -->
-<section class="sg-layar sg-misi" id="misi-kami">
-  <div class="sg-papan sg-papan-kiri reveal">
-    <h2>Misi Kami</h2>
-    <p>Djawas Tech membantu guru dan sekolah bekerja lebih ringan lewat aplikasi yang sederhana,
-      rapi, dan tetap bisa dipakai tanpa internet.</p>
-    <p>Dimulai dari e-Rapor, lalu game edukasi interaktif, administrasi sekolah, dan template siap
-      pakai. Semuanya dibuat oleh guru, untuk guru.</p>
-    <a class="sg-tombol" href="#form-pemesanan">Mulai Sekarang</a>
+  <div class="shell beranda-kartu">
+    <a class="papan papan-terang bk-satu anim" href="#keunggulan">
+      <img src="/beli/assets/djawas/ikon-beranda-aman.webp" alt="" width="84" height="86"/>
+      <strong>Offline-First<br/>&amp; Aman</strong>
+    </a>
+    <a class="papan papan-pasir bk-dua anim" href="#pembayaran">
+      <span class="bk-kiri"><img src="/beli/assets/djawas/ikon-beranda-data.webp" alt="" width="84" height="86"/><strong>Data Lokal<br/>Sekolah</strong></span>
+      <span class="bk-kanan">
+        <span class="bk-jenjang"><svg viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 28h24M6 28V15h20v13M11 15V10l5-3 5 3v5"/><path d="M16 7V3l4 1.5L16 6"/><path d="M9 19h2M9 23h2M21 19h2M21 23h2M14 28v-5h4v5"/><circle cx="16" cy="12" r="1.3"/></svg><b>Sekolah Dasar (SD)</b></span>
+        <span class="bk-metode">Mandiri • GoPay • QRIS</span>
+      </span>
+    </a>
+    <a class="papan papan-gelap bk-tiga anim" href="#pemesanan">
+      <strong>Mulai<br/>Sekarang</strong>
+      <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+    </a>
   </div>
 </section>
 
-<section class="sg-layar sg-unggul" id="keunggulan-kami">
-  <div class="sg-papan sg-papan-kanan reveal">
-    <h2>Keunggulan Kami</h2>
-    <h3>Data Tetap Milik Sekolah</h3>
-    <p>Nilai dan data siswa tersimpan di perangkat sekolah sendiri, bukan di server lain.</p>
-    <h3>Bisa Tanpa Internet</h3>
-    <p>Aplikasi tetap berjalan saat offline. Internet hanya untuk aktivasi dan pembaruan.</p>
-    <h3>Mudah Dipakai</h3>
-    <p>Alur kerja mengikuti urutan pengerjaan rapor, dari data siswa sampai cetak leger.</p>
-  </div>
-</section>
-
-<section class="sg-produk" id="katalog-produk">
-  <div class="sg-papan sg-papan-lebar reveal">
-    <h2>Katalog Produk</h2>
-    <div class="sg-kartu-baris">
-      <article><b class="sg-label sg-ok">Tersedia</b><h3>e-Rapor</h3>
-        <p>Nilai, rapor, leger, dan cetak dalam satu aplikasi offline.</p>
-        <a class="sg-tombol sg-tombol-kecil" href="#form-pemesanan">Pesan lisensi</a></article>
-      <article><b class="sg-label">Segera hadir</b><h3>Game Edukasi Interaktif</h3>
-        <p>Kuis dan permainan belajar untuk kelas 1–6.</p></article>
-      <article><b class="sg-label">Segera hadir</b><h3>Administrasi Sekolah</h3>
-        <p>Buku induk, absensi, surat, dan laporan sekolah.</p></article>
-      <article><b class="sg-label">Segera hadir</b><h3>Template &amp; Perangkat Ajar</h3>
-        <p>Modul ajar, ATP, dan dokumen siap pakai.</p></article>
-    </div>
-  </div>
-</section>
-
-<main>
-<!-- --------------------------------------------------------- Keunggulan + form pemesanan -->
-<section class="bagian" id="keunggulan">
-  <div class="shell dua-kolom">
-    <div class="kolom-keunggulan">
-      <div class="bagian-head reveal">
-        <h2><span class="head-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Keunggulan e-Rapor</h2>
-        <p>Fitur lengkap untuk mendukung administrasi dan penilaian sekolah secara modern.</p>
-      </div>
+<!-- ------------------------------------------------------------------------- Keunggulan -->
+<section class="layar" id="keunggulan" aria-label="Keunggulan e-Rapor">
+  <div class="shell">
+    <div class="papan papan-besar unggul-papan anim">
+      <div class="hiasan" aria-hidden="true"><i class="bola b1"></i><i class="bola b2 gelap"></i><i class="kubus k1"></i><i class="kubus k2 gelap"></i></div>
+      <img class="unggul-gambar" src="/beli/assets/djawas/keunggulan-sekolah.webp" alt="" width="750" height="324"/>
+      <h2 class="judul-sans">KEUNGGULAN e-RAPOR</h2>
+      <p class="unggul-lead">e-Rapor membantu sekolah mengelola data siswa, penilaian,
+        kegiatan pembelajaran, rapor, dan leger dalam satu aplikasi yang praktis.</p>
       <div class="kartu-grid">
-        <article class="kartu warna-biru reveal">
-          <h3><span class="kartu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M10 21v-6h4v6"/></svg></span>Administrasi Sekolah</h3>
+        <article class="kartu warna-biru anim">
+          <h3><span class="kartu-ikon" aria-hidden="true"><img src="/beli/assets/djawas/ikon-unggul-1.webp" alt="" width="56" height="58"/></span>Administrasi Sekolah</h3>
           <ul><li>Identitas sekolah</li><li>Akun Admin &amp; Guru</li><li>Data siswa</li><li>Absensi</li></ul>
         </article>
-        <article class="kartu warna-ungu reveal">
-          <h3><span class="kartu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M15 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>Penilaian</h3>
+        <article class="kartu warna-ungu anim">
+          <h3><span class="kartu-ikon" aria-hidden="true"><img src="/beli/assets/djawas/ikon-unggul-2.webp" alt="" width="56" height="58"/></span>Penilaian</h3>
           <ul><li>Penilaian &amp; nilai akhir</li><li>TP semua mata pelajaran</li><li>Deskripsi rapor otomatis</li></ul>
         </article>
-        <article class="kartu warna-hijau reveal">
-          <h3><span class="kartu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 14c2.2 0 4 1.8 4 4"/></svg></span>Kegiatan Pembelajaran</h3>
+        <article class="kartu warna-hijau anim">
+          <h3><span class="kartu-ikon" aria-hidden="true"><img src="/beli/assets/djawas/ikon-unggul-3.webp" alt="" width="56" height="58"/></span>Kegiatan Pembelajaran</h3>
           <ul><li>Intrakurikuler</li><li>Kokurikuler</li><li>Ekstrakurikuler</li></ul>
         </article>
-        <article class="kartu warna-merah reveal">
-          <h3><span class="kartu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 16h10v5H7z"/></svg></span>Rapor &amp; Data</h3>
+        <article class="kartu warna-merah anim">
+          <h3><span class="kartu-ikon" aria-hidden="true"><img src="/beli/assets/djawas/ikon-unggul-4.webp" alt="" width="56" height="58"/></span>Rapor &amp; Data</h3>
           <ul><li>Cetak Rapor</li><li>Cetak Leger</li><li>Backup &amp; Restore data</li><li>Offline-first</li></ul>
         </article>
-        <article class="kartu warna-emas reveal">
-          <h3><span class="kartu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-2.9 7.9-7 9-4.1-1.1-7-4.6-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span>Lisensi &amp; Pembaruan</h3>
+        <article class="kartu warna-emas anim">
+          <h3><span class="kartu-ikon" aria-hidden="true"><img src="/beli/assets/djawas/ikon-unggul-5.webp" alt="" width="56" height="58"/></span>Lisensi &amp; Pembaruan</h3>
           <ul><li>Sistem lisensi resmi</li><li>Pembaruan aplikasi resmi</li></ul>
         </article>
-        <article class="kartu warna-toska reveal">
-          <h3><span class="kartu-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span>Data Aman di Sekolah</h3>
+        <article class="kartu warna-toska anim">
+          <h3><span class="kartu-ikon" aria-hidden="true"><img src="/beli/assets/djawas/ikon-unggul-6.webp" alt="" width="56" height="58"/></span>Data Aman di Sekolah</h3>
           <ul><li>Data akademik tersimpan lokal di perangkat sekolah</li><li>Data tetap menjadi milik sekolah</li></ul>
         </article>
       </div>
     </div>
-
-    <!-- ------------------------------------------------------------------ Form pemesanan -->
-    <div class="kolom-form" id="form-pemesanan">
-      <div class="kartu-form reveal">
-        <div class="form-head">
-          <span class="form-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M10 21v-6h4v6"/></svg></span>
-          <div>
-            <h2 id="judul-form">Daftarkan Sekolah Anda</h2>
-            <p>Isi data berikut untuk mendapatkan informasi pembelian lisensi e-Rapor.</p>
-          </div>
+    <div class="kartu-aman">
+      <div class="aman-utama">
+        <span class="aman-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-2.9 7.9-7 9-4.1-1.1-7-4.6-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <div>
+          <h2>Data Akademik Tetap Milik Sekolah</h2>
+          <p>Data siswa, nilai, absensi, dan data akademik disimpan secara lokal pada perangkat sekolah
+            dan tidak dikirim ke server lisensi.</p>
         </div>
+      </div>
+      <ul class="aman-poin">
+        <li>
+          <span class="poin-ikon biru" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/></svg></span>
+          <div><strong>Data akademik lokal</strong><small>Tersimpan di perangkat sekolah</small></div>
+        </li>
+        <li>
+          <span class="poin-ikon hijau" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-2.9 7.9-7 9-4.1-1.1-7-4.6-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <div><strong>Lisensi resmi</strong><small>Aman dan terpercaya</small></div>
+        </li>
+        <li>
+          <span class="poin-ikon toska" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></span>
+          <div><strong>Backup &amp; Restore</strong><small>Mudah dan aman</small></div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
 
-        <form id="form-pesan" novalidate>
+<!-- -------------------------------------------------------------------------- Pemesanan -->
+<section class="layar" id="pemesanan" aria-labelledby="judul-form">
+  <div class="hiasan" aria-hidden="true"><i class="bola b1 gelap"></i><i class="bola b3"></i><i class="kubus k1"></i><i class="kubus k2 gelap"></i></div>
+  <div class="shell">
+    <h2 class="judul-layar anim" id="judul-form">Daftarkan Sekolah Anda — Pemesanan Lisensi e-Rapor</h2>
+    <p class="sub-layar anim">Isi data berikut untuk mendapatkan informasi pembelian lisensi e-Rapor.</p>
+    <div class="pesan-grid">
+      <div class="papan papan-putih kolom-form anim" id="form-pemesanan">
+<form id="form-pesan" novalidate>
           <div class="grid">
             <div class="field">
               <label for="schoolName">Nama Sekolah <span class="wajib">*</span></label>
@@ -368,114 +263,177 @@
           <div class="hasil-pesanan" id="hasil-pesanan" role="status" aria-live="polite" hidden></div>
         </form>
       </div>
-    </div>
-  </div>
-</section>
-
-<!-- ------------------------------------------------------------------ Cara mendapatkan -->
-<section class="bagian bagian-alt" id="cara-pemesanan">
-  <div class="shell">
-    <div class="bagian-head reveal">
-      <h2><span class="head-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></span>Cara Mendapatkan Lisensi e-Rapor</h2>
-      <p>Proses mudah dan jelas untuk menggunakan e-Rapor di sekolah Anda.</p>
-    </div>
-    <ol class="langkah-baris">
-      <li class="langkah reveal">
+      <aside class="papan papan-gelap pesan-langkah anim" id="cara-pemesanan" aria-labelledby="judul-langkah">
+        <img class="pesan-gambar" src="/beli/assets/djawas/pesan-kunci.webp" alt="" width="440" height="194"/>
+        <h3 id="judul-langkah">6 Langkah Cara Mendapatkan Lisensi</h3>
+        <p class="sr-only">Cara Mendapatkan Lisensi e-Rapor. Proses mudah dan jelas untuk menggunakan e-Rapor di sekolah Anda.</p>
+<ol class="langkah-baris">
+      <li class="langkah">
         <span class="langkah-no">01</span>
         <strong>Isi Data Sekolah</strong>
-        <span class="langkah-visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+        <img class="langkah-ikon" src="/beli/assets/djawas/ikon-langkah-1.webp" alt="" width="30" height="30"/>
         <span class="langkah-teks">Isi formulir pemesanan dengan data sekolah Anda.</span>
       </li>
-      <li class="langkah reveal">
+      <li class="langkah">
         <span class="langkah-no">02</span>
         <strong>Kirim Pemesanan</strong>
-        <span class="langkah-visual hijau" aria-hidden="true"><svg width="26" height="26"><use href="#ikon-wa"/></svg></span>
+        <img class="langkah-ikon" src="/beli/assets/djawas/ikon-langkah-2.webp" alt="" width="30" height="30"/>
         <span class="langkah-teks">Pesanan tersimpan di server dan Anda menerima Order ID, lalu WhatsApp terbuka membawa Order ID itu.</span>
       </li>
-      <li class="langkah reveal">
+      <li class="langkah">
         <span class="langkah-no">03</span>
         <strong>Developer Memverifikasi</strong>
-        <span class="langkah-visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h4"/><circle cx="16" cy="16" r="3.4"/><path d="m14.6 16 1 1 2-2"/></svg></span>
+        <img class="langkah-ikon" src="/beli/assets/djawas/ikon-langkah-3.webp" alt="" width="30" height="30"/>
         <span class="langkah-teks">Data sekolah akan diverifikasi oleh developer.</span>
       </li>
-      <li class="langkah reveal">
+      <li class="langkah">
         <span class="langkah-no">04</span>
         <strong>License Key Diberikan</strong>
-        <span class="langkah-visual emas" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14" r="4"/><path d="m11 11 8-8 2 2-2 2 2 2-2 2-2-2-2 2"/></svg></span>
+        <img class="langkah-ikon" src="/beli/assets/djawas/ikon-langkah-4.webp" alt="" width="30" height="30"/>
         <span class="langkah-teks">Anda akan menerima License Key resmi.</span>
       </li>
-      <li class="langkah reveal">
+      <li class="langkah">
         <span class="langkah-no">05</span>
         <strong>Aktivasi e-Rapor</strong>
-        <span class="langkah-visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 20h20"/><path d="M9 11h6"/></svg></span>
+        <img class="langkah-ikon" src="/beli/assets/djawas/ikon-langkah-5.webp" alt="" width="30" height="30"/>
         <span class="langkah-teks">Masukkan License Key pada aplikasi e-Rapor.</span>
       </li>
-      <li class="langkah reveal">
+      <li class="langkah">
         <span class="langkah-no">06</span>
         <strong>Siap Digunakan</strong>
-        <span class="langkah-visual hijau" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.6L16 9.5"/></svg></span>
+        <img class="langkah-ikon" src="/beli/assets/djawas/ikon-langkah-6.webp" alt="" width="30" height="30"/>
         <span class="langkah-teks">e-Rapor siap digunakan untuk mengelola data dan nilai sekolah Anda.</span>
       </li>
     </ol>
+        <p class="pil-harga"><b data-harga>Harga Lisensi</b> / Lisensi</p>
+        <div class="pesan-bantuan">
+          <p><b>Butuh bantuan mengisi?</b><span>Developer siap membantu lewat WhatsApp.</span></p>
+          <a class="btn btn-krem" data-wa-developer href="#" target="_blank" rel="noopener noreferrer">Tanya Developer <span aria-hidden="true">↗</span></a>
+        </div>
+      </aside>
+    </div>
   </div>
 </section>
 
 <!-- ------------------------------------------------------------------------- Pembayaran -->
-<!-- Seluruh isi pembayaran digambar dari src/data/payment-config.js. Tidak ada satu pun nomor
-     rekening, nomor GoPay, maupun gambar QRIS yang ditulis di markup ini, sehingga tidak ada
-     kemungkinan angka di halaman berbeda dengan angka di sumber resminya. -->
-<section class="bagian" id="pembayaran">
+<!-- Seluruh nomor rekening, nomor GoPay, dan gambar QRIS digambar dari
+     src/data/payment-config.js oleh beli.js. Tidak satu pun ditulis di markup ini. -->
+<section class="layar" id="pembayaran" aria-labelledby="judul-bayar">
+  <div class="hiasan" aria-hidden="true"><i class="koin c1"></i><i class="koin c2"></i><i class="bola b1 gelap"></i><i class="kubus k1"></i><i class="kubus k2 gelap"></i></div>
   <div class="shell">
-    <div class="bagian-head reveal">
-      <h2><span class="head-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 15h4"/></svg></span>Metode Pembayaran Resmi</h2>
-      <p id="catatan-nominal">Nominal pembayaran dikonfirmasi langsung oleh Developer.</p>
+    <h2 class="judul-layar anim" id="judul-bayar">Konfirmasi &amp; Cara Pembayaran Lisensi e-Rapor</h2>
+    <div class="bayar-baris" id="daftar-bayar">
+      <div class="bayar-tengah">
+        <div class="papan papan-gelap bayar-metode anim">
+          <h3>Metode Pembayaran Tersedia</h3>
+          <p>Pilih salah satu metode pembayaran resmi berikut:</p>
+          <ul>
+            <li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12 16 5l12 7M6 12h20M8 14v10M13 14v10M19 14v10M24 14v10M4 27h24"/></svg><b>Bank Mandiri</b><small>(Transfer)</small></li>
+            <li><span class="ikon-dompet" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="10" width="18" height="13" rx="3"/><path d="M19 15h6v4h-6a2 2 0 0 1 0-4Z"/></svg></span><b>GoPay</b><small>(Dompet Digital)</small></li>
+            <li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10V5h5M22 5h5v5M27 22v5h-5M10 27H5v-5"/><rect x="9" y="9" width="5" height="5"/><rect x="18" y="9" width="5" height="5"/><rect x="9" y="18" width="5" height="5"/><path d="M18 18h2v2M22 22h1M18 23h1M22 18h1"/></svg><b>QRIS</b><small>(Pindai Universal)</small></li>
+          </ul>
+          <p class="bayar-harga"><b data-harga>Harga Lisensi</b> / Lisensi</p>
+          <p class="sr-only" id="catatan-nominal">Nominal pembayaran dikonfirmasi langsung oleh Developer.</p>
+        </div>
+        <div class="papan papan-gelap bayar-aman anim">
+          <span class="gembok" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 40 10v12c0 11-7 19-16 22C15 41 8 33 8 22V10Z"/><rect x="17" y="21" width="14" height="11" rx="2"/><path d="M20 21v-3a4 4 0 0 1 8 0v3"/></svg></span>
+          <h3>Keamanan &amp; Layanan Pembayaran</h3>
+          <ol class="langkah-bayar" id="langkah-bayar"></ol>
+          <p class="catatan catatan-aman">Developer TIDAK PERNAH meminta password aplikasi, PIN,
+            OTP, License Key milik sekolah lain, maupun data siswa Anda. Bila ada yang memintanya
+            mengatasnamakan e-Rapor, abaikan dan konfirmasikan lewat nomor WhatsApp resmi di halaman ini.</p>
+          <a class="btn btn-gelap-terang btn-blok" data-wa-developer href="#" target="_blank" rel="noopener noreferrer">KONFIRMASI PEMBAYARAN VIA WHATSAPP <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
     </div>
-    <div class="bayar-baris" id="daftar-bayar"></div>
-    <div class="kartu-langkah-bayar reveal">
-      <h3>Alur Pembayaran</h3>
-      <ol class="langkah-bayar" id="langkah-bayar"></ol>
-      <p class="catatan catatan-aman">Developer TIDAK PERNAH meminta password aplikasi, PIN,
-        OTP, License Key milik sekolah lain, maupun data siswa Anda. Bila ada yang memintanya
-        mengatasnamakan e-Rapor, abaikan dan konfirmasikan lewat nomor WhatsApp resmi di halaman ini.</p>
+    <div class="papan papan-terang cakupan-papan anim" id="cakupan-lisensi">
+      <h3>Yang Anda Dapatkan dari Satu Lisensi</h3>
+      <p>Keterangan di bawah ini adalah aturan yang benar-benar berjalan di aplikasi, bukan janji fitur.</p>
+      <ul class="cakupan-daftar" id="cakupan-lisensi-daftar"></ul>
     </div>
   </div>
 </section>
 
-<!-- ------------------------------------------------------------------------ Unduh aplikasi -->
-<section class="bagian bagian-alt" id="unduh">
+<!-- ----------------------------------------------------------------------------- Unduh -->
+<section class="layar" id="unduh" aria-labelledby="judul-unduh">
+  <div class="hiasan" aria-hidden="true"><i class="bola b1 gelap"></i><i class="bola b3"></i><i class="kubus k1"></i><i class="kubus k2 gelap"></i></div>
   <div class="shell">
-    <div class="bagian-head reveal">
-      <h2><span class="head-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4 20h16"/></svg></span>Unduh Aplikasi e-Rapor</h2>
-      <p>Berkas pemasang resmi untuk Android dan Windows. Aplikasi tetap memerlukan License Key
-        resmi untuk dapat digunakan.</p>
+    <h2 class="judul-layar anim" id="judul-unduh">Unduh Aplikasi e-Rapor</h2>
+    <p class="sub-layar anim">Berkas pemasang resmi untuk Windows dan Android (memerlukan License Key resmi untuk aktivasi)</p>
+    <div class="unduh-grid">
+      <div class="unduh-baris" id="daftar-unduh"></div>
+      <aside class="papan papan-gelap unduh-ketentuan anim">
+        <img src="/beli/assets/djawas/unduh-aman.webp" alt="" width="270" height="196"/>
+        <h3>Ketentuan &amp; Aktivasi Lisensi</h3>
+        <ul>
+          <li>Aplikasi memerlukan License Key resmi.</li>
+          <li>Bekerja offline-first setelah aktivasi awal.</li>
+          <li>Pembaruan hanya dari sumber resmi Developer.</li>
+          <li>Platform iOS &amp; macOS belum tersedia.</li>
+        </ul>
+      </aside>
     </div>
-    <div class="unduh-baris" id="daftar-unduh"></div>
     <p class="catatan catatan-tengah">Alamat unduhan dikelola Developer. Platform yang belum
       memiliki berkas pemasang ditampilkan apa adanya sebagai "Belum tersedia".</p>
   </div>
 </section>
 
-<!-- ------------------------------------------------------------------- Cakupan satu lisensi -->
-<section class="bagian" id="cakupan-lisensi">
+<!-- --------------------------------------------------------------------------- Tutorial -->
+<section class="layar" id="tutorial" aria-labelledby="judul-tutorial">
+  <div class="hiasan" aria-hidden="true"><i class="bola b1 gelap"></i><i class="bola b3"></i><i class="kubus k1"></i><i class="kubus k2 gelap"></i></div>
   <div class="shell">
-    <div class="bagian-head reveal">
-      <h2><span class="head-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.2 8.3 8 9 4.8-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span>Yang Anda Dapatkan dari Satu Lisensi</h2>
-      <p>Keterangan di bawah ini adalah aturan yang benar-benar berjalan di aplikasi, bukan janji fitur.</p>
+    <h2 class="judul-layar anim" id="judul-tutorial">Panduan Lengkap &amp; 13 Langkah Penggunaan e-Rapor</h2>
+    <p class="sub-layar anim">Panduan Tutorial Penggunaan e-Rapor. Panduan lengkap dari pembelian lisensi hingga mengelola nilai di aplikasi.</p>
+    <div class="tutor-grid">
+      <div class="papan papan-terang tutor-video anim">
+        <div class="tutor-pasang">
+          <span class="tutor-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9Z"/><path d="M12 11v6m-2.5-2.5L12 17l2.5-2.5"/></svg></span>
+          <div><strong>Unduh &amp; Pasang e-Rapor</strong><small>Pilih pemasang Windows (.exe) atau Android (.apk)</small></div>
+        </div>
+        <a class="tutor-putar" href="#unduh" aria-label="Buka halaman Unduh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7 8 5-8 5Z"/></svg></a>
+        <hr/>
+        <h3>Daftar Video Panduan</h3>
+        <ol>
+          <li>Cara Pemasangan Windows &amp; Android</li>
+          <li>Cara Aktivasi License Key Resmi</li>
+          <li>Cara Setup Data Sekolah &amp; TP</li>
+        </ol>
+        <button class="btn btn-gelap btn-blok" type="button" disabled>VIDEO SEGERA HADIR</button>
+      </div>
+      <div class="papan papan-gelap tutor-alur anim">
+        <ol class="tutor-langkah" id="tutor-langkah">
+          <li><button type="button" data-buka-tutorial="1"><i>1</i><span>Langkah 1:<b>Pemesanan Lisensi</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="2"><i>2</i><span>Langkah 2:<b>Terima License Key</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="3"><i>3</i><span>Langkah 3:<b>Aktivasi di Aplikasi</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="4"><i>4</i><span>Langkah 4:<b>Setup Awal Sekolah</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="5"><i>5</i><span>Langkah 5:<b>Siapkan Admin &amp; Guru</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="6"><i>6</i><span>Langkah 6:<b>Kelola Data Siswa</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="7"><i>7</i><span>Langkah 7:<b>Kelola Absensi</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="8"><i>8</i><span>Langkah 8:<b>Mengelola Nilai</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="9"><i>9</i><span>Langkah 9:<b>Pilih Tujuan Pembelajaran</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="10"><i>10</i><span>Langkah 10:<b>Intrakurikuler</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="11"><i>11</i><span>Langkah 11:<b>Kegiatan Sekolah</b></span></button></li>
+          <li><button type="button" data-buka-tutorial="12"><i>12</i><span>Langkah 12:<b>Cetak Rapor &amp; Leger</b></span></button></li>
+          <li class="tutor-akhir"><button type="button" data-buka-tutorial="13"><i>13</i><span>Langkah 13:<b>Backup Data</b></span></button></li>
+        </ol>
+        <p class="tutor-petunjuk">Ketuk satu langkah untuk membaca panduannya.</p>
+      </div>
+      <div class="papan papan-terang tutor-pdf anim">
+        <img src="/beli/assets/djawas/tutor-pdf.webp" alt="" width="196" height="207"/>
+        <h3>Panduan Teks Terintegrasi</h3>
+        <p class="tutor-pdf-sub">(PDF &amp; Teks Web)</p>
+        <ul>
+          <li>13 langkah lengkap</li>
+          <li>Contoh tampilan setiap langkah</li>
+          <li>Bisa dibaca di HP maupun laptop</li>
+        </ul>
+        <button class="btn btn-gelap btn-blok" type="button" data-baca-panduan>BACA PANDUAN</button>
+        <button class="btn btn-garis btn-blok" type="button" data-cetak-panduan>DOWNLOAD PDF</button>
+      </div>
     </div>
-    <ul class="cakupan-daftar" id="cakupan-lisensi-daftar"></ul>
-  </div>
-</section>
-
-<!-- ---------------------------------------------------------------------------- Tutorial -->
-<section class="bagian" id="tutorial">
-  <div class="shell">
-    <div class="bagian-head reveal">
-      <h2><span class="head-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v18H5.5A2.5 2.5 0 0 1 3 18.5Z"/><path d="M21 5.5A2.5 2.5 0 0 0 18.5 3H13v18h5.5a2.5 2.5 0 0 0 2.5-2.5Z"/></svg></span>Panduan Tutorial Penggunaan e-Rapor</h2>
-      <p>Panduan lengkap dari pembelian lisensi hingga mengelola nilai di aplikasi.</p>
-    </div>
-
-    <div class="tutorial-grid">
-      <article class="tutorial reveal">
+    <div class="tutor-lengkap" id="tutor-lengkap">
+<div class="tutorial-grid">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">1</span><h3>Pemesanan Lisensi</h3></div>
         <div class="tutorial-visual" aria-hidden="true">
           <div class="mini-form">
@@ -496,7 +454,7 @@
         </ul>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">2</span><h3>Terima License Key</h3></div>
         <div class="tutorial-visual" aria-hidden="true">
           <div class="mini-chat">
@@ -508,7 +466,7 @@
           melalui WhatsApp. Bentuk kunci hanya ditampilkan tersamar seperti contoh di atas.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">3</span><h3>Aktivasi di Aplikasi</h3></div>
         <div class="tutorial-visual" aria-hidden="true">
           <div class="mini-aktivasi">
@@ -527,7 +485,7 @@
           penggunaan sehari-hari tetap offline-first sesuai aturan lisensi yang berlaku.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">4</span><h3>Setup Awal Sekolah</h3></div>
         <div class="tutorial-visual" aria-hidden="true">
           <div class="mini-form">
@@ -545,7 +503,7 @@
           Masuk, Dashboard, rapor, cover, leger, transkrip, dan hasil cetak.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">5</span><h3>Siapkan Admin &amp; Guru</h3></div>
         <p class="tutorial-teks">Admin sekolah mengatur Tahun Pelajaran, Semester, Kelas/Rombel,
           Mata Pelajaran, KKTP, Bobot Penilaian, data Guru, dan penugasan kelas.</p>
@@ -553,7 +511,7 @@
           melalui halaman Status Penilaian sesuai mekanisme yang sudah ada.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">6</span><h3>Kelola Data Siswa</h3></div>
         <ul class="tutorial-daftar">
           <li>Masuk ke menu <strong>Data Siswa</strong>.</li>
@@ -563,7 +521,7 @@
         <p class="tutorial-nota">Data tersimpan lokal pada perangkat sekolah.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">7</span><h3>Kelola Absensi</h3></div>
         <ul class="tutorial-daftar">
           <li>Buka menu <strong>Absensi</strong>.</li>
@@ -572,7 +530,7 @@
         </ul>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">8</span><h3>Mengelola Nilai</h3></div>
         <div class="tutorial-visual" aria-hidden="true">
           <div class="mini-tabel">
@@ -586,7 +544,7 @@
           sudah ada sehingga menghasilkan Nilai Akhir rapor.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">9</span><h3>Pilih Tujuan Pembelajaran</h3></div>
         <div class="tutorial-visual" aria-hidden="true">
           <div class="mini-tp"><span>TP 1</span><span>TP 2</span><span>TP 3</span><b>→</b><span class="mini-hasil">Satu Nilai Akhir</span></div>
@@ -597,7 +555,7 @@
           SATU penilaian yang sudah ada, dan penilaian itulah yang menghasilkan Nilai Akhir.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">10</span><h3>Intrakurikuler</h3></div>
         <div class="tutorial-visual" aria-hidden="true">
           <div class="mini-alur"><span>Mapel</span><b>→</b><span>TP</span><b>→</b><span>Predikat</span><b>→</b><span>Deskripsi</span></div>
@@ -608,13 +566,13 @@
           tidak membuat skor per TP.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">11</span><h3>Kegiatan Sekolah</h3></div>
         <p class="tutorial-teks">Guru dapat mengisi Kokurikuler dan Ekstrakurikuler melalui menunya
           masing-masing, sesuai konfigurasi kegiatan yang sudah ditetapkan Admin.</p>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">12</span><h3>Cetak Rapor &amp; Leger</h3></div>
         <ul class="tutorial-daftar">
           <li>Setelah data dan penilaian lengkap, buka menu <strong>Rapor</strong>.</li>
@@ -623,7 +581,7 @@
         </ul>
       </article>
 
-      <article class="tutorial reveal">
+      <article class="tutorial">
         <div class="tutorial-head"><span class="tutorial-no">13</span><h3>Backup Data</h3></div>
         <p class="tutorial-teks">Lakukan Backup secara rutin. Berkas backup menjaga data lokal sekolah
           bila perangkat bermasalah, dan dipakai saat berpindah perangkat melalui Restore.</p>
@@ -634,73 +592,117 @@
   </div>
 </section>
 
-<!-- ----------------------------------------------------------------------------- Privasi -->
-<section class="bagian bagian-aman">
+<!-- ----------------------------------------------------------------------------- Produk -->
+<section class="layar" id="produk" aria-labelledby="judul-produk">
+  <div class="hiasan" aria-hidden="true"><i class="bintang s1"></i><i class="bintang s2"></i><i class="bola b3"></i><i class="kubus k1"></i><i class="kubus k2"></i></div>
   <div class="shell">
-    <div class="kartu-aman reveal">
-      <div class="aman-utama">
-        <span class="aman-ikon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-2.9 7.9-7 9-4.1-1.1-7-4.6-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-        <div>
-          <h2>Data Akademik Tetap Milik Sekolah</h2>
-          <p>Data siswa, nilai, absensi, dan data akademik disimpan secara lokal pada perangkat sekolah
-            dan tidak dikirim ke server lisensi.</p>
-        </div>
-      </div>
-      <ul class="aman-poin">
-        <li>
-          <span class="poin-ikon biru" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/></svg></span>
-          <div><strong>Data akademik lokal</strong><small>Tersimpan di perangkat sekolah</small></div>
-        </li>
-        <li>
-          <span class="poin-ikon hijau" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-2.9 7.9-7 9-4.1-1.1-7-4.6-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-          <div><strong>Lisensi resmi</strong><small>Aman dan terpercaya</small></div>
-        </li>
-        <li>
-          <span class="poin-ikon toska" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></span>
-          <div><strong>Backup &amp; Restore</strong><small>Mudah dan aman</small></div>
-        </li>
-      </ul>
+    <h2 class="judul-layar anim" id="judul-produk">Katalog Produk Digital Djawas Tech</h2>
+    <p class="sub-layar anim">Solusi praktis untuk guru dan sekolah modern</p>
+    <div class="produk-grid">
+      <article class="papan papan-gelap produk-kartu produk-utama anim">
+        <span class="label-status ada">Tersedia</span>
+        <img src="/beli/assets/djawas/produk-erapor.webp" alt="" width="220" height="184"/>
+        <h3>e-Rapor</h3>
+        <p>Nilai, rapor, leger, dan cetak dalam satu aplikasi offline</p>
+        <p class="produk-harga"><b data-harga>Harga Lisensi</b> / Lisensi</p>
+        <a class="btn btn-krem btn-blok" href="#form-pemesanan">Pesan Lisensi <span aria-hidden="true">↗</span></a>
+      </article>
+      <article class="papan papan-terang produk-kartu anim">
+        <span class="label-status">Segera Hadir</span>
+        <img src="/beli/assets/djawas/produk-game.webp" alt="" width="182" height="170"/>
+        <h3>Game Edukasi Interaktif</h3>
+        <p>Kuis dan permainan belajar interaktif untuk kelas 1–6</p>
+        <button class="btn btn-garis btn-blok" type="button" data-detail-produk="Game Edukasi Interaktif">Lihat Detail <span aria-hidden="true">↗</span></button>
+      </article>
+      <article class="papan papan-terang produk-kartu anim">
+        <span class="label-status">Segera Hadir</span>
+        <img src="/beli/assets/djawas/produk-admin.webp" alt="" width="193" height="160"/>
+        <h3>Administrasi Sekolah</h3>
+        <p>Buku induk, absensi, surat, dan laporan sekolah rapi</p>
+        <button class="btn btn-garis btn-blok" type="button" data-detail-produk="Administrasi Sekolah">Lihat Detail <span aria-hidden="true">↗</span></button>
+      </article>
+      <article class="papan papan-terang produk-kartu anim">
+        <span class="label-status">Segera Hadir</span>
+        <img src="/beli/assets/djawas/produk-template.webp" alt="" width="205" height="175"/>
+        <h3>Template &amp; Perangkat Ajar</h3>
+        <p>Modul ajar, ATP, dan dokumen administrasi siap pakai</p>
+        <button class="btn btn-garis btn-blok" type="button" data-detail-produk="Template &amp; Perangkat Ajar">Lihat Detail <span aria-hidden="true">↗</span></button>
+      </article>
     </div>
   </div>
 </section>
+
+<!-- ---------------------------------------------------------------------- Hubungi Developer -->
+<section class="layar" id="kontak" aria-labelledby="judul-kontak">
+  <div class="hiasan" aria-hidden="true"><i class="obrolan o1"></i><i class="obrolan o2"></i><i class="bola b3"></i><i class="kubus k1"></i><i class="bintang s1"></i></div>
+  <div class="shell">
+    <h2 class="judul-layar anim" id="judul-kontak">Hubungi Developer — Djawas Tech</h2>
+    <p class="sub-layar anim">Siap membantu pertanyaan, pemesanan lisensi, dan kendala teknis sekolah Anda setiap hari</p>
+    <div class="kontak-grid">
+      <div class="papan papan-gelap kontak-wa anim">
+        <img src="/beli/assets/djawas/kontak-wa.webp" alt="" width="145" height="107"/>
+        <h3>Kontak Langsung WhatsApp</h3>
+        <p class="kontak-sub">Respon Cepat &amp; Diskusi Langsung</p>
+        <ul>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+            <span><b>Nomor:</b><a id="tautan-wa" data-wa-developer href="#" target="_blank" rel="noopener noreferrer"></a></span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span><b>Jam Layanan:</b>Siap membantu Anda setiap hari</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>
+            <span><b>Layanan:</b>Tanya Lisensi, Panduan Pemasangan, Kendala Teknis</span></li>
+        </ul>
+        <a class="btn btn-hijau btn-blok" data-wa-developer href="#" target="_blank" rel="noopener noreferrer">Chat WhatsApp Sekarang <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="papan papan-terang kontak-profil anim">
+        <img src="/beli/assets/djawas/kontak-dev.webp" alt="" width="240" height="144"/>
+        <h3>Profil Pengembang</h3>
+        <p class="kontak-merek">DJAWAS TECH DIGITAL</p>
+        <div class="kaki-kredit">
+          <span>Dirancang &amp; Dikembangkan oleh</span>
+          <strong>FAHMI DJAWAS, S.Pd.</strong>
+          <span>Developer &amp; UI/UX Designer e-Rapor</span>
+          <small class="kaki-hak">© 2026 — Semua Hak Dilindungi</small>
+        </div>
+        <span class="lencana"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14-1.5 7 5-2.5 5 2.5-1.5-7"/><path d="m9.5 9 1.7 1.7L14.5 7.5"/></svg>Developer Resmi e-Rapor</span>
+      </div>
+      <form class="papan papan-terang kontak-form anim" id="form-pesan-cepat" novalidate>
+        <img src="/beli/assets/djawas/kontak-surat.webp" alt="" width="146" height="101"/>
+        <h3>Formulir Pesan Cepat</h3>
+        <p class="kontak-sub">Kirim pesan langsung ke WhatsApp pengembang</p>
+        <label class="sr-only" for="cepat-sekolah">Nama Sekolah / Instansi</label>
+        <input id="cepat-sekolah" name="sekolah" type="text" maxlength="120" placeholder="Nama Sekolah / Instansi"/>
+        <label class="sr-only" for="cepat-nama">Nama Anda / Penghubung</label>
+        <input id="cepat-nama" name="nama" type="text" maxlength="120" placeholder="Nama Anda / Penghubung" required/>
+        <label class="sr-only" for="cepat-topik">Topik</label>
+        <input id="cepat-topik" name="topik" type="text" maxlength="120" placeholder="Topik (Konsultasi / Lisensi / Kendala)"/>
+        <label class="sr-only" for="cepat-isi">Isi Pesan / Pertanyaan</label>
+        <textarea id="cepat-isi" name="isi" rows="3" maxlength="1500" placeholder="Isi Pesan / Pertanyaan" required></textarea>
+        <p class="galat" id="cepat-galat" hidden></p>
+        <button class="btn btn-gelap btn-blok" type="submit">Kirim Pesan Sekarang <span aria-hidden="true">↗</span></button>
+      </form>
+    </div>
+  </div>
+</section>
+
 </main>
 
-<!-- ------------------------------------------------------------------------------ Footer -->
-<!-- v1.4.79: penutup bergambar laut senja. -->
-<section class="sg-layar sg-penutup">
-  <div class="sg-penutup-isi reveal">
-    <h2>Belajar Seru, Administrasi Rapi</h2>
-    <a class="sg-tombol sg-tombol-ungu" href="#form-pemesanan">Daftarkan Sekolah Anda</a>
+<!-- Jendela detail (langkah tutorial dan produk). Diisi tampilan.js. -->
+<div class="jendela" id="jendela" hidden>
+  <div class="jendela-latar" data-tutup-jendela></div>
+  <div class="jendela-isi papan papan-terang" role="dialog" aria-modal="true" aria-labelledby="jendela-judul">
+    <button class="jendela-tutup" type="button" data-tutup-jendela aria-label="Tutup">×</button>
+    <div id="jendela-badan"></div>
   </div>
-</section>
+</div>
 
 <footer class="kaki">
-  <div class="shell kaki-grid">
-    <div class="kaki-merek">
-      <img src="/assets/app-icon-192.png" alt="Lambang e-Rapor" width="52" height="52"/>
-      <div><strong>e-Rapor</strong><span>Solusi Digital Pengelolaan Rapor Sekolah</span></div>
-    </div>
-
-    <div class="kaki-wa">
-      <span class="kaki-wa-ikon" aria-hidden="true"><svg width="26" height="26"><use href="#ikon-wa"/></svg></span>
-      <div>
-        <span class="kaki-label">WHATSAPP</span>
-        <a id="tautan-wa" data-wa-developer href="#" target="_blank" rel="noopener noreferrer"></a>
-        <span class="kaki-nota">Siap membantu Anda setiap hari</span>
-      </div>
-    </div>
-
-    <!-- Hak cipta sengaja berada di dalam blok identitas pengembang ini, rapat di bawah baris
-         perannya — bukan sebagai baris footer terpisah. -->
-    <div class="kaki-kredit">
-      <span>Dirancang &amp; Dikembangkan oleh</span>
-      <strong>FAHMI DJAWAS, S.Pd.</strong>
-      <span>Developer &amp; UI/UX Designer e-Rapor</span>
-      <small class="kaki-hak">© 2026 — Semua Hak Dilindungi</small>
-    </div>
+  <div class="shell kaki-baris">
+    <span class="kaki-merek"><img src="/assets/app-icon-192.png" alt="Lambang e-Rapor" width="28" height="28"/><strong>e-Rapor</strong><span>Solusi Digital Pengelolaan Rapor Sekolah</span></span>
+    <span>© 2026 Djawas Tech</span>
   </div>
 </footer>
 
 <script type="module" src="/beli/beli.js"></script>
+<script type="module" src="/beli/tampilan.js"></script>
 </body>
 </html>

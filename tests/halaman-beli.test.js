@@ -82,7 +82,8 @@ test('3. Metadata halaman layak dibagikan dan metadata aplikasi tidak diubah',()
 
 test('4. Formulir memuat seluruh field wajib beserta persetujuan',()=>{
   const teks=halaman();
-  assert.match(teks,/<h2 id="judul-form">Daftarkan Sekolah Anda<\/h2>/);
+  /* v1.4.82: judul panel Pemesanan mengikuti gambar pemilik. */
+  assert.match(teks,/id="judul-form">Daftarkan Sekolah Anda — Pemesanan Lisensi e-Rapor<\/h2>/);
   assert.match(teks,/Isi data berikut untuk mendapatkan informasi pembelian lisensi e-Rapor\./);
   for(const nama of REQUIRED_FIELDS)
     assert.match(teks,new RegExp(`id="${nama}"[^>]*required`),`field ${nama} wajib`);
@@ -184,10 +185,16 @@ test('12. Pesan tidak pernah memuat data siswa maupun rahasia perangkat',()=>{
   const teks=halaman();
   for(const kolom of ['nis','nisn','siswa','nilai','absensi','password','licenseKey','token','backup'])
     assert.equal(new RegExp(`(?:id|name)="${kolom}`,'i').test(teks),false,`tidak ada kolom ${kolom}`);
-  const kolomForm=[...teks.matchAll(/<(?:input|textarea|select)[^>]*\bname="([^"]+)"/g)].map(item=>item[1]);
+  /* v1.4.82: panel Hubungi Developer punya formulir pesan cepat sendiri (#form-pesan-cepat)
+     yang hanya menyusun teks WhatsApp; aturan ini berlaku untuk formulir pemesanan. */
+  const formPesan=teks.slice(teks.indexOf('<form id="form-pesan"'),teks.indexOf('</form>',teks.indexOf('<form id="form-pesan"')));
+  const kolomForm=[...formPesan.matchAll(/<(?:input|textarea|select)[^>]*\bname="([^"]+)"/g)].map(item=>item[1]);
   assert.deepEqual(kolomForm.sort(),
     ['city','contactName','email','konfirmasi','npsn','pesan','province','schoolName','whatsapp'],
     'hanya kolom pembelian yang ada di formulir');
+  const formCepat=teks.slice(teks.indexOf('id="form-pesan-cepat"'),teks.indexOf('</form>',teks.indexOf('id="form-pesan-cepat"')));
+  assert.deepEqual([...formCepat.matchAll(/<(?:input|textarea|select)[^>]*\bname="([^"]+)"/g)].map(item=>item[1]).sort(),
+    ['isi','nama','sekolah','topik'],'pesan cepat hanya menanyakan sekolah, nama, topik, dan isi');
 });
 
 test('13. Pengguna dapat memeriksa dan mengubah pesan sebelum dikirim',()=>{
@@ -257,22 +264,23 @@ test('17. Pemesanan tidak membuat lisensi, kunci, maupun ikatan perangkat',()=>{
 
 test('18. Isi promosi, alur pembelian, dan identitas pengembang tampil',()=>{
   const teks=halaman();
-  /* Hero. */
-  assert.match(teks,/<span class="badge">Solusi untuk Sekolah Modern<\/span>/);
-  assert.match(teks,/<h1>Kelola Rapor Sekolah<br\/><span class="emas">Lebih Mudah, Rapi,<br\/>dan Terintegrasi<\/span><\/h1>/);
+  /* Hero. v1.4.82: tampilan Djawas Tech krem-arang mengikuti gambar pemilik. */
+  assert.match(teks,/<h1>Kelola Rapor Sekolah Lebih <br\/>Mudah, Rapi, dan Terintegrasi<\/h1>/);
+  assert.match(teks,/Solusi Digital Pengelolaan Rapor Sekolah — Data tetap milik sekolah,\s+Offline-first, dan mudah digunakan/);
   assert.match(teks,/e-Rapor membantu sekolah mengelola data siswa, penilaian,\s+kegiatan pembelajaran, rapor, dan leger dalam satu aplikasi yang praktis\./);
   assert.match(teks,/href="#form-pemesanan"[\s\S]{0,400}?Daftarkan Sekolah Anda/,'CTA utama menuju formulir');
-  assert.match(teks,/data-wa-developer[\s\S]{0,400}?Hubungi Developer/,'CTA kedua menuju WhatsApp');
-  for(const [judul,nota] of [['Aman &amp; Terpercaya','Data tetap milik sekolah'],
-    ['Offline-first','Bisa digunakan tanpa internet'],['Mudah Digunakan','Antarmuka sederhana']]){
-    assert.ok(teks.includes(`<strong>${judul}</strong><small>${nota}</small>`),`trust item ${judul}`);
-  }
-  /* Visual hero disusun sendiri, tanpa gambar stok maupun foto orang. Rinciannya diperiksa
-     terpisah pada test panggung tiga perangkat di bawah. */
-  assert.match(teks,/<div class="panggung">/);
-  const rasterAsing=[...teks.matchAll(/<img[^>]+src="([^"]*\.(?:png|jpe?g|webp))"/gi)]
-    .map(item=>item[1]).filter(src=>src!=='/assets/app-icon-192.png');
-  assert.deepEqual(rasterAsing,[],'tidak memakai gambar stok; satu-satunya raster adalah lambang e-Rapor resmi');
+  assert.match(teks,/data-wa-developer[\s\S]{0,400}?Chat WhatsApp Sekarang/,'CTA WhatsApp di panel Hubungi Developer');
+  /* Harga tidak ditulis di markup; diisi dari payment-config ke setiap [data-harga]. */
+  assert.match(teks,/<span data-harga>Harga Lisensi<\/span>&nbsp;\/ Lisensi/);
+  for(const papan of ['Offline-First<br/>&amp; Aman','Data Lokal<br/>Sekolah','Sekolah Dasar (SD)','Mulai<br/>Sekarang'])
+    assert.ok(teks.includes(papan),`papan beranda ${papan}`);
+  /* Gambar: lambang e-Rapor dan ilustrasi webp dari gambar pemilik di /beli/assets/djawas/.
+     Tidak ada foto stok dari luar dan tidak ada gambar QR karangan. */
+  const raster=[...teks.matchAll(/<img[^>]+src="([^"]*\.(?:png|jpe?g|webp))"/gi)].map(item=>item[1]);
+  const rasterAsing=raster.filter(src=>src!=='/assets/app-icon-192.png'&&!/^\/beli\/assets\/djawas\/[a-z0-9-]+\.webp$/.test(src));
+  assert.deepEqual(rasterAsing,[],'raster hanya lambang e-Rapor dan ilustrasi Djawas Tech');
+  assert.equal(raster.some(src=>/qris/i.test(src)),false,'QRIS asli hanya dipasang beli.js dari konfigurasi');
+  assert.match(teks,/<div class="hero-visual anim" aria-hidden="true">\s*<img class="hero-gambar" src="\/beli\/assets\/djawas\/beranda-sekolah\.webp" alt=""/);
 
   /* Enam kartu keunggulan sesuai desain final. */
   for(const kelompok of ['Administrasi Sekolah','Penilaian','Kegiatan Pembelajaran',
@@ -444,17 +452,22 @@ test('24. Berkas hasil build dilayani dengan tipe konten yang benar',()=>{
 
 /* ------------------------------------------------------------------- Navigasi halaman */
 
-test('25. Navbar memuat lambang aplikasi, empat menu, dan tombol Hubungi Developer',()=>{
+const MENU_BELI=[['Beranda','beranda'],['Keunggulan','keunggulan'],['Pemesanan','pemesanan'],
+  ['Pembayaran','pembayaran'],['Unduh','unduh'],['Tutorial','tutorial'],['Produk','produk'],
+  ['Hubungi Developer','kontak']];
+
+test('25. Navbar memuat merek Djawas Tech, delapan menu, dan tombol Daftarkan Sekolah',()=>{
   const teks=halaman();
-  assert.match(teks,/<img class="nav-logo" src="\/assets\/app-icon-192\.png"/,'lambang e-Rapor final, bukan logo sekolah tertentu');
-  assert.match(teks,/<span><strong>e-Rapor<\/strong><small>Solusi Digital Pengelolaan Rapor Sekolah<\/small><\/span>/);
-  for(const [label,tujuan] of [['Beranda','beranda'],['Keunggulan','keunggulan'],
-    ['Cara Pemesanan','cara-pemesanan'],['Tutorial','tutorial']]){
+  /* v1.4.82: navbar mengikuti gambar pemilik - merek DJAWAS TECH, delapan menu dalam satu
+     papan pil, dan tombol Daftarkan Sekolah. Hubungi Developer kini menjadi menu sendiri. */
+  assert.match(teks,/<img class="nav-logo" src="\/beli\/assets\/djawas\/logo-dt\.svg"/,'lambang toko Djawas Tech, bukan logo sekolah tertentu');
+  assert.match(teks,/<span><strong>DJAWAS TECH<\/strong><small>e-Rapor<\/small><\/span>/);
+  for(const [label,tujuan] of MENU_BELI){
     assert.ok(teks.includes(`<a class="nav-tautan" href="#${tujuan}" data-nav="${tujuan}">${label}</a>`),
       `menu ${label} menuju #${tujuan}`);
-    assert.ok(new RegExp(`id="${tujuan}"`).test(teks),`bagian #${tujuan} ada di halaman`);
+    assert.match(teks,new RegExp(`<section class="layar[^"]*" id="${tujuan}"`),`panel #${tujuan} ada di halaman`);
   }
-  assert.match(teks,/id="tautan-developer"[\s\S]{0,400}?Hubungi Developer/);
+  assert.match(teks,/id="tombol-daftar" href="#form-pemesanan">\s*Daftarkan Sekolah/);
   assert.match(teks,/id="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="nav-menu"/,'tombol menu ponsel');
 });
 
@@ -479,7 +492,8 @@ test('27. Menu bekerja tanpa memuat ulang halaman dan menutup sendiri di ponsel'
   const tujuan=[...halaman().matchAll(/class="nav-tautan" href="([^"]+)"/g)].map(item=>item[1]);
   /* Dua bagian baru pada 1.3.2 - Pembayaran dan Unduh - ikut masuk menu. Keduanya tetap
      jangkar dalam halaman yang sama, jadi janji "tanpa memuat ulang halaman" tidak berubah. */
-  assert.deepEqual(tujuan,['#beranda','#keunggulan','#cara-pemesanan','#pembayaran','#unduh','#tutorial']);
+  /* v1.4.82: delapan menu, masing-masing membuka panelnya sendiri (lihat test 31). */
+  assert.deepEqual(tujuan,MENU_BELI.map(([,id])=>`#${id}`));
   for(const jejak of ['location.href','location.assign','location.reload','window.location='])
     assert.equal(skrip.includes(jejak),false,`navigasi tidak memuat ulang halaman (${jejak})`);
   assert.match(skrip,/menu\?\.classList\.remove\('buka'\)/,'menu dapat ditutup');
@@ -541,19 +555,21 @@ test('28. Tutorial memuat tiga belas panduan dengan isi yang benar',()=>{
 
 /* ------------------------------------------------------------------------------ Footer */
 
-test('29. Footer memuat lambang, kontak WhatsApp, dan identitas pengembang',()=>{
+test('29. Footer memuat lambang; kontak WhatsApp dan identitas pengembang ada di Hubungi Developer',()=>{
   const teks=halaman();
   const kaki=teks.slice(teks.indexOf('<footer class="kaki">'));
   assert.match(kaki,/<img src="\/assets\/app-icon-192\.png" alt="Lambang e-Rapor"/,'lambang e-Rapor di footer');
   assert.match(kaki,/<strong>e-Rapor<\/strong><span>Solusi Digital Pengelolaan Rapor Sekolah<\/span>/);
-  assert.match(kaki,/class="kaki-wa-ikon"[\s\S]{0,200}?<use href="#ikon-wa"\/>/,'lambang WhatsApp di footer');
-  assert.match(kaki,/<span class="kaki-label">WHATSAPP<\/span>/);
-  assert.match(kaki,/id="tautan-wa" data-wa-developer/,'nomor diisi dari konfigurasi dan dapat diklik');
-  assert.match(kaki,/Siap membantu Anda setiap hari/);
+  /* v1.4.82: kontak dan kredit pindah ke panel Hubungi Developer sesuai gambar pemilik. */
+  const kontak=teks.slice(teks.indexOf('id="kontak"'),teks.indexOf('<footer class="kaki">'));
+  assert.match(kontak,/id="tautan-wa" data-wa-developer/,'nomor diisi dari konfigurasi dan dapat diklik');
+  assert.match(kontak,/Siap membantu Anda setiap hari/);
   for(const baris of ['Dirancang &amp; Dikembangkan oleh','FAHMI DJAWAS, S.Pd.',
     'Developer &amp; UI/UX Designer e-Rapor','© 2026 — Semua Hak Dilindungi'])
-    assert.ok(kaki.includes(baris),`identitas pengembang: ${baris}`);
-  assert.equal(/href="[^"]*owner/i.test(kaki),false,'tidak ada tautan Owner Panel');
+    assert.ok(kontak.includes(baris),`identitas pengembang: ${baris}`);
+  /* Nomor WhatsApp tidak pernah ditulis di markup; diisi dari app-identity. */
+  assert.equal(/0877|6287|wa\.me\/\d/.test(teks),false,'tidak ada nomor tertanam');
+  assert.equal(/href="[^"]*owner/i.test(teks),false,'tidak ada tautan Owner Panel');
 });
 
 test('30. Hak cipta menempel pada blok identitas pengembang, bukan baris footer terpisah',()=>{
@@ -575,83 +591,63 @@ test('30. Hak cipta menempel pada blok identitas pengembang, bukan baris footer 
   assert.equal(/\.kaki>\.kaki-hak/.test(gaya),false,'bukan baris footer tersendiri');
 });
 
-/* --------------------------------------------------------- Panggung tiga perangkat hero */
+/* ------------------------------------------- Panel per menu, animasi, dan tampilan timbul 3D */
 
-test('31. Hero memuat laptop, tablet, dan ponsel Android sekaligus',()=>{
+test('31. Setiap menu membuka panelnya sendiri dengan animasi, tanpa memuat ulang halaman',()=>{
   const teks=halaman();
-  const panggung=teks.slice(teks.indexOf('<div class="panggung">'),teks.indexOf('panggung-slogan'));
-  for(const [kelas,nama] of [['alat laptop','laptop'],['alat tablet','tablet'],['alat hp','ponsel']])
-    assert.ok(panggung.includes(`class="${kelas}"`),`${nama} ada di panggung`);
-  /* Bingkainya dibangun dari elemen sendiri, bukan satu gambar perangkat. */
-  for(const bagian of ['laptop-tutup','laptop-layar','laptop-alas','laptop-takik',
-    'tablet-layar','tablet-kamera','hp-speaker','hp-layar'])
-    assert.ok(panggung.includes(bagian),`bingkai ${bagian}`);
-  /* Tidak ada tangkapan layar: satu-satunya gambar adalah lambang aplikasi. */
-  const gambar=[...panggung.matchAll(/<img[^>]+src="([^"]+)"/g)].map(item=>item[1]);
-  assert.ok(gambar.length>0);
-  assert.ok(gambar.every(item=>item==='/assets/app-icon-192.png'),'hanya lambang e-Rapor');
-  /* Tidak ada bagian yang dapat diklik atau diisi di dalam panggung. */
-  assert.equal(/<(?:a|button|input|select|textarea)\b/.test(panggung),false,'panggung tidak interaktif');
-  assert.match(teks,/<div class="hero-visual reveal" aria-hidden="true">/,'panggung disembunyikan dari pembaca layar');
-});
-
-test('32. Isi ketiga layar berbeda sesuai fungsinya',()=>{
-  const teks=halaman();
-  const potong=(awal,akhir)=>teks.slice(teks.indexOf(awal),teks.indexOf(akhir));
-  const laptop=potong('<div class="alat laptop">','<div class="alat tablet">');
-  const tablet=potong('<div class="alat tablet">','<div class="alat hp">');
-  const hp=potong('<div class="alat hp">','panggung-slogan');
-
-  /* Laptop: dasbor lengkap dengan sidebar, sambutan, kartu ringkas, dua grafik, dan kegiatan. */
-  for(const menu of ['Dashboard','Data Siswa','Guru','Kelas/Rombel','Mata Pelajaran','Penilaian',
-    'Absensi','Rapor','Leger','Kegiatan','Pengaturan'])
-    assert.ok(laptop.includes(`>${menu}</i>`),`menu dasbor ${menu}`);
-  assert.match(laptop,/Selamat Datang,/);
-  assert.match(laptop,/SDN Maju Jaya 01/);
-  for(const kartu of ['Siswa','Guru','Kelas','Mata Pelajaran'])
-    assert.ok(laptop.includes(`<small>${kartu}</small>`),`kartu ringkas ${kartu}`);
-  assert.match(laptop,/Rekap Nilai Kelas/);
-  assert.match(laptop,/Kehadiran Siswa/);
-  assert.match(laptop,/Kegiatan &amp; Pengumuman/);
-  assert.ok((laptop.match(/<i style="height:/g)||[]).length>=6,'grafik batang terisi');
-
-  /* Tablet: halaman masuk. */
-  assert.match(tablet,/Masuk ke e-Rapor/);
-  assert.match(tablet,/<em>Username<\/em>/);
-  assert.match(tablet,/<em>Password<\/em>/);
-  assert.match(tablet,/Ingat saya/);
-  assert.match(tablet,/class="tombol-utama">Masuk</);
-  assert.equal(/Dashboard|Rekap Nilai/.test(tablet),false,'tablet bukan salinan dasbor');
-
-  /* Ponsel: menu mobile, bukan salinan halaman masuk tablet. */
-  for(const menu of ['Data Siswa','Absensi','Penilaian','Rapor','Kegiatan','Pengaturan'])
-    assert.ok(hp.includes(`</i>${menu}</span>`),`menu ponsel ${menu}`);
-  assert.match(hp,/class="hp-bawah"/,'ada navigasi bawah');
-  assert.match(hp,/Ringkasan Kelas/);
-  assert.equal(/Masuk ke e-Rapor|Ingat saya/.test(hp),false,'ponsel tidak menampilkan halaman masuk');
-});
-
-test('33. Komposisi perangkat berlapis dan mengecil serempak pada layar sempit',()=>{
+  assert.equal((teks.match(/<section class="layar/g)||[]).length,MENU_BELI.length,'satu panel per menu');
+  assert.match(teks,/<script type="module" src="\/beli\/tampilan\.js"><\/script>/);
+  const skrip=read('public/beli/tampilan.js');
+  assert.match(skrip,/classList\.add\('mode-layar'\)/,'mode panel aktif saat skrip berjalan');
+  assert.match(skrip,/lama\.classList\.add\('keluar'\)/,'panel lama dianimasikan keluar');
+  assert.match(skrip,/baru\.classList\.add\('masuk'\)/,'panel baru dianimasikan masuk');
+  assert.match(skrip,/history\.pushState\(/,'alamat ikut berubah sehingga tombol Kembali bekerja');
+  assert.match(skrip,/addEventListener\('popstate'/);
+  assert.match(skrip,/prefers-reduced-motion/,'animasi menghormati pengaturan kurangi gerakan');
+  for(const jejak of ['location.href=','location.assign','location.reload'])
+    assert.equal(skrip.includes(jejak),false,`tidak memuat ulang halaman (${jejak})`);
   const gaya=read('public/beli/beli.css');
-  /* Urutan lapisan: laptop di belakang, tablet lalu ponsel di depannya. */
-  const z=nama=>Number(gaya.match(new RegExp(`\\.${nama}\\{[^}]*z-index:(\\d+)`))[1]);
-  assert.ok(z('laptop')<z('tablet'),'tablet berada di depan laptop');
-  assert.ok(z('tablet')<z('hp'),'ponsel paling depan');
-  /* Tablet di kiri, ponsel di kanan. */
-  assert.match(gaya,/\.tablet\{left:-?\d+%/,'tablet ditempatkan dari sisi kiri');
-  assert.match(gaya,/\.hp\{right:-?\d+%/,'ponsel ditempatkan dari sisi kanan');
-  /* Keduanya dimiringkan sedikit dan punya bayangan nyata. */
-  assert.match(gaya,/\.tablet\{[^}]*transform:rotate\(-6deg\)/);
-  assert.match(gaya,/\.hp\{[^}]*transform:rotate\(5deg\)/);
-  assert.match(gaya,/\.laptop\{[^}]*transform:rotateX\(\d+deg\)/,'laptop diberi perspektif');
-  assert.match(gaya,/\.panggung\{[^}]*perspective:\d+px/);
-  /* Ukuran seluruh panggung mengikuti satu nilai font, sehingga mengecil serempak. */
-  assert.match(gaya,/\.panggung\{[^}]*font-size:clamp\(/);
-  for(const alat of ['tablet','hp'])
-    assert.match(gaya,new RegExp(`\\.${alat}\\{[^}]*width:[\\d.]+em`),`${alat} berukuran em`);
-  /* Tablet jelas lebih besar daripada ponsel. */
-  const lebar=nama=>Number(gaya.match(new RegExp(`\\.${nama}\\{[^}]*width:([\\d.]+)em`))[1]);
-  assert.ok(lebar('tablet')>lebar('hp'),'proporsi tablet berbeda dari ponsel');
+  assert.match(gaya,/\.mode-layar \.layar\[hidden\]\{display:none\}/);
+  assert.match(gaya,/@keyframes layar-keluar\{/);
+  assert.match(gaya,/@keyframes layar-masuk\{/);
+  /* Tanpa JavaScript, panel tidak disembunyikan: seluruh isi tetap terbaca berurutan. */
+  assert.equal(/<section class="layar[^>]*\shidden/.test(teks),false,'tidak ada panel tersembunyi di markup');
+});
+
+test('32. Tombol dan papan tampil timbul 3D',()=>{
+  const gaya=read('public/beli/beli.css');
+  for(const nama of ['--timbul-terang','--timbul-gelap','--timbul-pasir'])
+    assert.match(gaya,new RegExp(`${nama}:[^;]*0 \\d+px 0 #`),`${nama} memakai bibir bayangan pejal`);
+  for(const kelas of ['btn-gelap','btn-garis','papan-terang','papan-gelap','papan-pasir'])
+    assert.match(gaya,new RegExp(`\\.${kelas}\\b`),`kelas ${kelas} bergaya`);
+  assert.match(gaya,/\.btn:active[^{]*\{[^}]*transform:translateY\(/,'tombol tertekan saat diklik');
+});
+
+test('33. Harga, rekening, GoPay, QRIS, dan nomor developer tetap dari konfigurasi',()=>{
+  const teks=halaman();
+  assert.equal(/Rp\s?\d/.test(teks),false,'tidak ada harga tertanam di markup');
+  for(const nomor of ['1560024948665','087776015915','6287776015915'])
+    assert.equal(teks.includes(nomor),false,`nomor ${nomor} tidak ditulis di markup`);
+  const skrip=read('public/beli/tampilan.js');
+  assert.match(skrip,/import \{[^}]*LICENSE_PRICE_LABEL[^}]*\} from/);
+  assert.match(skrip,/CONTACT_WHATSAPP/);
+});
+
+test('33a. Beranda memakai gambar desain utuh dengan tombol dan papan yang bisa diklik',()=>{
+  const teks=halaman();
+  /* v1.4.83: atas permintaan pemilik, beranda menempelkan gambar desainnya utuh (papan
+     jenjang diubah menjadi SD); tombol & papan dipotong dari gambar yang sama dan diletakkan
+     tepat di posisinya supaya timbul dan dapat diklik. */
+  assert.match(teks,/<img class="bu-dasar" src="\/beli\/assets\/djawas\/beranda-utuh\.webp"/);
+  for(const [nama,tujuan] of [['daftar','#form-pemesanan'],['harga','#pembayaran'],['aman','#keunggulan'],
+    ['data','#pembayaran'],['mulai','#pemesanan']])
+    assert.match(teks,new RegExp(`class="bu-tombol bu-${nama}" href="${tujuan}"[^>]*aria-label="[^"]+"`),`papan ${nama} menuju ${tujuan}`);
+  assert.ok(existsSync(new URL('public/beli/assets/djawas/beranda-utuh.webp',root)));
+  const gaya=read('public/beli/beli.css');
+  assert.match(gaya,/\.bu-tombol:active\{transform:translateY\(var\(--tekan\)\)/,'papan amblas saat ditekan');
+  /* Di HP susunan teks yang tampil supaya tetap terbaca; gambar utuh mulai 760px. */
+  assert.match(gaya,/\.beranda-utuh\{display:none\}/);
+  assert.match(gaya,/@media\(min-width:760px\)\{\s*\.beranda-utuh\{display:block/);
 });
 
 test('34. Isi halaman tetap tampil walau pengamat kemunculan tidak melapor',()=>{

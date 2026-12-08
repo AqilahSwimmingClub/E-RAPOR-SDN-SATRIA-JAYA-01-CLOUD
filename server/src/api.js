@@ -19,7 +19,7 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   '.mjs':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json',
   '.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon',
-  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
+  '.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
 const SESSION_HOURS=12;
 
 /* Pembatas laju sederhana per IP dan per Installation ID. Tujuannya menahan penebakan kunci

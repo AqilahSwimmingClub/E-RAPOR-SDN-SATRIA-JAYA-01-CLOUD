@@ -71,10 +71,13 @@ function tandaiAktif(id){
 const bagianNav=tautanNav
   .map(tautan=>document.querySelector(`#${tautan.dataset.nav}`))
   .filter(Boolean);
+/* v1.4.82: setiap menu adalah satu layar dan hanya satu layar yang tampil. Layar yang
+   tersembunyi tidak punya posisi, jadi tidak ikut dihitung. */
+const bagianTampil=()=>bagianNav.filter(bagian=>bagian.getClientRects().length>0);
 
 function hitungAktif(){
   if(!bagianNav.length)return;
-  const posisi=bagianNav.map(bagian=>({id:bagian.id,top:bagian.getBoundingClientRect().top}));
+  const posisi=bagianTampil().map(bagian=>({id:bagian.id,top:bagian.getBoundingClientRect().top}));
   const dasar=globalThis.innerHeight+globalThis.scrollY>=document.documentElement.scrollHeight-2;
   /* Garis baca diletakkan seperempat layar di bawah navbar, bukan tepat di bawahnya, supaya
      bagian yang baru saja dituju langsung terhitung aktif dan perpindahannya tidak terasa

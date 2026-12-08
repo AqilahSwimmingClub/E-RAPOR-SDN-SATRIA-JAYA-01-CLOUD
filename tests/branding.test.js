@@ -149,8 +149,9 @@ test('6b. Lambang produk lama tidak tersisa di permukaan mana pun',()=>{
   /* Permukaan yang terlihat pengguna memakai turunan logo final. */
   assert.match(read('src/pages/login.js'),/const crest=schoolLogo\|\|'\.\/assets\/app-icon-192\.png'/,
     'lambang bawaan login memakai logo e-Rapor final');
-  assert.match(read('public/beli/index.html'),/<img class="nav-logo" src="\/assets\/app-icon-192\.png"/,
-    'navbar /beli memakai logo e-Rapor final');
+  /* v1.4.81: navbar /beli memakai merek toko Djawas Tech; lambang e-Rapor final tetap di footer. */
+  assert.match(read('public/beli/index.html'),/<img src="\/assets\/app-icon-192\.png" alt="Lambang e-Rapor"/,
+    'footer /beli memakai logo e-Rapor final');
   /* Warna tema PWA mengikuti warna brand, sama dengan meta theme-color halaman aplikasi. */
   assert.equal(JSON.parse(read('manifest.webmanifest')).theme_color,'#0b1a2f');
   assert.match(read('index.html'),/<meta name="theme-color" content="#0b1a2f" \/>/);
