@@ -8,6 +8,13 @@
 import { DAFTAR_TEMA, PASANGAN_KONTRAS, TEMA_BAWAAN, TEMA_SENDIRI, temaById } from '../data/themes.js';
 
 export const KUNCI_TEMA='erapor:tema-tampilan';
+/* Tanpa kedip saat dibuka (v1.4.77). KUNCI_AWAL = gambar & warna yang dipasang skrip kecil di
+   <head> index.html sebagai latar halaman SELAMA aplikasi masih disiapkan, supaya layar tidak
+   putih polos. KUNCI_CUPLIKAN = foto milik guru versi sangat kecil (+-2 KB) untuk keperluan itu
+   dan untuk dipasang sementara sampai foto aslinya selesai dibaca dari IndexedDB. */
+export const KUNCI_AWAL='erapor:tema-awal';
+export const KUNCI_CUPLIKAN='erapor:tema-cuplikan';
+export function bacaCuplikan(){try{const c=localStorage.getItem(KUNCI_CUPLIKAN);return /^data:image\/(jpeg|png|webp);base64,/.test(c||'')?c:null;}catch{return null;}}
 export const KONTRAS_MINIMUM=4.5;
 export const BATAS_KECERAHAN=60;
 const DB_GAMBAR='erapor-tema';
@@ -338,8 +345,9 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const root=document.documentElement;
   const tema=temaById(pref.id);
   const warna=warnaUntuk(pref);
-  const gambar=pref.id===TEMA_SENDIRI?gambarSendiri:tema?.gambar;
+  const gambar=pref.id===TEMA_SENDIRI?(gambarSendiri||bacaCuplikan()):tema?.gambar;
   if(!tema||!warna||!gambar){
+    try{localStorage.removeItem(KUNCI_AWAL);}catch{}
     delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;
     [...VARIABEL_TEMA,...VARIABEL_TURUNAN,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
     /* Tampilan bawaan pun boleh memakai gaya dashboard (v1.4.61). Standar = persis seperti dulu. */
@@ -361,6 +369,8 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   root.style.setProperty('--t-lapis',lapisanKecerahan(pref.kecerahan));
   /* Posisi hanya berlaku untuk foto guru; ilustrasi bawaan selalu di tengah. */
   root.style.setProperty('--t-posisi',pref.id===TEMA_SENDIRI?`${posisiAman(pref.posisiX)}% ${posisiAman(pref.posisiY)}%`:'50% 50%');
+  const awal=pref.id===TEMA_SENDIRI?bacaCuplikan():alamat;
+  try{if(awal)localStorage.setItem(KUNCI_AWAL,JSON.stringify({g:awal,w:warna.utama||''}));else localStorage.removeItem(KUNCI_AWAL);}catch{}
 }
 
 /* Dipanggil sekali saat aplikasi dibuka. Tema bawaan dipasang seketika; gambar milik guru
@@ -372,7 +382,13 @@ let janjiTemaAwal=null;
 export const BATAS_TIRAI_MS=1500;
 export function bukaTiraiTema(){
   if(typeof document==='undefined')return;
-  document.documentElement.classList.remove('tema-memuat');
+  const root=document.documentElement;
+  const tertahan=root.classList.contains('tema-memuat');
+  root.classList.remove('tema-memuat');
+  /* Isi aplikasi muncul memudar di atas latar awal, lalu latar awal dilepas. */
+  if(tertahan)root.classList.add('tema-muncul');
+  const lepas=()=>{root.classList.remove('tema-muncul');root.style.removeProperty('background');};
+  if(typeof setTimeout==='function')setTimeout(lepas,tertahan?450:0);else lepas();
 }
 function tungguGambar(alamat,batas=BATAS_TIRAI_MS){
   return new Promise(selesai=>{
@@ -406,6 +422,7 @@ async function muatTemaAwalSekarang(){
     await gantiUrlSendiri(blob);
     pasangTema(pref);
     await tungguGambar(urlGambarSendiri);
+    if(!bacaCuplikan())await simpanCuplikan(blob);
   }catch(error){console.warn('Gambar tema tidak dapat dimuat:',error?.message||error);}
 }
 
@@ -418,6 +435,19 @@ function keDataUrl(blob){
     baca.onerror=()=>reject(baca.error||new Error('Gambar tidak dapat dibaca.'));
     baca.readAsDataURL(blob);
   });
+}
+/* Cuplikan kecil foto guru. Gagal = tidak apa-apa: aplikasi hanya kembali ke cara lama. */
+async function simpanCuplikan(blob){
+  try{
+    if(typeof localStorage==='undefined')return;
+    if(!blob||typeof document==='undefined')return;
+    const bmp=await bacaBitmap(blob);
+    const w=80,h=Math.max(1,Math.round(80*bmp.height/bmp.width));
+    const k=document.createElement('canvas');k.width=w;k.height=h;
+    k.getContext('2d').drawImage(bmp,0,0,w,h);bmp.close?.();
+    const data=k.toDataURL('image/jpeg',0.7);
+    if(data.length<12000)localStorage.setItem(KUNCI_CUPLIKAN,data);
+  }catch{}
 }
 async function gantiUrlSendiri(blob){
   urlGambarSendiri=blob?await keDataUrl(blob):null;
@@ -450,6 +480,7 @@ export async function bacaGambarSendiri(){return (await transaksi('readonly',sto
 export async function hapusGambarSendiri(){
   await transaksi('readwrite',store=>{store.delete(KUNCI_ASLI);store.delete(KUNCI_GERAK);return store.delete(TEMA_SENDIRI);});
   await gantiUrlSendiri(null);
+  try{localStorage.removeItem(KUNCI_CUPLIKAN);}catch{}
 }
 
 /* Foto dari galeri diperkecil (sisi terpanjang 1920px, JPEG) supaya ringan di HP lama, lalu
@@ -508,6 +539,7 @@ export async function simpanGambarSendiri(file,{potong=null}={}){
   const {blob,rataRata,potret}=await siapkanGambarSendiri(asli,{potong});
   await transaksi('readwrite',store=>{store.put(asli,KUNCI_ASLI);return store.put(blob,TEMA_SENDIRI);});
   await gantiUrlSendiri(blob);
+  await simpanCuplikan(blob);
   /* Foto potret tanpa potongan: wajah biasanya sedikit di atas tengah, jadi titik awalnya 40%. */
   return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:potong?50:(potret?40:50),potongan:potong?potonganAman(potong):null};
 }
@@ -522,6 +554,7 @@ export async function potongUlangGambarSendiri(potong){
   const {blob,rataRata}=await siapkanGambarSendiri(asli,{potong});
   await transaksi('readwrite',store=>{store.put(asli,KUNCI_ASLI);return store.put(blob,TEMA_SENDIRI);});
   await gantiUrlSendiri(blob);
+  await simpanCuplikan(blob);
   return {warnaSendiri:turunkanWarnaSendiri(rataRata),posisiX:50,posisiY:50,potongan:potonganAman(potong)};
 }
 
