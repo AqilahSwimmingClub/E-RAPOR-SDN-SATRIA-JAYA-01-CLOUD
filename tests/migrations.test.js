@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.68 uses versionCode 107 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.68');
-  assert.equal(VERSION_CODE,107);
+test('release v1.4.69 uses versionCode 108 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.69');
+  assert.equal(VERSION_CODE,108);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.69: tulisan "Dashboard" di kiri atas halaman Dashboard (Pastel Ceria, Lukisan
+     Alam) dihilangkan. Hanya tampilan; database tidak berubah.
 
      Rilis 1.4.68: tata letak teks dashboard Pastel Ceria dirapikan (tanggal, pil info, kartu
      angka berikon besar, ringkasan di samping kartu). Hanya tampilan; database tidak berubah.
@@ -270,10 +273,10 @@ test('release v1.4.68 uses versionCode 107 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.68-TEKS-DASHBOARD-RAPI');
-  /* Rilis sebelumnya bergeser ke 1.4.67 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.69-TANPA-JUDUL-DASHBOARD');
+  /* Rilis sebelumnya bergeser ke 1.4.68 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.67',versionCode:106});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.68',versionCode:107});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

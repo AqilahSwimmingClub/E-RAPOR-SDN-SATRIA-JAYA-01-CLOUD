@@ -177,3 +177,11 @@ test('P. v1.4.68: tata letak teks Pastel Ceria tidak monoton (tanggal, pil info,
   assert.match(aturan,/\.dash-isi>\.dash-bagian-angka\{grid-column:1;/);
   assert.match(aturan,/\.dash-isi>\.dash-bagian-hero\{grid-column:2;/);
 });
+
+test('Q. v1.4.69: judul "Dashboard" kiri atas dihilangkan HANYA di halaman Dashboard gaya Pastel Ceria & Lukisan Alam',()=>{
+  const aturan=css.replace(/\/\*[\s\S]*?\*\//g,'');
+  for(const gaya of ['ceria','lukis'])for(const kelas of ['page-title','page-sub'])
+    assert.ok(aturan.includes(`html[data-di-aplikasi][data-gaya-dashboard="${gaya}"][data-route="dashboard"] .topbar-left .${kelas}`),`${gaya} ${kelas}`);
+  for(const p of aturan.match(/[^{}]*\.topbar-left \.page-title[^{]*\{display:none\}/g)||[])
+    assert.match(p,/data-route="dashboard"/,'halaman lain tetap berjudul');
+});

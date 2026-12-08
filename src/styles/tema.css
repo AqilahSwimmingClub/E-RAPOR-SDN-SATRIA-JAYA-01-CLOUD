@@ -433,6 +433,14 @@ html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label{font-weight
 html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-kutip{display:block;order:20;padding:16px 20px;border-radius:24px;text-align:center;
   font-size:clamp(14px,1.6vw,17px);font-weight:750;color:var(--t-tinta);border:1px solid rgba(255,255,255,.9);
   background:var(--t-ceria-kutip);box-shadow:var(--ceria-bayang)}
+/* v1.4.69: permintaan pemilik - tulisan "Dashboard" + nama sekolah di kiri atas halaman Dashboard
+   terlihat janggal di atas spanduk/kartu sapaan pada gaya berpapan menu melayang. Di halaman
+   Dashboard saja tulisan itu dihilangkan (nama sekolah & sapaan sudah ada di spanduk); halaman
+   lain tetap menampilkan judulnya. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-route="dashboard"] .topbar-left .page-title,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-route="dashboard"] .topbar-left .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-route="dashboard"] .topbar-left .page-title,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-route="dashboard"] .topbar-left .page-sub{display:none}
 /* Tata letak teks dashboard Pastel Ceria (v1.4.68). Permintaan pemilik: posisi teks enak
    dilihat dan tidak monoton.
    - Spanduk sapaan: tanggal hari ini (pil kecil) di atas salam, nama besar, lalu pil info
