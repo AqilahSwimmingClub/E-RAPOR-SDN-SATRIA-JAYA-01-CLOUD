@@ -29,7 +29,7 @@ function lapor(teks,jenis='ok'){pesan={teks,jenis};render();}
 
 function tampilanLogin(){
   app.innerHTML=`<section class="card login">
-    <h1>Owner Panel e-Rapor</h1>
+    <h1>Masuk Pemilik</h1>
     <p class="sub">Masuk sebagai Pemilik aplikasi. Panel ini terpisah dari akun Admin Sekolah.</p>
     <form style="margin-top:16px">
       <div style="margin-bottom:10px"><label>Username Pemilik</label><input name="username" autocomplete="username" required/></div>
@@ -54,7 +54,7 @@ function tampilanLogin(){
 async function render(){
   if(!token)return tampilanLogin();
   app.innerHTML=`<div class="topbar">
-      <div><h1>Owner Panel e-Rapor</h1><p class="sub">Kelola lisensi, perangkat, dan riwayat. Satu lisensi = satu perangkat aktif.</p></div>
+      <div><h1>DjawasTech License Center</h1><p class="sub">Kelola lisensi, perangkat, dan riwayat. Satu lisensi = satu perangkat aktif.</p></div>
       <button class="btn ghost" data-keluar>Keluar</button>
     </div>
     <div class="tabs">${[['dashboard','Dashboard'],['aktif','Lisensi Aktif'],['unused','Belum Digunakan'],

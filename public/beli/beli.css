@@ -594,3 +594,86 @@ input[aria-invalid="true"]{border-color:#c0392b;background:#fff7f6}
     width:8px;height:8px;border-top:2px solid #b9c8dd;border-right:2px solid #b9c8dd;transform:rotate(45deg)}
   .tutorial-grid{grid-template-columns:repeat(3,1fr)}
 }
+
+/* ===== TAMPILAN BARU Djawas Tech Digital Store (v1.4.78): hero gradien, bagian berwarna, kartu beraksen ===== */
+:root{--dt-ungu:#5b4cf0;--dt-toska:#10b9a6;--dt-koral:#ff6b5b;--dt-emas:#f5b301;--dt-navy:#0a1630;--dt-langit:#3aa0ff}
+body{background:#f6f7fb}
+/* Navbar: kaca gelap + garis gradien */
+.navbar{background:rgba(10,22,48,.86);backdrop-filter:blur(14px) saturate(1.4);border-bottom:0;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+.navbar::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:linear-gradient(90deg,var(--dt-ungu),var(--dt-toska),var(--dt-emas),var(--dt-koral))}
+.nav-merek small{color:#b9c6ff;letter-spacing:.04em}
+.nav-tautan{border-radius:999px;padding:8px 14px!important;transition:background .2s}
+.nav-tautan:hover{background:rgba(255,255,255,.08)}
+/* Hero: gradien mesh hidup */
+.hero{background:
+  radial-gradient(600px 420px at 12% 18%,rgba(91,76,240,.55),transparent 65%),
+  radial-gradient(520px 380px at 88% 12%,rgba(16,185,166,.45),transparent 65%),
+  radial-gradient(700px 460px at 70% 100%,rgba(255,107,91,.32),transparent 65%),
+  linear-gradient(135deg,#0a1630 0%,#151a4a 55%,#0b2a3f 100%)!important;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent 85%);pointer-events:none}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:70px;background:#f6f7fb;clip-path:polygon(0 60%,12% 45%,28% 62%,45% 40%,62% 58%,80% 38%,100% 55%,100% 100%,0 100%)}
+.hero-glow{display:none}
+.badge{background:linear-gradient(90deg,rgba(91,76,240,.35),rgba(16,185,166,.35))!important;border:1px solid rgba(255,255,255,.22)!important;color:#fff!important}
+.hero h1 .emas{background:linear-gradient(90deg,#ffd36b,#ff9a5b 55%,#ff6b9a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .btn-emas{background:linear-gradient(135deg,#ffd36b,#f5b301 50%,#ff9a3d);box-shadow:0 12px 30px rgba(245,179,1,.38)}
+.hero .btn-garis{backdrop-filter:blur(6px)}
+.hero-trust .trust-ikon{background:linear-gradient(135deg,var(--dt-ungu),var(--dt-toska))!important;color:#fff!important}
+/* Bagian: latar berganti warna lembut, bukan putih semua */
+.bagian{position:relative}
+#keunggulan{background:linear-gradient(180deg,#f6f7fb,#eef1ff)}
+#cara-pemesanan{background:linear-gradient(160deg,#e9fbf7 0%,#eef5ff 100%)!important}
+#pembayaran{background:linear-gradient(180deg,#fff8ec,#fff)}
+#unduh{background:radial-gradient(600px 300px at 15% 0%,rgba(91,76,240,.45),transparent 60%),radial-gradient(500px 300px at 90% 100%,rgba(16,185,166,.4),transparent 60%),linear-gradient(135deg,#0a1630,#161b4b)!important;color:#eaf0ff}
+#unduh .bagian-head h2,#unduh .bagian-head p,#unduh .catatan-tengah,#unduh p{color:#eaf0ff}
+#cakupan-lisensi{background:linear-gradient(180deg,#f3efff,#fdfbff)}
+#tutorial{background:linear-gradient(180deg,#fff,#f0f7ff)}
+/* Judul bagian: ikon gradien + garis bawah warna */
+.bagian-head h2{position:relative;padding-bottom:12px}
+.bagian-head h2::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:4px;border-radius:9px;background:linear-gradient(90deg,var(--dt-ungu),var(--dt-toska))}
+#cara-pemesanan .bagian-head h2::after,#unduh .bagian-head h2::after{left:50%;translate:-50% 0}
+.head-ikon{background:linear-gradient(135deg,var(--dt-ungu),var(--dt-toska))!important;color:#fff!important;box-shadow:0 8px 18px rgba(91,76,240,.3)}
+#pembayaran .head-ikon{background:linear-gradient(135deg,#ff9a3d,var(--dt-koral))!important}
+#cakupan-lisensi .head-ikon{background:linear-gradient(135deg,#8b5cf6,#ec4899)!important}
+/* Kartu keunggulan: garis warna atas + angkat saat disentuh */
+.kartu{border:0!important;box-shadow:0 10px 30px rgba(30,40,90,.08)!important;overflow:hidden;position:relative;transition:transform .25s,box-shadow .25s}
+.kartu::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--aksen,linear-gradient(90deg,var(--dt-ungu),var(--dt-toska)))}
+.kartu:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(30,40,90,.16)!important}
+.warna-biru{--aksen:linear-gradient(90deg,#3aa0ff,#5b4cf0)}.warna-ungu{--aksen:linear-gradient(90deg,#8b5cf6,#ec4899)}
+.warna-hijau{--aksen:linear-gradient(90deg,#10b981,#84cc16)}.warna-merah{--aksen:linear-gradient(90deg,#ff6b5b,#f43f5e)}
+.warna-emas{--aksen:linear-gradient(90deg,#f5b301,#ff9a3d)}.warna-toska{--aksen:linear-gradient(90deg,#10b9a6,#3aa0ff)}
+.kartu-ikon{box-shadow:0 6px 14px rgba(0,0,0,.08)}
+/* Formulir: kartu dengan bingkai gradien */
+.kartu-form{border:0!important;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,var(--dt-ungu),var(--dt-toska),var(--dt-emas)) border-box!important;border:2px solid transparent!important;box-shadow:0 24px 60px rgba(40,40,120,.14)!important}
+.form-ikon{background:linear-gradient(135deg,var(--dt-ungu),var(--dt-toska))!important;color:#fff!important}
+.kartu-form input:focus,.kartu-form textarea:focus{border-color:var(--dt-ungu)!important;box-shadow:0 0 0 4px rgba(91,76,240,.14)!important}
+/* Langkah pemesanan: lingkaran nomor gradien + garis penghubung */
+.langkah{border:0!important;box-shadow:0 10px 26px rgba(20,60,90,.08)!important;transition:transform .25s}
+.langkah:hover{transform:translateY(-5px)}
+.langkah-no{background:linear-gradient(135deg,var(--dt-ungu),var(--dt-toska))!important;color:#fff!important;box-shadow:0 6px 14px rgba(91,76,240,.35)}
+.langkah:nth-child(2) .langkah-no{background:linear-gradient(135deg,#10b981,#10b9a6)!important}
+.langkah:nth-child(3) .langkah-no{background:linear-gradient(135deg,#3aa0ff,#5b4cf0)!important}
+.langkah:nth-child(4) .langkah-no{background:linear-gradient(135deg,#f5b301,#ff9a3d)!important}
+.langkah:nth-child(5) .langkah-no{background:linear-gradient(135deg,#8b5cf6,#ec4899)!important}
+.langkah:nth-child(6) .langkah-no{background:linear-gradient(135deg,#10b9a6,#84cc16)!important}
+/* Pembayaran */
+.kartu-bayar{box-shadow:0 14px 34px rgba(120,70,0,.1)!important;transition:transform .25s}
+.kartu-bayar:hover{transform:translateY(-5px)}
+.kartu-langkah-bayar{border:0!important;box-shadow:0 14px 34px rgba(120,70,0,.08)!important}
+/* Unduh: kartu kaca menyala di latar gelap */
+.kartu-unduh{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;color:#eef2ff!important;backdrop-filter:blur(10px);box-shadow:0 20px 50px rgba(0,0,0,.3)!important}
+.kartu-unduh *{color:inherit}
+.kartu-unduh .btn-unduh{background:linear-gradient(135deg,var(--dt-toska),#3aa0ff)!important;color:#fff!important}
+/* Cakupan lisensi: centang warna-warni */
+.cakupan-daftar li{background:#fff!important;border:0!important;box-shadow:0 8px 22px rgba(90,60,160,.08)!important;border-left:4px solid #8b5cf6!important}
+.cakupan-daftar li:nth-child(3n+2){border-left-color:var(--dt-toska)!important}
+.cakupan-daftar li:nth-child(3n){border-left-color:var(--dt-koral)!important}
+/* Tutorial */
+.tutorial{border:0!important;box-shadow:0 10px 28px rgba(30,60,120,.08)!important;transition:transform .25s}
+.tutorial:hover{transform:translateY(-4px)}
+.tutorial-no{background:linear-gradient(135deg,var(--dt-ungu),var(--dt-langit))!important;color:#fff!important}
+/* Bagian aman + footer */
+.kartu-aman{background:linear-gradient(135deg,#e9fbf3,#eef7ff)!important;border:0!important;box-shadow:0 14px 34px rgba(16,120,90,.1)!important}
+.kaki{background:radial-gradient(500px 240px at 10% 0%,rgba(91,76,240,.4),transparent 60%),radial-gradient(500px 240px at 90% 100%,rgba(16,185,166,.35),transparent 60%),#0a1630!important;position:relative}
+.kaki::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--dt-ungu),var(--dt-toska),var(--dt-emas),var(--dt-koral))}
+.kartu-unduh .btn-unduh[aria-disabled="true"]{background:rgba(255,255,255,.12)!important;color:#b8c3e6!important;box-shadow:none!important}
+.kartu-unduh .unduh-status.belum{background:rgba(255,255,255,.14)!important;color:#dfe5ff!important}

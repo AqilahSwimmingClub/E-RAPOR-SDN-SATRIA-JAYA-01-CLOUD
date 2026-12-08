@@ -165,14 +165,14 @@ test('7. Owner memakai ikon yang berbeda dari aplikasi sekolah',()=>{
 
 /* --------------------------------------------------------- 8-9. Pintasan Owner e-Rapor */
 
-test('8. Pintasan Owner bernama "Owner e-Rapor"',()=>{
+test('8. Pintasan Owner bernama "DjawasTech License Center"',()=>{
   const manifest=JSON.parse(read('server/public/owner/manifest.webmanifest'));
   assert.equal(manifest.name,OWNER_APP_NAME);
   assert.equal(manifest.short_name,OWNER_APP_NAME);
-  assert.equal(OWNER_APP_NAME,'Owner e-Rapor');
+  assert.equal(OWNER_APP_NAME,'DjawasTech License Center');
   assert.notEqual(manifest.name,APP_NAME,'nama pintasan Owner berbeda dari aplikasi sekolah');
   const halaman=read('server/public/owner/index.html');
-  assert.match(halaman,/<meta name="apple-mobile-web-app-title" content="Owner e-Rapor"\/>/);
+  assert.match(halaman,/<meta name="apple-mobile-web-app-title" content="DjawasTech License Center"\/>/);
   assert.match(halaman,/<link rel="manifest" href="\.\/manifest\.webmanifest"\/>/);
   assert.match(halaman,/<link rel="apple-touch-icon" href="\.\/icons\/owner-icon-192\.png"\/>/);
 });

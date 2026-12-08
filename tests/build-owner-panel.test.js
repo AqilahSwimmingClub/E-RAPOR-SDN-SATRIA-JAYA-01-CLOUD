@@ -42,7 +42,7 @@ test('1. Build web menyalin seluruh Owner Panel ke dist/owner',()=>{
   const temp=bangunDiDirektoriSementara();
   try{
     assert.ok(existsSync(join(temp,'dist/owner/index.html')),'dist/owner/index.html wajib ada');
-    /* Panel punya subdirektori icons/ berisi ikon pintasan "Owner e-Rapor", jadi
+    /* Panel punya subdirektori icons/ berisi ikon pintasan "DjawasTech License Center", jadi
        perbandingannya menelusuri seluruh isi folder, bukan hanya entri di tingkat teratas. */
     const daftar=pangkal=>readdirSync(pangkal,{recursive:true,withFileTypes:true})
       .filter(entri=>entri.isFile())

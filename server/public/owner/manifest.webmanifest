@@ -1,8 +1,8 @@
 {
   "id": "/owner/",
-  "name": "Owner e-Rapor",
-  "short_name": "Owner e-Rapor",
-  "description": "Panel pemilik sistem e-Rapor: kelola lisensi, perangkat, dan versi aplikasi.",
+  "name": "DjawasTech License Center",
+  "short_name": "DjawasTech License Center",
+  "description": "DjawasTech License Center, panel pemilik e-Rapor: kelola lisensi, perangkat, dan versi aplikasi.",
   "lang": "id-ID",
   "start_url": "/owner/",
   "scope": "/owner/",
