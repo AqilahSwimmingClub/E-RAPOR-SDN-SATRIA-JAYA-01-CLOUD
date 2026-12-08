@@ -280,6 +280,10 @@ test('18. Isi promosi, alur pembelian, dan identitas pengembang tampil',()=>{
   const rasterAsing=raster.filter(src=>src!=='/assets/app-icon-192.png'&&!/^\/beli\/assets\/djawas\/[a-z0-9-]+\.webp$/.test(src));
   assert.deepEqual(rasterAsing,[],'raster hanya lambang e-Rapor dan ilustrasi Djawas Tech');
   assert.equal(raster.some(src=>/qris/i.test(src)),false,'QRIS asli hanya dipasang beli.js dari konfigurasi');
+  /* v1.4.90-1.4.91: permintaan pemilik, ikon tab browser toko memakai lambang resmi Djawas Tech. */
+  assert.match(teks,/<link rel="icon" href="\/beli\/assets\/djawas\/ikon-dt-32\.png" sizes="32x32"/);
+  assert.match(teks,/<link rel="apple-touch-icon" href="\/beli\/assets\/djawas\/ikon-dt-180\.png"\/>/);
+  assert.equal(/<link rel="icon" href="\/assets\/app-icon-192\.png"/.test(teks),false,'ikon biru e-Rapor tidak dipakai lagi di toko');
   assert.match(teks,/<div class="hero-visual anim" aria-hidden="true">\s*<img class="hero-gambar" src="\/beli\/assets\/djawas\/beranda-sekolah\.webp" alt=""/);
 
   /* Enam kartu keunggulan sesuai desain final. */
@@ -460,8 +464,8 @@ test('25. Navbar memuat merek Djawas Tech dan delapan menu',()=>{
   const teks=halaman();
   /* v1.4.82: navbar mengikuti gambar pemilik - merek DJAWAS TECH, delapan menu dalam satu
      papan pil, dan tombol Daftarkan Sekolah. Hubungi Developer kini menjadi menu sendiri. */
-  assert.match(teks,/<img class="nav-logo" src="\/beli\/assets\/djawas\/logo-dt\.svg"/,'lambang toko Djawas Tech, bukan logo sekolah tertentu');
-  assert.match(teks,/<span><strong>DJAWAS TECH<\/strong><small>Digital Solutions<\/small><\/span>/);
+  assert.match(teks,/<img class="nav-logo" src="\/beli\/assets\/djawas\/logo-dt\.webp"/,'lambang toko Djawas Tech, bukan logo sekolah tertentu');
+  assert.match(teks,/<span class="nav-kata"><img src="\/beli\/assets\/djawas\/logo-dt-teks\.webp" alt="DJAWAS TECH — Digital Solutions"/);
   for(const [label,tujuan] of MENU_BELI){
     assert.ok(teks.includes(`<a class="nav-tautan" href="#${tujuan}" data-nav="${tujuan}">${label}</a>`),
       `menu ${label} menuju #${tujuan}`);
@@ -563,7 +567,7 @@ test('29. Footer memuat lambang; kontak WhatsApp dan identitas pengembang ada di
   const kaki=teks.slice(teks.indexOf('<footer class="kaki">'));
   /* v1.4.86: atas permintaan pemilik, footer memakai lambang Djawas Tech berwarna cokelat
      tanpa teks e-Rapor, dengan slogan "Solusi Digital Pengelolaan Data Sekolah". */
-  assert.match(kaki,/<img src="\/beli\/assets\/djawas\/logo-dt-coklat\.svg" alt="Lambang Djawas Tech"/,'lambang Djawas Tech di footer');
+  assert.match(kaki,/<img src="\/beli\/assets\/djawas\/logo-dt-coklat\.webp" alt="Lambang Djawas Tech"/,'lambang Djawas Tech di footer');
   assert.match(kaki,/<span>Solusi Digital Pengelolaan Data Sekolah<\/span>/);
   assert.equal(/<strong>e-Rapor<\/strong>/.test(kaki),false,'tanpa teks e-Rapor');
   /* v1.4.82: kontak dan kredit pindah ke panel Hubungi Developer sesuai gambar pemilik. */

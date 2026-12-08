@@ -151,7 +151,7 @@ test('6b. Lambang produk lama tidak tersisa di permukaan mana pun',()=>{
     'lambang bawaan login memakai logo e-Rapor final');
   /* v1.4.86: halaman toko /beli adalah toko Djawas Tech; navbar dan footer memakai lambang
      Djawas Tech (footer versi cokelat) atas permintaan pemilik. */
-  assert.match(read('public/beli/index.html'),/<img src="\/beli\/assets\/djawas\/logo-dt-coklat\.svg" alt="Lambang Djawas Tech"/,
+  assert.match(read('public/beli/index.html'),/<img src="\/beli\/assets\/djawas\/logo-dt-coklat\.webp" alt="Lambang Djawas Tech"/,
     'footer /beli memakai lambang Djawas Tech');
   /* Warna tema PWA mengikuti warna brand, sama dengan meta theme-color halaman aplikasi. */
   assert.equal(JSON.parse(read('manifest.webmanifest')).theme_color,'#0b1a2f');

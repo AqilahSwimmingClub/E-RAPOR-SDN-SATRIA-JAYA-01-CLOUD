@@ -34,10 +34,19 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.88 uses versionCode 127 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.88');
-  assert.equal(VERSION_CODE,127);
+test('release v1.4.91 uses versionCode 130 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.91');
+  assert.equal(VERSION_CODE,130);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.91: logo resmi Djawas Tech (lambang lingkaran oranye dan tulisan merek) dipakai di ikon tab, navbar,
+     dan footer toko /beli (versi cokelat). Database tidak berubah.
+
+     Rilis 1.4.90: ikon tab browser toko /beli memakai lambang Djawas Tech, bukan lambang biru
+     e-Rapor. Database tidak berubah.
+
+     Rilis 1.4.89: footer toko /beli selalu terlihat di dasar layar tanpa perlu digulir
+     (halaman disusun kolom setinggi layar). Database tidak berubah.
 
      Rilis 1.4.88: tulisan hak cipta footer toko /beli pindah tepat di bawah slogan, rapat
      dan sejajar di samping lambang. Database tidak berubah.
@@ -335,10 +344,10 @@ test('release v1.4.88 uses versionCode 127 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.88-HAK-CIPTA');
-  /* Rilis sebelumnya bergeser ke 1.4.87 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.91-LOGO-RESMI');
+  /* Rilis sebelumnya bergeser ke 1.4.90 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.87',versionCode:126});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.90',versionCode:129});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
