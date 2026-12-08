@@ -125,11 +125,11 @@ function gambarHias(nama,kelas){
   return img;
 }
 const HIAS_BAYAR={
-  mandiri:{no:'1.',gambar:'bayar-mandiri.webp',sub:'Instruksi pembayaran via Mandiri',
+  mandiri:{no:'1.',bantu:'Bank Mandiri',gambar:'bayar-mandiri.webp',sub:'Instruksi pembayaran via Mandiri',
     poin:['Pilih Transfer ke rekening Mandiri di atas',`Masukkan nominal ${LICENSE_PRICE_LABEL}`,'Simpan bukti transfer']},
-  gopay:{no:'2.',gambar:'bayar-gopay.webp',sub:'Instruksi pembayaran digital',
+  gopay:{no:'2.',bantu:'GoPay',gambar:'bayar-gopay.webp',sub:'Instruksi pembayaran digital',
     poin:['Kirim ke nomor GoPay di atas',`Pastikan nominal ${LICENSE_PRICE_LABEL}`,'Simpan bukti pembayaran']},
-  qris:{no:'3.',sub:'Pindai dengan aplikasi bank atau dompet digital',
+  qris:{no:'3.',ikon:'<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="34" y="8" width="52" height="96" rx="10" fill="#2f343b"/><rect x="39" y="18" width="42" height="74" rx="4" fill="#e9f3f7"/><path d="M45 30v-7h7M68 23h7v7M75 80v7h-7M52 87h-7v-7" fill="none" stroke="#e23a3a" stroke-width="3" stroke-linecap="round"/><path d="M44 55h32" stroke="#22a7c7" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="98" r="2.5" fill="#8b9098"/><path d="M14 46a46 46 0 0 1 10-18M106 46a46 46 0 0 0-10-18M14 74a46 46 0 0 0 10 18M106 74a46 46 0 0 1-10 18" fill="none" stroke="#c8a77a" stroke-width="3" stroke-linecap="round"/></svg>',sub:'Pindai dengan aplikasi bank atau dompet digital',
     poin:[`Pastikan nominal ${LICENSE_PRICE_LABEL} tertera`,'Lakukan pembayaran, lalu simpan buktinya']},
 };
 for(const kartu of document.querySelectorAll('.kartu-bayar')){
@@ -139,10 +139,22 @@ for(const kartu of document.querySelectorAll('.kartu-bayar')){
   const judul=kartu.querySelector('h3');
   if(judul){const no=document.createElement('span');no.className='bayar-no';no.textContent=hias.no;judul.prepend(no);}
   if(hias.gambar)kartu.prepend(gambarHias(hias.gambar,'bayar-ilustrasi'));
+  else if(hias.ikon){const ikon=document.createElement('div');ikon.className='bayar-ilustrasi-ikon';ikon.setAttribute('aria-hidden','true');ikon.innerHTML=hias.ikon;kartu.prepend(ikon);}
   const kaki=kartu.querySelector('.bayar-kaki');
   const sub=document.createElement('p');sub.className='bayar-sub';sub.textContent=hias.sub;
   kartu.querySelector('.bayar-kepala')?.after(sub);
   kartu.insertBefore(daftarPoin(hias.poin),kaki||null);
+  /* Kartu transfer & GoPay: kotak "kirim bukti" mengisi ruang supaya ketiga kartu sama rapi. */
+  if(hias.bantu){
+    const bantu=document.createElement('div');bantu.className='bayar-bantu';
+    const teks=document.createElement('p');const tebal=document.createElement('b');tebal.textContent='Sudah membayar?';
+    teks.append(tebal,'Kirim bukti pembayaran ke Developer lewat WhatsApp.');
+    const tombol=document.createElement('a');tombol.className='btn btn-gelap';tombol.target='_blank';tombol.rel='noopener noreferrer';
+    tombol.href=whatsappUrl(`Halo Pak Fahmi, saya sudah membayar lisensi e-Rapor lewat ${hias.bantu}. Berikut bukti pembayarannya.`,CONTACT_WHATSAPP);
+    tombol.textContent='Kirim Bukti Bayar ↗';
+    bantu.append(teks,tombol);
+    kartu.insertBefore(bantu,kaki||null);
+  }
 }
 
 /* ----------------------------------------------------------- Hiasan kartu unduhan */

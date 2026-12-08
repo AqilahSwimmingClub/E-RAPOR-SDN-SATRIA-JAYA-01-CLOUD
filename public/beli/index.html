@@ -69,6 +69,18 @@
 <!-- ---------------------------------------------------------------------------- Beranda -->
 <section class="layar hero" id="beranda" aria-label="Beranda">
   <div class="hiasan" aria-hidden="true"><i class="bola b1"></i><i class="bola b2 gelap"></i><i class="kubus k1"></i><i class="kubus k2"></i><i class="bola b3"></i></div>
+  <!-- Beranda memakai gambar desain pemilik secara utuh (laptop & tablet). Tombol dan papannya
+       dipotong dari gambar yang sama lalu diletakkan tepat di posisinya, sehingga bisa diklik dan
+       timbul 3D. Harga pada gambar mengikuti LICENSE_PRICE; bila harga berubah, gambar ini
+       perlu diperbarui. Pada HP, susunan teks di bawahnya yang tampil supaya tetap terbaca. -->
+  <div class="beranda-utuh">
+    <img class="bu-dasar" src="/beli/assets/djawas/beranda-utuh.webp" alt="" width="1408" height="654"/>
+    <a class="bu-tombol bu-daftar" href="#form-pemesanan" style="left:8.026%;top:49.388%;width:20.028%;height:8.104%;--tekan:13.208%;--i:0" aria-label="Daftarkan Sekolah Anda"><img src="/beli/assets/djawas/beranda-daftar.webp" alt="" width="282" height="53"/></a>
+    <a class="bu-tombol bu-harga" href="#pembayaran" style="left:28.764%;top:49.388%;width:17.543%;height:8.104%;--tekan:13.208%;--i:1" aria-label="Lihat harga lisensi dan cara pembayaran"><img src="/beli/assets/djawas/beranda-harga.webp" alt="" width="247" height="53"/></a>
+    <a class="bu-tombol bu-aman" href="#keunggulan" style="left:8.026%;top:74.312%;width:22.088%;height:21.101%;--tekan:5.072%;--i:2" aria-label="Offline-First dan Aman: lihat keunggulan e-Rapor"><img src="/beli/assets/djawas/beranda-aman.webp" alt="" width="311" height="138"/></a>
+    <a class="bu-tombol bu-data" href="#pembayaran" style="left:31.321%;top:74.312%;width:39.347%;height:21.101%;--tekan:5.072%;--i:3" aria-label="Data lokal sekolah, jenjang SD, bayar lewat Mandiri, GoPay, atau QRIS"><img src="/beli/assets/djawas/beranda-data.webp" alt="" width="554" height="138"/></a>
+    <a class="bu-tombol bu-mulai" href="#pemesanan" style="left:71.946%;top:74.312%;width:19.815%;height:21.101%;--tekan:5.072%;--i:4" aria-label="Mulai Sekarang: buka formulir pemesanan"><img src="/beli/assets/djawas/beranda-mulai.webp" alt="" width="279" height="138"/></a>
+  </div>
   <div class="shell hero-grid">
     <div class="hero-copy anim">
       <h1>Kelola Rapor Sekolah Lebih <br/>Mudah, Rapi, dan Terintegrasi</h1>
@@ -294,6 +306,10 @@
       </li>
     </ol>
         <p class="pil-harga"><b data-harga>Harga Lisensi</b> / Lisensi</p>
+        <div class="pesan-bantuan">
+          <p><b>Butuh bantuan mengisi?</b><span>Developer siap membantu lewat WhatsApp.</span></p>
+          <a class="btn btn-krem" data-wa-developer href="#" target="_blank" rel="noopener noreferrer">Tanya Developer <span aria-hidden="true">↗</span></a>
+        </div>
       </aside>
     </div>
   </div>

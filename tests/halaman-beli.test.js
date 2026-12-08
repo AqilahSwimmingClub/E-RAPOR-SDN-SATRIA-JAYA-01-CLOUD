@@ -633,6 +633,23 @@ test('33. Harga, rekening, GoPay, QRIS, dan nomor developer tetap dari konfigura
   assert.match(skrip,/CONTACT_WHATSAPP/);
 });
 
+test('33a. Beranda memakai gambar desain utuh dengan tombol dan papan yang bisa diklik',()=>{
+  const teks=halaman();
+  /* v1.4.83: atas permintaan pemilik, beranda menempelkan gambar desainnya utuh (papan
+     jenjang diubah menjadi SD); tombol & papan dipotong dari gambar yang sama dan diletakkan
+     tepat di posisinya supaya timbul dan dapat diklik. */
+  assert.match(teks,/<img class="bu-dasar" src="\/beli\/assets\/djawas\/beranda-utuh\.webp"/);
+  for(const [nama,tujuan] of [['daftar','#form-pemesanan'],['harga','#pembayaran'],['aman','#keunggulan'],
+    ['data','#pembayaran'],['mulai','#pemesanan']])
+    assert.match(teks,new RegExp(`class="bu-tombol bu-${nama}" href="${tujuan}"[^>]*aria-label="[^"]+"`),`papan ${nama} menuju ${tujuan}`);
+  assert.ok(existsSync(new URL('public/beli/assets/djawas/beranda-utuh.webp',root)));
+  const gaya=read('public/beli/beli.css');
+  assert.match(gaya,/\.bu-tombol:active\{transform:translateY\(var\(--tekan\)\)/,'papan amblas saat ditekan');
+  /* Di HP susunan teks yang tampil supaya tetap terbaca; gambar utuh mulai 760px. */
+  assert.match(gaya,/\.beranda-utuh\{display:none\}/);
+  assert.match(gaya,/@media\(min-width:760px\)\{\s*\.beranda-utuh\{display:block/);
+});
+
 test('34. Isi halaman tetap tampil walau pengamat kemunculan tidak melapor',()=>{
   const skrip=read('public/beli/beli.js');
   assert.match(skrip,/setTimeout\(tampilkanSemua,1200\)/,'ada jaring pengaman tanpa syarat');
