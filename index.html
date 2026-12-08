@@ -24,6 +24,13 @@
       if(!p||typeof p.id!=='string'||p.id==='langit')return;
       var r=document.documentElement;r.classList.add('tema-memuat');
       setTimeout(function(){r.classList.remove('tema-memuat');},3000);}catch(e){}})();
+    /* Tanpa layar putih (v1.4.77): selama ditahan, latar halaman = gambar tema (foto guru versi
+       kecil) yang diingat dari pembukaan sebelumnya. Dilepas lagi oleh bukaTiraiTema(). */
+    (function(){try{var r=document.documentElement;if(!r.classList.contains('tema-memuat'))return;
+      var a=JSON.parse(localStorage.getItem('erapor:tema-awal')||'null');if(!a||typeof a.g!=='string')return;
+      if(!/^(data:image\/(jpeg|png|webp);base64,|https?:|assets\/|\.\/assets\/)/.test(a.g))return;
+      var w=/^(#[0-9a-f]{3,8}|rgba?\([0-9., ]+\))$/i.test(a.w||'')?a.w:'#1d2230';
+      r.style.background=w+' url("'+a.g.replace(/"/g,'%22')+'") center/cover no-repeat fixed';}catch(e){}})();
   </script>
   <link rel="stylesheet" href="./src/styles/app.css" />
   <link rel="stylesheet" href="./src/styles/tema.css" />

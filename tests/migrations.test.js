@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.76 uses versionCode 115 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.76');
-  assert.equal(VERSION_CODE,115);
+test('release v1.4.77 uses versionCode 116 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.77');
+  assert.equal(VERSION_CODE,116);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.77: bilah tarik tali + persen di animasi verifikasi masuk, sinkron warna tema;
+     layar putih/kedip saat aplikasi dibuka dihilangkan. Database tidak berubah.
 
      Rilis 1.4.76: tombol lihat password di Buat Password Admin Pertama; slogan & lambang daerah
      bawaan sekolah pertama dihapus dari halaman Masuk. Database tidak berubah.
@@ -294,10 +297,10 @@ test('release v1.4.76 uses versionCode 115 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.76-LIHAT-PASSWORD');
-  /* Rilis sebelumnya bergeser ke 1.4.75 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.77-TARIK-TALI');
+  /* Rilis sebelumnya bergeser ke 1.4.76 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.75',versionCode:114});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.76',versionCode:115});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

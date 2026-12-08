@@ -16,6 +16,9 @@
    setelah tema tersimpan (termasuk gambarnya) terpasang. Hanya menyembunyikan, tidak mengubah
    isi atau data; pratinjau cetak tidak terpengaruh karena berada di @media screen. */
 html.tema-memuat #app{visibility:hidden}
+html.tema-memuat body,html.tema-muncul body{background:transparent}
+html.tema-muncul #app{animation:temaMuncul .4s ease-out both}
+@keyframes temaMuncul{from{opacity:0}to{opacity:1}}
 /* -------------------------------------------------- Variabel lama ikut warna tema */
 /* Hanya di dalam kerangka aplikasi dan jendela: halaman Masuk, Setup Awal, dan Aktivasi tetap
    memakai tampilan resminya sendiri. */

@@ -1685,13 +1685,17 @@ select.input option{background:#fff;color:var(--light-ink)}
    Videonya garis hitam di atas putih: dicampur "multiply" di atas gambar tema yang diburamkan,
    sehingga garis tetap persis seperti aslinya dan hanya latarnya yang mengikuti tema. Pada tema
    gelap video dibalik (garis putih) dan dicampur "screen". Ukuran panggung mengikuti tinggi dan
-   lebar kotak (container query) agar muat di HP landscape yang pendek sekalipun. */
+   lebar kotak (container query) agar muat di HP landscape yang pendek sekalipun.
+   v1.4.77: warna lapisan, bingkai panggung, dan teks mengikuti tema (--t-kartu2 / --t-tinta /
+   --t-redup / --t-utama); tanpa tema memakai warna Langit Biru. Bilah lama diganti bilah tarik
+   tali: anak menarik tali di ujung isian (sprite 19 langkah) dan angka persen di bawahnya.
+   Tanpa campuran warna CSS baru supaya sama di WebView Android lama. */
 .verif-lapis{position:absolute;inset:0;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-  padding:14px;border-radius:inherit;background:rgba(252,250,247,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  color:#3b2a20;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility 0s linear .35s;container-type:size;overflow:hidden}
+  padding:14px;border-radius:inherit;background:linear-gradient(var(--t-kartu2,rgba(230,248,246,.9)),var(--t-kartu2,rgba(230,248,246,.9))),#fff;
+  color:var(--t-tinta,rgb(13,59,71));opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility 0s linear .35s;container-type:size;overflow:hidden}
 .verif-lapis.tampil{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .35s ease,visibility 0s}
 .verif-panggung{position:relative;flex:0 0 auto;width:100%;aspect-ratio:496/316;border-radius:18px;overflow:hidden;isolation:isolate;
-  box-shadow:0 10px 26px rgba(40,25,15,.28),0 0 0 4px #fff,0 0 0 5px #e2d6ca}
+  box-shadow:0 10px 26px rgba(0,0,0,.22),0 0 0 4px var(--t-kartu,#fff),0 0 0 5px var(--t-garis,rgba(17,120,140,.24))}
 @supports (width:1cqh){.verif-panggung{width:min(100%,calc((100cqh - 104px) * 1.5696))}}
 .verif-latar{position:absolute;inset:-16px;background-color:#e9e2d8;background-image:var(--t-gambar,none);
   background-position:var(--t-posisi,center);background-size:cover;background-repeat:no-repeat;filter:blur(4px) saturate(1.05)}
@@ -1707,13 +1711,23 @@ select.input option{background:#fff;color:var(--light-ink)}
 .verif-ikon-ok,.verif-ikon-gagal{display:none}
 .verif-teks{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;max-width:100%;min-height:0}
 .verif-judul{font-size:15px;font-weight:800;line-height:1.25;letter-spacing:.01em}
-.verif-sub{font-size:12px;line-height:1.35;opacity:.78;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.verif-bilah{flex:0 0 auto;width:min(220px,80%);height:6px;border-radius:99px;background:rgba(80,50,30,.14);overflow:hidden}
-.verif-bilah i{display:block;height:100%;width:100%;border-radius:inherit;background:#8a5a3c;transform-origin:left center;transform:scaleX(0)}
-.verif-proses .verif-bilah i{animation:verifIsi 6s cubic-bezier(.12,.7,.25,1) forwards}
-.verif-ok .verif-judul{color:#2f7a45}.verif-gagal .verif-judul{color:#b0332a}
-.verif-ok .verif-bilah i{transform:scaleX(1);background:#2f9e59;transition:transform .4s}
-.verif-gagal .verif-bilah i{transform:scaleX(1);background:#c8372c}
+.verif-sub{font-size:12px;line-height:1.35;color:var(--t-redup,rgb(44,108,124));overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.verif-tarik{--p:0;--sel:66px;flex:0 0 auto;width:min(300px,88%);margin-top:-4px;padding:0 calc(var(--sel) * .5);box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:center}
+.verif-rel{position:relative;width:100%;height:14px;margin:26px 0 0;border-radius:99px;box-sizing:border-box;
+  border:2.5px solid var(--t-utama,rgb(11,127,156));background:var(--t-kartu,rgba(255,255,255,.86))}
+.verif-isi{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:calc((100% - 3px) * var(--p) / 100);border-radius:99px;
+  background:linear-gradient(90deg,rgba(var(--t-utama-rgb,11,127,156),.55),var(--t-utama,rgb(11,127,156)))}
+.verif-anak{position:absolute;z-index:1;top:50%;left:calc(1.5px + (100% - 3px) * var(--p) / 100);width:var(--sel);height:calc(var(--sel) * 124 / 127);
+  margin:calc(var(--sel) * -69.5 / 127) 0 0 calc(var(--sel) * -3 / 127);pointer-events:none;
+  background:url('../../assets/animasi/karakter-tarik.webp') 0 0/1900% 100% no-repeat;
+  animation:verifLangkah .62s steps(19) 0s 60;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
+.verif-persen{position:relative;margin-top:12px;font-size:13px;font-weight:800;line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--t-tinta,rgb(13,59,71))}
+.verif-ok .verif-judul{color:#276b3c}.verif-gagal .verif-judul{color:#a12d25}
+.verif-ok .verif-anak,.verif-gagal .verif-anak{animation-play-state:paused}
+.verif-gagal .verif-rel{border-color:#c8372c}
+.verif-gagal .verif-isi{background:linear-gradient(90deg,#e8867c,#c8372c)}
+.verif-gagal .verif-persen{color:#a12d25}
 .verif-ok .verif-lencana{background:radial-gradient(circle at 35% 30%,#5fd38a,#2f9e59);animation:verifMuncul .55s cubic-bezier(.3,1.6,.5,1) forwards}
 .verif-gagal .verif-lencana{background:radial-gradient(circle at 35% 30%,#f07467,#c8372c);animation:verifMuncul .55s cubic-bezier(.3,1.6,.5,1) forwards}
 .verif-ok .verif-ikon-ok,.verif-gagal .verif-ikon-gagal{display:block}
@@ -1721,7 +1735,7 @@ select.input option{background:#fff;color:var(--light-ink)}
 .verif-ok .verif-konfeti i{animation:verifJatuh 1.2s ease-in forwards}
 .verif-gagal .verif-tirai{opacity:1}
 .verif-gagal .verif-panggung{animation:verifGoyang .45s ease-in-out .1s}
-@keyframes verifIsi{0%{transform:scaleX(0)}100%{transform:scaleX(.92)}}
+@keyframes verifLangkah{from{background-position:0 0}to{background-position:calc(var(--sel) * -19) 0}}
 @keyframes verifMuncul{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes verifCincin{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.4)}}
 @keyframes verifJatuh{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(260px) rotate(var(--putar,200deg))}}
@@ -1731,19 +1745,16 @@ select.input option{background:#fff;color:var(--light-ink)}
   .verif-lapis{gap:6px}
   .verif-judul{font-size:13px}
   .verif-sub{-webkit-line-clamp:1;font-size:11px}
+  .verif-tarik{--sel:52px}.verif-rel{margin-top:20px;height:12px}.verif-persen{margin-top:9px;font-size:11.5px}
 }
-/* Tema gelap: lapisan gelap, garis video dibalik menjadi putih. */
-html[data-tema-gelap] .verif-lapis{background:rgba(18,20,30,.94);color:#eef0f6}
+/* Tema gelap: garis video dibalik menjadi putih di panggung gelap. Lapisan & teks tetap
+   mengikuti warna kartu tema (semua kartu tema berwarna terang). */
 html[data-tema-gelap] .verif-redam{background:rgba(0,0,0,.30)}
 html[data-tema-gelap] .verif-video{filter:invert(1);mix-blend-mode:screen}
 html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14),0 0 0 5px rgba(255,255,255,.08)}
-html[data-tema-gelap] .verif-bilah{background:rgba(255,255,255,.16)}
-html[data-tema-gelap] .verif-proses .verif-bilah i{background:#d9b48f}
-html[data-tema-gelap] .verif-ok .verif-judul{color:#7fe0a2}
-html[data-tema-gelap] .verif-gagal .verif-judul{color:#ff8a7e}
 @media(prefers-reduced-motion:reduce){
   .verif-lapis,.verif-lapis.tampil{transition:none}
-  .verif-proses .verif-bilah i{animation:none;transform:scaleX(.6)}
+  .verif-anak{animation:none}
   .verif-ok .verif-cincin,.verif-ok .verif-konfeti i,.verif-gagal .verif-panggung{animation:none}
   .verif-ok .verif-lencana,.verif-gagal .verif-lencana{animation:none;transform:scale(1);opacity:1}
 }
