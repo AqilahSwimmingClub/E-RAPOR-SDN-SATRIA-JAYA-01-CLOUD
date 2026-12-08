@@ -275,7 +275,7 @@ export function renderPrint(session,initialTab='ledger'){
       identityRow(0,'Nomor Telepon Rumah',student.guardianPhone,{indent:true}),
       identityRow(17,'Pekerjaan Wali Peserta Didik',student.guardianJob),
     ].join('');
-    return `<section class="document-a4 document-sheet equipment-sheet"><h2 class="document-heading">IDENTITAS PESERTA DIDIK</h2><table class="document-identity equipment-identity numbered"><tbody>${rows}</tbody></table><div class="equipment-sign"><div class="equipment-photo">${student.photo?`<img src="${escapeHtml(student.photo)}" alt=""/>`:'<span>Foto 3 × 4</span>'}</div><div class="equipment-sign-block"><span>${escapeHtml(settings.printDateLabel||`${settings.city||'Bekasi'}, ${DOTS}`)}</span><span>Kepala Sekolah</span>${signatureBlock(school.principalName,school.principalNip)}</div></div></section>`;
+    return `<section class="document-a4 document-sheet equipment-sheet"><h2 class="document-heading">IDENTITAS PESERTA DIDIK</h2><table class="document-identity equipment-identity numbered"><tbody>${rows}</tbody></table><div class="equipment-sign"><div class="equipment-photo">${student.photo?`<img src="${escapeHtml(student.photo)}" alt=""/>`:'<span>Foto 3 × 4</span>'}</div><div class="equipment-sign-block"><span>${escapeHtml(settings.printDateLabel||`${settings.city||DOTS.slice(0,12)}, ${DOTS}`)}</span><span>Kepala Sekolah</span>${signatureBlock(school.principalName,school.principalNip)}</div></div></section>`;
   }
 
   function transferOutSheet(doc){
@@ -387,7 +387,7 @@ export function renderPrint(session,initialTab='ledger'){
        ruang kosong yang tingginya sama, sehingga keempat baris lainnya berdiri sejajar. */
     const barisTanggal=teks=>`<span class="signature-date">${teks||'&nbsp;'}</span>`;
     const barisNip=teks=>teks===null?'<small class="signature-nip-empty">&nbsp;</small>':teks;
-    const tanggalCetak=escapeHtml(settings.printDateLabel||`${settings.city||'Bekasi'}, ${DOTS.slice(0,18)}`);
+    const tanggalCetak=escapeHtml(settings.printDateLabel||`${settings.city||DOTS.slice(0,12)}, ${DOTS.slice(0,18)}`);
     const signatures=`<div class="report-signatures">`
       +`<div class="signature-col">${barisTanggal('')}<span class="signature-role">Orang Tua Murid</span>`
         +`<span class="signature-spacer"></span><strong>${DOTS}</strong>${barisNip(null)}</div>`

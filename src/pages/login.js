@@ -46,7 +46,10 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
   const ministryUpload=String(school.ministryLogo||'').trim();
   const regionUpload=String(school.regionLogo||'').trim();
   const ministryLogo=ministryUpload||'./assets/logo-tut-wuri-handayani.png';
-  const regionLogo=regionUpload||'./assets/logo-kabupaten-bekasi.png';
+  /* Sejak v1.4.76 TIDAK ADA lambang daerah bawaan: aplikasi dipakai sekolah dari berbagai
+     daerah, dan lambang daerah bawaan milik sekolah pertama membuat pembeli dari daerah lain bingung.
+     Slot lambang daerah hanya tampil bila sekolah mengunggah lambangnya di Data Sekolah. */
+  const regionLogo=regionUpload;
   /* BERKAS UNGGAHAN MENYESUAIKAN SLOT, BUKAN SEBALIKNYA.
 
      Ketiga lambang bawaan aplikasi berbentuk hampir persegi, dan slot lambang daerah bahkan
@@ -69,7 +72,6 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
         <div class="login-brand-text">
           <span class="login-brand-app">e-Rapor</span>
           <strong>${escapeHtml(schoolLabel.toUpperCase())}</strong>
-          <span class="login-brand-tagline">Cerdas • Berkarakter • Berprestasi</span>
         </div>
       </div>
       <div class="login-sapa">
@@ -87,7 +89,7 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
           <div class="login-shell-head">
             <div class="login-crest-row">
               <img class="login-crest${kelasUnggahan(ministryUpload)}" src="${escapeHtml(ministryLogo)}" alt="Logo Tut Wuri Handayani" data-crest="ministry"/>
-              <img class="login-crest ${regionUpload?'login-crest-upload':'login-crest-region'}" src="${escapeHtml(regionLogo)}" alt="Logo Kabupaten/Kota/Provinsi" data-crest="region"/>
+              ${regionLogo?`<img class="login-crest login-crest-upload" src="${escapeHtml(regionLogo)}" alt="Logo Kabupaten/Kota/Provinsi" data-crest="region"/>`:''}
               <img class="login-crest${kelasUnggahan(schoolLogo)}" src="${escapeHtml(crest)}" alt="${escapeHtml(crestAlt)}" data-crest="school"/>
             </div>
             <h2>Masuk ke e-Rapor</h2>
@@ -214,8 +216,7 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
      berkas bawaan aplikasi sekali saja; bila yang bawaan pun tidak ada, slotnya disembunyikan
      sehingga barisnya tetap rapi - bukan menampilkan ikon gambar patah. Slot yang disembunyikan
      tidak mengubah urutan dua logo lainnya. */
-  const CADANGAN_CREST={ministry:'./assets/logo-tut-wuri-handayani.png',
-    region:'./assets/logo-kabupaten-bekasi.png',school:'./assets/app-icon-192.png'};
+  const CADANGAN_CREST={ministry:'./assets/logo-tut-wuri-handayani.png',school:'./assets/app-icon-192.png'};
   root.querySelectorAll('[data-crest]').forEach(image=>{
     image.onerror=()=>{
       const cadangan=CADANGAN_CREST[image.dataset.crest];

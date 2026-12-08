@@ -5,6 +5,7 @@ import { APP_NAME } from '../data/app-identity.js';
 import { SCHOOL_PLACEHOLDER } from '../data/constants.js';
 import { el, escapeHtml } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { pasangLihatSandi, pasangPanduanSandi } from '../ui/lihat-sandi.js';
 
 /* Nama export dipertahankan sementara agar route lama tidak mematahkan instalasi/update.
    Halaman ini sekarang BUKAN aktivasi Owner: pembeli cukup membuat password Admin pertama
@@ -12,6 +13,10 @@ import { icon } from '../ui/icons.js';
 export function renderOwnerActivation({onComplete,onBack}){
   const schoolLabel=String(getSchoolMaster().name||'').trim()||SCHOOL_PLACEHOLDER;
   const root=el(`<main class="login-page"><section class="login-visual"><div class="brand"><div class="brand-mark">${icon('school',24)}</div><div><div class="brand-title">${escapeHtml(APP_NAME)}</div><div class="brand-sub">${escapeHtml(schoolLabel)}</div></div></div><div class="creator"><strong>SETUP ADMIN PERTAMA</strong><p>Lisensi sudah aktif. Buat password Admin untuk mulai menggunakan aplikasi.</p></div></section><section class="login-panel"><form class="login-card"><h1>Buat Password Admin Pertama</h1><p>Tidak diperlukan Owner Activation Key atau PIN. Password ini akan digunakan untuk login Admin sekolah.</p><div class="field"><label>Password Admin Baru</label><input class="input" type="password" autocomplete="new-password" data-password required minlength="8"/></div><div class="field"><label>Ulangi Password Admin</label><input class="input" type="password" autocomplete="new-password" data-confirm required minlength="8"/></div><div class="login-error hidden" data-error></div><button class="btn btn-primary" type="submit" style="width:100%">Simpan Password Admin</button><button class="btn btn-light" type="button" data-back style="width:100%;margin-top:8px">Kembali ke Login</button></form></section></main>`);
+
+  /* Tombol lihat password, syarat, dan tanda cocok (v1.4.76): hanya tampilan. */
+  {const sandi=root.querySelector('[data-password]'),ulang=root.querySelector('[data-confirm]');
+   pasangLihatSandi(sandi);pasangLihatSandi(ulang);pasangPanduanSandi(sandi,ulang);}
 
   /* Instalasi lama yang Admin-nya sudah siap tidak boleh dipaksa membuat password ulang. */
   getSecurityStatus().then(status=>{if(status.adminActivated)onComplete?.();}).catch(()=>{});

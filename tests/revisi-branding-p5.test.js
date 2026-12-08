@@ -376,14 +376,15 @@ test('19. Form Login memakai tiga logo dengan urutan Tut Wuri, daerah, lalu seko
   assert.match(halaman,/const ministryUpload=String\(school\.ministryLogo\|\|''\)\.trim\(\);/);
   assert.match(halaman,/const regionUpload=String\(school\.regionLogo\|\|''\)\.trim\(\);/);
   assert.match(halaman,/const ministryLogo=ministryUpload\|\|'\.\/assets\/logo-tut-wuri-handayani\.png';/);
-  assert.match(halaman,/const regionLogo=regionUpload\|\|'\.\/assets\/logo-kabupaten-bekasi\.png';/);
+  assert.match(halaman,/const regionLogo=regionUpload;/,'v1.4.76: tanpa lambang daerah bawaan, hanya unggahan sekolah');
   assert.match(halaman,/const crest=schoolLogo\|\|'\.\/assets\/app-icon-192\.png'/);
   assert.doesNotMatch(baris,/src="\.\/assets\//,'tidak ada berkas lambang yang ditulis mati');
   /* Berkas UNGGAHAN dipasang pada kotak berukuran tetap, sehingga rasio apa pun tidak menggeser
      tinggi area, jarak, maupun urutan barisnya. Kompensasi margin negatif milik berkas bawaan
      lambang daerah hanya berlaku ketika berkas bawaan itu yang dipakai. */
   assert.match(halaman,/const kelasUnggahan=nilai=>nilai\?' login-crest-upload':'';/);
-  assert.match(baris,/regionUpload\?'login-crest-upload':'login-crest-region'/);
+  /* v1.4.76: lambang daerah hanya dari unggahan, selalu di kotak unggahan berukuran tetap. */
+  assert.match(baris,/\$\{regionLogo\?`<img class="login-crest login-crest-upload"/);
   const gaya=read('src/styles/app.css');
   /* Ukuran layar bertambah satu pada 1.3.0: lanskap pendek kini punya kisinya sendiri, dan
      kotak unggahan ikut disediakan di sana supaya rasio apa pun tetap tidak menggeser baris. */

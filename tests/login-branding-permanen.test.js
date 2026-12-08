@@ -57,7 +57,7 @@ test('Branding adalah lapisan HTML tersendiri di atas latar',()=>{
   const iIsi=foto.indexOf('class="login-layout"');
   assert.ok(iOverlay>-1,'ada lapisan peredup tersendiri');
   assert.ok(iIsi>iOverlay,'isi branding berada di atas peredup');
-  for(const teks of ['login-logo','e-Rapor','schoolLabel.toUpperCase()','Cerdas • Berkarakter • Berprestasi',
+  for(const teks of ['login-logo','e-Rapor','schoolLabel.toUpperCase()',
     'DEVELOPER_CREDIT_LEAD','DEVELOPER_NAME','DEVELOPER_ROLE','COPYRIGHT'])
     assert.ok(foto.indexOf(teks)>iIsi,`${teks} berada di dalam lapisan branding, bukan di gambar`);
   /* Logo sekolah adalah gambar tersendiri milik sekolah pengguna, terpisah dari foto latar. */

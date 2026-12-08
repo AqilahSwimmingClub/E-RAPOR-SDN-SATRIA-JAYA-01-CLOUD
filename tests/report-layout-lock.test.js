@@ -268,7 +268,7 @@ test('4b. Tiga blok tanda tangan sejajar dan barisnya seragam',()=>{
   assert.equal((blok.match(/class="signature-spacer"/g)||[]).length,3,'tiga area tanda tangan');
   assert.equal((blok.match(/signatureBlock\(/g)||[]).length,2,'nama dan NIP untuk Kepala Sekolah dan Wali Kelas');
   /* Baris "Kab. Bekasi, ..." tetap ada, dan hanya pada kolom Wali Kelas. */
-  assert.match(blok,/settings\.printDateLabel\|\|`\$\{settings\.city\|\|'Bekasi'\}, \$\{DOTS\.slice\(0,18\)\}`/,
+  assert.match(blok,/settings\.printDateLabel\|\|`\$\{settings\.city\|\|DOTS\.slice\(0,12\)\}, \$\{DOTS\.slice\(0,18\)\}`/,
     'baris tanggal Wali Kelas dipertahankan');
   assert.ok(blok.includes('barisTanggal(tanggalCetak)'),'tanggal dipasang di kolom Wali Kelas');
   const wali=blok.slice(blok.indexOf('barisTanggal(tanggalCetak)'));
