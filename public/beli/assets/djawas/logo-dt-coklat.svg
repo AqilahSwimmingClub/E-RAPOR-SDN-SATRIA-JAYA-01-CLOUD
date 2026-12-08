@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Djawas Tech">
+  <defs><radialGradient id="g" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#d6b78c"/><stop offset="1" stop-color="#a27c4f"/></radialGradient></defs>
+  <circle cx="48" cy="48" r="46" fill="url(#g)"/>
+  <circle cx="43" cy="55" r="15" fill="none" stroke="#fbf3e4" stroke-width="10"/>
+  <path d="M58 22v48" stroke="#fbf3e4" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="66" cy="22" r="6" fill="#2b2f35"/>
+</svg>

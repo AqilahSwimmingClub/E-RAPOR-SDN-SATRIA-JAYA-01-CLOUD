@@ -1,9 +1,9 @@
-export const APP_VERSION='1.4.85';
-export const VERSION_CODE=124;
+export const APP_VERSION='1.4.86';
+export const VERSION_CODE=125;
 export const APP_SCHEMA_VERSION=5;
 /* Penanda build sementara. Ditampilkan di halaman Pengaturan supaya terlihat langsung apakah
    aplikasi yang sedang dibuka benar-benar hasil build terbaru, bukan APK/EXE lama. */
-export const BUILD_TAG='1.4.85-MENU-SEBARIS';
+export const BUILD_TAG='1.4.86-LOGO-DJAWAS';
 /* Rilis APK sebelumnya. Dipakai test untuk memastikan versionCode selalu naik sehingga APK
    baru dapat dipasang menimpa APK lama. Perbarui bersamaan saat menaikkan versi di atas. */
-export const PREVIOUS_RELEASE=Object.freeze({version:'1.4.84',versionCode:123});
+export const PREVIOUS_RELEASE=Object.freeze({version:'1.4.85',versionCode:124});
