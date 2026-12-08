@@ -56,7 +56,7 @@ test('G. bergerak HANYA di halaman Masuk; di dalam aplikasi dan saat cetak tidak
   assert.match(tema,/\.latar-gerak\{display:none\}/);
   const pemilih=tema.replace(/\/\*[\s\S]*?\*\//g,'').split('}').map(b=>b.split('{')[0].trim()).filter(x=>x.includes('.latar-gerak'));
   assert.ok(pemilih.length>=4);
-  for(const sel of pemilih)if(sel!=='.latar-gerak')sel.split(',').filter(bagian=>bagian.includes('.latar-gerak')).forEach(bagian=>assert.match(bagian,/html\[data-tema\]\[data-route="login"\](\[data-gaya-masuk="panel"\])? (\.login-layout>)?\.latar-gerak/,bagian));
+  for(const sel of pemilih)if(sel!=='.latar-gerak')sel.split(',').filter(bagian=>bagian.includes('.latar-gerak')).forEach(bagian=>assert.match(bagian,/html\[data-tema\]\[data-route="login"\](\[data-gaya-masuk="(?:panel|sapa)"\])? (\.login-layout>)?\.latar-gerak/,bagian));
   assert.match(svc,/prefers-reduced-motion: reduce/,'menghormati pengaturan kurangi animasi');
   assert.match(svc,/store\.delete\(KUNCI_GERAK\)/,'Hapus Gambar ikut menghapus berkas bergerak');
 });

@@ -86,7 +86,8 @@ test('H. video di gaya Panel: bagian pilihan guru tampil utuh di tengah, sisa vi
 test('I. video Panel dipasang di dalam kartu, gaya lain tetap di panggung',()=>{
   const svc=read('src/services/theme.js');
   assert.match(svc,/const utuh=pref\.gayaMasuk==='panel';/);
-  assert.match(svc,/const tempat=utuh&&panggung\.querySelector\('\.login-layout'\)\|\|panggung;/);
+  assert.match(svc,/const diKartu=utuh\|\|pref\.gayaMasuk==='sapa';/);
+  assert.match(svc,/const tempat=diKartu&&panggung\.querySelector\('\.login-layout'\)\|\|panggung;/);
   assert.match(svc,/tempat\.prepend\(wadah\);/);
 });
 test('J. v1.4.40: papan nama tidak hitam lagi dan tulisannya tidak terlalu besar (Panel & Bingkai)',()=>{

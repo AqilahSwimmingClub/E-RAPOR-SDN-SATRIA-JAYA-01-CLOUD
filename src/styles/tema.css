@@ -66,6 +66,42 @@ html[data-tema][data-di-aplikasi] .mobile-menu,html[data-tema][data-di-aplikasi]
 html[data-tema][data-di-aplikasi] .topbar .btn-light{background:var(--t-papan-hover);color:var(--t-teks-papan);border:1px solid var(--t-garis)}
 html[data-tema][data-di-aplikasi] .topbar .btn-light:hover,html[data-tema][data-di-aplikasi] .tombol-tema:hover{background:var(--t-papan-hover);filter:brightness(.96)}
 html[data-tema][data-di-aplikasi] .footer{background:var(--t-papan);color:var(--t-teks-papan-redup);border-top:1px solid var(--t-garis);text-shadow:none}
+/* Bingkai papan menyatu (v1.4.70). Permintaan pemilik: papan menu kiri, bilah atas, dan kaki
+   halaman tidak terlihat terpisah oleh garis; ketiganya satu bingkai sewarna (--t-papan), dan isi
+   halaman tampil sebagai jendela dengan sudut dalam membulat di kiri atas & kiri bawah.
+   Garis pemisah hanya disamarkan (warna transparan) sehingga ukuran tidak bergeser satu piksel pun.
+   Sudut bulat = dua lapisan kecil 22px berwarna papan pada .main (tanpa gambar, tanpa animasi);
+   posisinya mengikuti tinggi bilah atas & kaki yang diukur src/ui/sejajar-menu.js.
+   Hanya layar >= 768px (di HP papan menu berupa laci) dan bukan gaya berpapan melayang. */
+@media screen and (min-width:768px){
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .sidebar{border-right-color:transparent}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .topbar{border-bottom-color:transparent}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .footer{border-top-color:transparent}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main{position:relative}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::before,
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::after{content:"";position:absolute;left:0;width:22px;height:22px;z-index:25;pointer-events:none}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::before{top:var(--tinggi-atas,68px);background:radial-gradient(circle at 100% 100%,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}
+html[data-tema][data-di-aplikasi]:not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::after{bottom:var(--isi-bawah,53px);background:radial-gradient(circle at 100% 0,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}
+}
+/* v1.4.71: bingkai menyatu juga pada tampilan bawaan Langit Biru (tanpa tema), di semua gaya
+   dashboard berpapan menu bawaan. Papan menu, bilah atas, dan kaki halaman memakai SATU warna
+   kaca langit (sebelumnya tiga warna berbeda + garis pemisah, kaki tembus pandang). */
+html[data-di-aplikasi]:not([data-tema]){--langit-papan:rgba(234,250,250,.9)}
+@media screen and (min-width:768px){
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .sidebar{background:var(--langit-papan);border-right-color:transparent;box-shadow:none}
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .topbar{background:var(--langit-papan);border-bottom-color:transparent}
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .footer{background:var(--langit-papan);border-top-color:transparent}
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main{position:relative}
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::before,
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::after{content:"";position:absolute;left:0;width:22px;height:22px;z-index:25;pointer-events:none}
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::before{top:var(--tinggi-atas,68px);background:radial-gradient(circle at 100% 100%,rgba(0,0,0,0) 21.5px,var(--langit-papan) 22px)}
+html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"]) .main::after{bottom:var(--isi-bawah,53px);background:radial-gradient(circle at 100% 0,rgba(0,0,0,0) 21.5px,var(--langit-papan) 22px)}
+}
+/* Saat papan menu berupa laci (tablet tegak, HP mendatar) tidak ada papan di kiri, jadi sudut
+   bulat bingkai tidak dipasang. */
+@media (min-width:768px) and (max-width:1024px) and (orientation:portrait),(max-height:540px) and (orientation:landscape) and (max-width:1024px){
+html[data-di-aplikasi] .main::before,html[data-di-aplikasi] .main::after{display:none!important}
+}
 html[data-tema][data-di-aplikasi] .avatar-placeholder{background:var(--t-aktif);color:var(--t-teks-aktif)}
 html[data-tema][data-di-aplikasi] .drawer-backdrop{background:rgba(0,0,0,.45)}
 
@@ -137,6 +173,10 @@ html[data-tema][data-di-aplikasi] .switch input{accent-color:var(--t-utama)}
 /* -------------------------------------------------- Lencana, ikon, dan grafik */
 html[data-tema][data-di-aplikasi] .badge-a,html[data-tema][data-di-aplikasi] .badge-active,html[data-tema][data-di-aplikasi] .stat-icon,html[data-tema][data-di-aplikasi] .placeholder-icon,
 html[data-tema][data-di-aplikasi] .dash-stat-icon,html[data-tema][data-di-aplikasi] .dash-chip{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
+html[data-tema][data-di-aplikasi] .alur-item{background:var(--t-isian);border-color:var(--t-garis);color:var(--t-tinta)}
+html[data-tema][data-di-aplikasi] .alur-item:hover,html[data-tema][data-di-aplikasi] .alur-item.is-next{border-color:var(--t-utama)}
+html[data-tema][data-di-aplikasi] .alur-teks small{color:var(--t-redup)}
+html[data-tema][data-di-aplikasi] .alur-belum .alur-nomor,html[data-tema][data-di-aplikasi] .alur-proses .alur-nomor,html[data-tema][data-di-aplikasi] .alur-siap .alur-nomor,html[data-tema][data-di-aplikasi] .alur-item.is-next .alur-status{background:var(--t-utama);color:var(--t-teks-utama)}
 html[data-tema][data-di-aplikasi] .badge-inactive{background:var(--t-isian);color:var(--t-redup);border-color:var(--t-garis)}
 html[data-tema][data-di-aplikasi] .student-photo,html[data-tema][data-di-aplikasi] .student-initials,html[data-tema][data-di-aplikasi] .reference-class-grid article>span{background:var(--t-rona);color:var(--t-aksen);border-color:var(--t-garis)}
 html[data-tema][data-di-aplikasi] .student-total strong,html[data-tema][data-di-aplikasi] .leger-card-list b{color:var(--t-aksen)}
@@ -165,11 +205,435 @@ html[data-tema][data-di-aplikasi] .tema-pita{display:block;height:clamp(130px,26
 @media (max-width:767px){html[data-tema][data-di-aplikasi] .tema-pita{height:clamp(120px,24vh,220px);margin-bottom:12px}}
 @media print{.tema-pita{display:none!important}}
 
+/* ======================================================== Gaya Dashboard (v1.4.60)
+   Dipilih guru di jendela Tema (folder Klasik / Bergambar / Fokus Kerja), disimpan per
+   perangkat. SELURUHNYA CSS: bagian dashboard hanya disusun ulang (order) atau diperbesar/
+   diperkecil. Tidak ada gambar tambahan, tidak ada animasi, tidak ada video - gambar/video
+   bergerak tetap hanya di halaman masuk. Gaya Standar tanpa tema = tampilan bawaan persis.
+   v1.4.61: gaya juga berlaku pada Langit Biru; warnanya warna langit bawaan dan gambarnya gambar
+   halaman Masuk bawaan, sehingga dashboard senada dengan halaman Masuk. */
+.dash-sampul,.dash-isi{display:contents}
+.dash-sapa,.dash-kutip{display:none}
+@media screen{
+/* Langit Biru + gaya dashboard: variabel warna diisi warna langit bawaan (berprioritas rendah;
+   tema sungguhan memasang variabelnya langsung di <html> dan selalu menang). */
+html[data-di-aplikasi][data-gaya-dashboard]:where(:not([data-tema])){
+  --t-gambar:url('../../assets/login-background.webp');--t-lapis:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,0));--t-posisi:center 42%;
+  --t-garis:rgba(17,120,140,.24);--t-kartu:rgba(255,255,255,.86);--t-kartu2:rgba(230,248,246,.9);--t-tinta:rgb(13,59,71);
+  --t-redup:rgb(44,108,124);--t-utama:rgb(11,127,156);--t-teks-utama:rgb(255,255,255);--t-aktif:rgb(126,226,240);--t-aksen:rgb(11,127,156);
+  /* Warna turunan langit (sama rumusnya dengan warnaTurunan() di theme.js). */
+  --t-utama-rgb:11,127,156;--t-aktif-rgb:126,226,240;--t-aksen-rgb:11,127,156;--t-tinta-rgb:13,59,71;--t-campur-rgb:68,176,198;--t-panggung:rgb(10,46,55);--t-lukis-panel:rgba(50,77,80,.92);--t-ceria-panel:rgb(205,225,225);--t-ceria-hangat:rgb(211,239,239);--t-ceria-spanduk:rgb(226,237,235);--t-ceria-kutip:rgb(206,227,228);--t-ceria-kartu1:rgb(214,231,231);--t-ceria-kartu2:rgb(216,244,244);--t-ceria-kartu3:rgb(214,235,235);--t-ceria-kartu4:rgb(231,233,228);--t-ceria-ikon1:rgb(145,197,210);--t-ceria-ikon2:rgb(178,238,246);--t-ceria-ikon3:rgb(171,219,229);--t-ceria-ikon4:rgb(194,206,209)}
+html[data-di-aplikasi][data-gaya-dashboard]:where(:not([data-tema])) .tema-pita{display:block;height:clamp(130px,26vh,280px);margin:0 0 16px;
+  border-radius:var(--radius);border:1px solid var(--t-garis);box-shadow:0 10px 26px rgba(0,0,0,.16);
+  background:var(--t-gambar) var(--t-posisi)/cover no-repeat}
+/* Ringkas: tanpa pita gambar, jarak dan kartu dirapatkan - paling hemat layar HP. */
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .tema-pita{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash{gap:10px}
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-hero{padding:12px 16px}
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-hero h1{font-size:18px;margin:4px 0 2px}
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-stat-grid,
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-panel-grid{gap:10px}
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-stat{padding:12px 14px}
+
+/* Sampul Besar dan Sapaan: gambar tema menjadi sampul lebar; kartu judul (Sampul) atau
+   sapaan (Sapaan) menumpang di bagian bawah gambar. Gambar dan tulisan berbagi satu sel grid. */
+html[data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-sampul,
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sampul{display:grid;grid-template:1fr/1fr;
+  border-radius:var(--radius);overflow:hidden;border:1px solid var(--t-garis);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+html[data-di-aplikasi][data-gaya-dashboard="sampul"] .tema-pita,
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .tema-pita{grid-area:1/1;margin:0;border:0;border-radius:0;box-shadow:none;
+  height:clamp(200px,40vh,420px)}
+html[data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-sampul{margin-bottom:calc(-1 * clamp(70px,11vh,110px))}
+html[data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-hero{position:relative;margin:0 clamp(10px,3vw,36px)}
+/* Sapaan: salam mengikuti jam perangkat, dengan tirai gelap di belakang tulisan supaya
+   terbaca di atas gambar terang maupun gelap. */
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa{grid-area:1/1;align-self:end;display:flex;flex-direction:column;gap:2px;
+  padding:clamp(40px,9vh,90px) clamp(16px,3vw,32px) clamp(16px,3vh,26px);
+  background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.42) 60%,rgba(0,0,0,0));color:rgb(255,255,255);
+  text-shadow:0 1px 3px rgba(0,0,0,.6)}
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa-salam{font-size:clamp(15px,2.2vw,19px);font-weight:600}
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa-nama{font-size:clamp(22px,3.6vw,34px);font-weight:800;line-height:1.15}
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa-ket{font-size:clamp(12px,1.6vw,14px);opacity:.92}
+/* Judul hero sudah diwakili sapaan; yang tersisa adalah meteran capaian. */
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-hero-text{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-hero{grid-template-columns:minmax(0,1fr)}
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-hero-gauges{justify-content:center}
+
+/* Panggung Kaca (v1.4.61): gambar tema tampil lebar di atas, lalu seluruh isi dashboard berdiri di
+   dalam satu bingkai kaca gelap bertepi cahaya, dengan kartu angka berwarna dan tulisan hias.
+   Warna bingkai diturunkan dari warna tinta tema (selalu gelap), tepinya dari warna aktif tema,
+   jadi setiap tema dan foto sendiri menghasilkan panggung yang senada. Tanpa backdrop-filter
+   supaya tetap ringan di HP. */
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash{
+  --panggung:var(--t-panggung);--panggung-teks:rgb(244,248,250)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .tema-pita{height:clamp(190px,44vh,460px);margin:0;border:0;box-shadow:none;
+  -webkit-mask-image:linear-gradient(to bottom,rgb(0,0,0) 62%,rgba(0,0,0,0));mask-image:linear-gradient(to bottom,rgb(0,0,0) 62%,rgba(0,0,0,0))}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-isi{display:flex;flex-direction:column;gap:14px;position:relative;
+  margin-top:calc(-1 * clamp(80px,17vh,190px));padding:clamp(12px,2.2vw,26px);border-radius:calc(var(--radius) + 8px);
+  background:var(--panggung);color:var(--panggung-teks);
+  border:1px solid rgba(var(--t-aktif-rgb),.6);
+  box-shadow:0 26px 60px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14),0 0 0 1px rgba(0,0,0,.25)}
+/* Urutan seperti contoh pemilik: judul, kartu angka, lalu panel lain. */
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-bagian-hero{order:-2}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-bagian-angka{order:-1}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-hero{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);box-shadow:none}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-hero h1{color:var(--panggung-teks)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-hero p{color:rgba(244,248,250,.8)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-hero .dash-chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:var(--panggung-teks)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .digital-gauge>small{color:rgba(244,248,250,.85)}
+/* Kartu angka: kaca gelap, masing-masing dengan rona warna berbeda dari palet tema. */
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat{--rona-rgb:var(--t-utama-rgb);
+  background:linear-gradient(160deg,rgba(var(--rona-rgb),.34),rgba(255,255,255,.04) 70%);
+  border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 22px rgba(0,0,0,.25)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat:nth-child(2){--rona-rgb:var(--t-aktif-rgb)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat:nth-child(3){--rona-rgb:var(--t-campur-rgb)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat:nth-child(4){--rona-rgb:var(--t-aksen-rgb)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat-label,
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat-foot{color:rgba(244,248,250,.82)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat-value{color:var(--panggung-teks)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat-icon{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:var(--panggung-teks)}
+/* Panel grafik dan alur tetap kartu terang (isinya rinci), sedikit tembus pandang. */
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-panel{border-color:rgba(255,255,255,.2);box-shadow:0 10px 24px rgba(0,0,0,.28)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-kutip{display:block;order:20;margin:4px 0 2px;text-align:center;
+  font-family:'Segoe Script','Brush Script MT','Snell Roundhand','Dancing Script',cursive;font-style:italic;
+  font-size:clamp(18px,2.6vw,30px);line-height:1.3;color:var(--t-aktif);text-shadow:0 2px 10px rgba(0,0,0,.5)}
+
+/* Lukisan Alam (v1.4.62), mengikuti contoh pemilik:
+   - Papan menu kiri menjadi panel MELAYANG: nama aplikasi di kartu tersendiri, menu dan tombol
+     Keluar di panel gelap bersudut bulat yang tingginya mengikuti isi (tidak sampai bawah),
+     lalu kartu kutipan kecil. Berlaku di semua halaman selama gaya ini dipilih.
+   - Dashboard: gambar tema menyatu lembut (tepi memudar), kartu krem bersudut bulat, kartu angka
+     berhias bukit berlapis warna tema, judul huruf klasik (serif bawaan perangkat).
+   Warna panel diturunkan dari tinta tema, warna bukit dari utama/aktif/aksen tema. */
+.sidebar-kutip{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"]{
+  --lukis-panel:var(--t-lukis-panel);
+  --lukis-teks:rgb(246,244,238);--lukis-krem:rgba(250,246,238,.95);--lukis-serif:Georgia,'Palatino Linotype','Book Antiqua','Noto Serif',serif}
+@media (min-width:768px){
+/* v1.4.67: tepi atas papan menu sejajar kartu pertama, tepi bawah sejajar batas bawah area isi
+   (--isi-atas/--isi-bawah diukur oleh src/ui/sejajar-menu.js), panel menu mengisi sisanya. */
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar{background:transparent;border-right:0;box-shadow:none;gap:10px;
+  padding:var(--isi-atas,92px) 10px var(--isi-bawah,53px) 14px}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar-spacer{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .brand{background:var(--lukis-panel);border-radius:20px;padding:16px 12px;
+  box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .nav{flex:1 1 auto;min-height:0;background:var(--lukis-panel);border-radius:20px 20px 0 0;padding:12px 8px 6px;
+  box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar-footer{margin-top:-10px;background:var(--lukis-panel);border-radius:0 0 20px 20px;border-top:1px solid rgba(255,255,255,.14);
+  padding:10px 8px 12px;box-shadow:0 14px 28px rgba(0,0,0,.22)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar-kutip{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  padding:16px 12px;border-radius:20px;background:var(--lukis-panel);color:var(--lukis-teks);font-family:var(--lukis-serif);font-size:14.5px;line-height:1.4;
+  box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.12)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar-kutip .icon{color:var(--t-aktif)}
+}
+@media (min-width:768px) and (max-height:900px){html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar-kutip{display:none}}
+/* HP/tablet kecil: papan menu laci pun melayang - tidak menempel atas-bawah, sudut bulat. */
+@media (max-width:767px){
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar{top:12px;left:12px;height:auto;max-height:calc(100dvh - 24px);border-radius:22px;
+  background:var(--lukis-panel);border:0;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar-spacer{display:none}
+}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .brand-title{color:var(--lukis-teks);font-family:var(--lukis-serif);font-size:24px;font-weight:700;letter-spacing:.01em}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .brand-sub{color:rgba(246,244,238,.78)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-section{color:rgba(246,244,238,.62)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-group-toggle:not(.active),
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-item:not(.active){color:var(--lukis-teks)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-group-toggle:not(.active):hover,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-item:not(.active):hover,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-group.active-ancestor>.nav-group-toggle:not(.active){background:rgba(255,255,255,.12);color:var(--lukis-teks)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-group-toggle.active,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .nav-item.active{background:var(--t-aktif);color:var(--t-teks-aktif,rgb(13,59,71))}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .sidebar .logout-btn{color:var(--lukis-teks)}
+/* Dashboard */
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .tema-pita{height:clamp(120px,24vh,240px);margin:0;border:0;box-shadow:none;border-radius:28px;
+  -webkit-mask-image:radial-gradient(130% 100% at 50% 30%,rgb(0,0,0) 55%,rgba(0,0,0,0) 80%);mask-image:radial-gradient(130% 100% at 50% 30%,rgb(0,0,0) 55%,rgba(0,0,0,0) 80%)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-bagian-sampul>*{order:-3}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-bagian-hero{order:-2}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-bagian-hero{margin-top:calc(-1 * clamp(40px,8vh,90px));position:relative}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-bagian-angka{order:-1}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-hero,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-panel{background:var(--lukis-krem);border:1px solid rgba(255,255,255,.7);border-radius:22px;
+  box-shadow:0 14px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-hero h1{font-family:var(--lukis-serif);font-size:clamp(22px,2.6vw,32px);font-weight:700;color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-panel-head h3{font-family:var(--lukis-serif);font-size:17px}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat{--rona-rgb:var(--t-utama-rgb);border-radius:20px;border:1px solid rgba(255,255,255,.75);
+  padding-bottom:46px;color:var(--t-tinta);
+  /* Bukit berlapis hanya di jalur 42px paling bawah (ruang kosong padding), jadi tidak pernah
+     berada di belakang tulisan. */
+  background:
+    radial-gradient(48% 78% at 20% 100%,rgb(var(--rona-rgb)) 98%,rgba(0,0,0,0) 100%) left bottom/100% 42px no-repeat,
+    radial-gradient(55% 100% at 82% 100%,rgba(var(--rona-rgb),.6) 98%,rgba(0,0,0,0) 100%) left bottom/100% 42px no-repeat,
+    radial-gradient(70% 120% at 50% 100%,rgba(var(--rona-rgb),.3) 98%,rgba(0,0,0,0) 100%) left bottom/100% 42px no-repeat,
+    var(--lukis-krem);
+  box-shadow:0 14px 28px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat:nth-child(2){--rona-rgb:var(--t-aktif-rgb)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat:nth-child(3){--rona-rgb:var(--t-aksen-rgb)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat:nth-child(4){--rona-rgb:var(--t-campur-rgb)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat::before,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat::after{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat-value{font-family:var(--lukis-serif);color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat-label{color:var(--t-tinta);font-weight:700}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .dash-stat-foot{color:var(--t-tinta);font-weight:600}
+
+/* Pastel Ceria (v1.4.63), mengikuti contoh ke-3 pemilik:
+   - Papan menu: SATU panel pastel bersudut bulat yang melayang (bermargin, tidak menempel ke
+     bawah), foto bersudut bulat, sapaan "Hai, nama", menu aktif berupa pil putih timbul, kartu
+     "Alur Rapor" berwarna di bawah menu. Berlaku di semua halaman selama gaya ini dipilih.
+   - Dashboard: spanduk sapaan pastel berisi gambar tema (kotak bulat) + salam + tombol
+     "Lanjutkan" ke langkah alur berikutnya; kartu angka pastel berbeda warna; kartu krem
+     bergaya clay (timbul lembut); spanduk kutipan di bawah.
+   - Bentuk tombol dirapikan: sudut bulat seragam.
+   Semua warna pastel = warna tema yang dicampur krem, jadi selalu senada dengan tema. */
+.brand-sapa,.sidebar-kartu,.dash-sapa-aksi{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"]{
+  --ceria-krem:rgb(255,252,246);
+  --ceria-panel:var(--t-ceria-panel);--ceria-hangat:var(--t-ceria-hangat);
+  --ceria-bayang:0 12px 26px rgba(60,50,40,.12),inset 0 2px 0 rgba(255,255,255,.95),inset 0 -3px 0 rgba(60,50,40,.06)}
+@media (min-width:768px){
+/* v1.4.67: tinggi papan menu disamakan dengan area isi: tepi atas sejajar kartu pertama, tepi
+   bawah sejajar batas bawah area isi (--isi-atas/--isi-bawah diukur src/ui/sejajar-menu.js). */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar{align-self:start;top:0;max-height:none;
+  height:calc(100vh - var(--isi-atas,92px) - var(--isi-bawah,53px));height:calc(100dvh - var(--isi-atas,92px) - var(--isi-bawah,53px));
+  margin:var(--isi-atas,92px) 0 var(--isi-bawah,53px) 14px;padding:18px 12px;border-radius:30px;border:1px solid rgba(255,255,255,.85);
+  background:var(--ceria-panel);box-shadow:0 18px 40px rgba(40,50,45,.16),inset 0 2px 0 rgba(255,255,255,.9)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-spacer{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .nav{flex:1 1 auto;min-height:0}
+}
+@media (max-width:767px){
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar{top:12px;left:12px;height:auto;max-height:calc(100dvh - 24px);border-radius:26px;
+  background:var(--ceria-panel);border:0;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-spacer{display:none}
+}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar{color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-photo{width:92px;height:92px;border-radius:26px;border:4px solid rgb(255,255,255);
+  box-shadow:0 10px 22px rgba(40,50,45,.18)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-title{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand>div{display:flex;flex-direction:column;align-items:center}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-sapa{order:-1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-sub{color:var(--t-redup);font-size:11px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .brand-sapa{display:block;font-size:17px;font-weight:800;color:var(--t-tinta);margin-top:4px;
+  overflow-wrap:anywhere}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-section{color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group-toggle,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-item{color:var(--t-tinta);border-radius:16px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group-toggle:not(.active):hover,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-item:not(.active):hover,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group.active-ancestor>.nav-group-toggle:not(.active){background:rgba(255,255,255,.5);color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-group-toggle.active,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .nav-item.active{background:var(--ceria-krem);color:var(--t-utama);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 8px 18px rgba(40,50,45,.14)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-footer{border-top-color:rgba(60,70,65,.14)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar .logout-btn{color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  margin-top:12px;padding:16px 12px;border-radius:22px;background:var(--ceria-hangat);color:var(--t-tinta);box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu .icon{color:var(--t-utama)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu strong{font-size:14px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu span{font-size:11.5px;line-height:1.4;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu .btn{margin-top:4px;border-radius:999px;min-height:36px;padding:8px 18px}
+@media (min-width:768px) and (max-height:900px){html[data-di-aplikasi][data-gaya-dashboard="ceria"] .sidebar-kartu{display:none}}
+/* Tombol rapi: sudut bulat seragam. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .btn{border-radius:14px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .tab{border-radius:12px}
+/* Dashboard: spanduk sapaan. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sampul{display:grid;grid-template-columns:minmax(140px,34%) minmax(0,1fr);align-items:center;
+  gap:clamp(12px,2.2vw,26px);order:-3;padding:clamp(12px,2vw,20px);border-radius:28px;border:1px solid rgba(255,255,255,.85);
+  background:linear-gradient(115deg,var(--ceria-hangat),var(--t-ceria-spanduk));box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .tema-pita{display:block;height:clamp(120px,20vh,200px);margin:0;border-radius:22px;
+  border:4px solid rgb(255,255,255);box-shadow:0 10px 22px rgba(40,50,45,.16)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa{display:flex;flex-direction:column;align-items:flex-start;gap:4px;color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-salam{font-size:clamp(14px,1.8vw,17px);font-weight:700;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-nama{font-size:clamp(21px,2.8vw,32px);font-weight:850;line-height:1.15}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-ket{font-size:clamp(12px,1.4vw,14px);color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-aksi{display:inline-flex;margin-top:10px;border-radius:999px;max-width:100%;
+  white-space:normal;text-align:left}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-bagian-angka{order:-2}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-bagian-hero{order:-1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-text{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero{grid-template-columns:minmax(0,1fr)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-gauges{justify-content:center}
+/* Kartu-kartu clay. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-panel{background:var(--ceria-krem);border:1px solid rgba(255,255,255,.9);border-radius:24px;box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat{--ceria-kartu:var(--t-ceria-kartu1);--ceria-ikon:var(--t-ceria-ikon1);border-radius:22px;border:1px solid rgba(255,255,255,.9);
+  background:var(--ceria-kartu);box-shadow:var(--ceria-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat:nth-child(2){--ceria-kartu:var(--t-ceria-kartu2);--ceria-ikon:var(--t-ceria-ikon2)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat:nth-child(3){--ceria-kartu:var(--t-ceria-kartu3);--ceria-ikon:var(--t-ceria-ikon3)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat:nth-child(4){--ceria-kartu:var(--t-ceria-kartu4);--ceria-ikon:var(--t-ceria-ikon4)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat::after{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon{width:40px;height:40px;border-radius:14px;border:0;color:var(--t-tinta);
+  background:var(--ceria-ikon);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 4px 10px rgba(40,50,45,.12)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-value,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-foot{color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label{font-weight:700}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-kutip{display:block;order:20;padding:16px 20px;border-radius:24px;text-align:center;
+  font-size:clamp(14px,1.6vw,17px);font-weight:750;color:var(--t-tinta);border:1px solid rgba(255,255,255,.9);
+  background:var(--t-ceria-kutip);box-shadow:var(--ceria-bayang)}
+/* v1.4.69: permintaan pemilik - tulisan "Dashboard" + nama sekolah di kiri atas halaman Dashboard
+   terlihat janggal di atas spanduk/kartu sapaan pada gaya berpapan menu melayang. Di halaman
+   Dashboard saja tulisan itu dihilangkan (nama sekolah & sapaan sudah ada di spanduk); halaman
+   lain tetap menampilkan judulnya. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-route="dashboard"] .topbar-left .page-title,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-route="dashboard"] .topbar-left .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-route="dashboard"] .topbar-left .page-title,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-route="dashboard"] .topbar-left .page-sub{display:none}
+/* Tata letak teks dashboard Pastel Ceria (v1.4.68). Permintaan pemilik: posisi teks enak
+   dilihat dan tidak monoton.
+   - Spanduk sapaan: tanggal hari ini (pil kecil) di atas salam, nama besar, lalu pil info
+     semester & kelas, lalu tombol Lanjutkan.
+   - Kartu angka: ikon besar di kiri, judul kecil berhuruf kapital di atas angka besar,
+     keterangan dalam pil di bawah.
+   - Layar lebar: kartu angka (2x2) dan "Ringkasan Hari Ini" (lingkaran progres) bersebelahan,
+     bukan bertumpuk selebar layar. Judul panel diberi garis aksen warna tema.
+   Hanya CSS + teks kecil yang tersembunyi pada gaya lain; tanpa gambar dan tanpa animasi. */
+.dash-sapa-tanggal,.dash-sapa-info,.dash-ringkas{display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa{gap:2px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-tanggal{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:5px 12px;
+  border-radius:999px;background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.9);font-size:12px;font-weight:700;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-salam{color:var(--t-utama);font-weight:800;letter-spacing:.01em}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-nama{letter-spacing:-.01em;margin:2px 0}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-info{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.95);font-size:12px;font-weight:750;color:var(--t-tinta);
+  box-shadow:0 3px 8px rgba(40,50,45,.08)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-chip .icon{color:var(--t-utama)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sapa-aksi{margin-top:14px}
+/* Kartu angka. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat{display:grid;grid-template-columns:auto minmax(0,1fr);
+  grid-template-areas:"ikon label" "ikon nilai" "kaki kaki";column-gap:14px;align-items:center;padding:18px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-head{display:contents}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon{grid-area:ikon;width:52px;height:52px;border-radius:18px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon .icon{width:22px;height:22px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-label{grid-area:label;align-self:end;font-size:11.5px;font-weight:800;
+  text-transform:uppercase;letter-spacing:.06em;opacity:.78}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-value{grid-area:nilai;align-self:start;margin:2px 0 0;font-size:clamp(24px,2.3vw,30px);line-height:1.1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-foot{grid-area:kaki;margin-top:14px;padding:7px 11px;border-radius:12px;
+  background:rgba(255,255,255,.58);font-size:11.5px;font-weight:650}
+/* Ringkasan Hari Ini (lingkaran progres): judul di kiri, lingkaran di kanan. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero{grid-template-columns:minmax(0,1fr) auto;gap:18px 24px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-text{display:block}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-text>:not(.dash-ringkas){display:none}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas{display:block}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas h2{margin:0 0 6px;font-size:clamp(17px,1.8vw,20px);font-weight:850;color:var(--t-tinta);
+  padding-left:12px;border-left:4px solid var(--t-utama)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas p{margin:0;font-size:12.5px;line-height:1.5;color:var(--t-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero-gauges{justify-content:center}
+/* Judul panel: garis aksen warna tema. */
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-panel-head h3{padding-left:12px;border-left:4px solid var(--t-utama);font-weight:850;color:var(--t-tinta)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-panel-head p{padding-left:16px}
+/* Layar lebar: kartu angka 2x2 bersebelahan dengan Ringkasan Hari Ini. */
+@media (min-width:1200px){
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash>*,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>*{grid-column:1/-1}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-angka{grid-column:1;grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero{grid-column:2;grid-template-columns:minmax(0,1fr);align-content:center;text-align:center}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-ringkas h2{display:inline-block;text-align:left}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .dash-hero-gauges{gap:10px;flex-wrap:nowrap}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge{min-width:0;flex:0 1 112px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge-ring{width:min(104px,100%);height:auto;aspect-ratio:1;padding:9px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge-core strong{font-size:clamp(16px,1.6vw,21px)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-isi>.dash-bagian-hero .digital-gauge-core span{font-size:8.5px;margin-top:4px;max-width:none;white-space:nowrap}
+}
+@media (max-width:600px){
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-sampul{grid-template-columns:minmax(0,1fr)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .tema-pita{height:clamp(130px,22vh,190px)}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat{grid-template-areas:"ikon ikon" "label label" "nilai nilai" "kaki kaki";padding:14px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-stat-icon{width:42px;height:42px;border-radius:14px;margin-bottom:10px}
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .dash-hero{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Tanpa plakat atas-bawah (v1.4.64). Permintaan pemilik: pada gaya berpapan menu melayang
+   (Lukisan Alam, Pastel Ceria) bilah atas dan kaki halaman tidak lagi berupa papan/plakat selebar
+   layar. Keduanya transparan; tulisan tetap terbaca karena diberi pendar lembut sewarna panel
+   di sekeliling huruf (bukan kotak). Tombol tema, semester, dan profil tetap tombol bulatnya. */
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .footer,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .footer{
+  background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Tulisan mengikuti terang-gelapnya GAMBAR tema (bukan warna panel): tema terang = tulisan gelap
+   berpendar krem; tema gelap (mis. Malam) = tulisan terang berpendar gelap. */
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .profile-text span,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .footer,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="ceria"] .topbar .profile-text span,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"] .footer{color:var(--t-tinta);
+  text-shadow:0 0 2px rgb(255,252,246),0 0 5px rgb(255,252,246),0 0 10px rgb(255,252,246),0 0 16px rgba(255,252,246,.9)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .topbar .profile-text span,
+html[data-di-aplikasi][data-gaya-dashboard="lukis"][data-tema-gelap] .footer,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .page-title,html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .page-sub,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .profile-text strong,html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .topbar .profile-text span,
+html[data-di-aplikasi][data-gaya-dashboard="ceria"][data-tema-gelap] .footer{color:rgb(246,244,238);
+  text-shadow:0 0 2px rgba(18,22,18,.95),0 0 5px rgba(18,22,18,.85),0 0 10px rgba(18,22,18,.7),0 0 16px rgba(18,22,18,.5)}
+html[data-di-aplikasi][data-gaya-dashboard="lukis"] .topbar .page-title{font-family:var(--lukis-serif);font-size:21px}
+
+/* Alur di Depan: panel Alur Pengerjaan Rapor naik ke paling atas, pita gambar mengecil. */
+html[data-di-aplikasi][data-gaya-dashboard="fokus"] .dash-bagian-alur{order:-2}
+/* .dash-sampul memakai display:contents, jadi order dipasang pada isinya (pita gambar). */
+html[data-di-aplikasi][data-gaya-dashboard="fokus"] .dash-bagian-sampul>*{order:-3}
+html[data-di-aplikasi][data-gaya-dashboard="fokus"] .tema-pita{height:clamp(70px,12vh,120px);margin:0}
+
+/* Angka di Depan: kartu angka naik tepat di bawah judul dan angkanya diperbesar. */
+html[data-di-aplikasi][data-gaya-dashboard="angka"] .dash-bagian-angka{order:-1}
+html[data-di-aplikasi][data-gaya-dashboard="angka"] .dash-bagian-sampul>*{order:-3}
+html[data-di-aplikasi][data-gaya-dashboard="angka"] .dash-bagian-hero{order:-2}
+html[data-di-aplikasi][data-gaya-dashboard="angka"] .tema-pita{height:clamp(90px,15vh,150px);margin:0}
+html[data-di-aplikasi][data-gaya-dashboard="angka"] .dash-stat-value{font-size:clamp(26px,3.4vw,36px)}
+}
+@media screen and (max-width:767px){
+html[data-di-aplikasi][data-gaya-dashboard="sampul"] .tema-pita,
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .tema-pita{height:clamp(170px,30vh,260px)}
+html[data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-sampul{margin-bottom:-56px}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .tema-pita{height:clamp(170px,32vh,280px)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-isi{margin-top:-70px;border-radius:var(--radius)}
+/* Di HP kartu angka tetap dua kolom pada gaya Ringkas & Angka di Depan, supaya tidak memanjang. */
+html[data-di-aplikasi][data-gaya-dashboard="ringkas"] .dash-stat-grid,
+html[data-di-aplikasi][data-gaya-dashboard="angka"] .dash-stat-grid,
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-di-aplikasi][data-gaya-dashboard="angka"] .dash-stat-value{font-size:26px}
+}
+/* HP/tablet mendatar: layar pendek, gambar dipendekkan supaya isi tetap terlihat. */
+@media screen and (orientation:landscape) and (max-height:560px){
+html[data-di-aplikasi][data-gaya-dashboard] .tema-pita{height:clamp(110px,34vh,170px)}
+html[data-di-aplikasi][data-gaya-dashboard="panggung"] .dash-isi{margin-top:-50px}
+html[data-di-aplikasi][data-gaya-dashboard="sampul"] .dash-sampul{margin-bottom:-40px}
+html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa{padding-top:24px}
+}
+@media print{.dash-sapa,.dash-kutip{display:none!important}}
+
+/* Pratinjau mini gaya dashboard di jendela Tema: kotak-kotak CSS, tanpa gambar. */
+.pilihan-gaya-masuk [data-folder-gaya-dashboard]{display:inline-flex;align-items:center;gap:5px}
+.pilihan-gaya-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.kartu-gaya-dashboard{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;border:1px solid rgba(15,23,42,.14);
+  background:rgba(255,255,255,.7);cursor:pointer;font:inherit;font-size:12px;font-weight:600;text-align:left;color:inherit}
+.kartu-gaya-dashboard[aria-pressed="true"]{border-color:var(--maroon,#7d1d3f);box-shadow:0 0 0 2px var(--maroon,#7d1d3f)}
+.kartu-gaya-dashboard:disabled{opacity:.5;cursor:not-allowed}
+.skema-dash{display:flex;flex-direction:column;gap:3px;height:64px;padding:4px;border-radius:8px;background:rgba(15,23,42,.06);overflow:hidden}
+.skema-dash i{display:block;border-radius:3px;background:rgba(15,23,42,.22);flex:0 0 auto}
+.skema-dash .s-gbr{background:linear-gradient(135deg,rgba(14,165,233,.55),rgba(34,197,94,.5))}
+.skema-dash .s-judul{height:10px}.skema-dash .s-alur{height:12px;background:rgba(125,29,63,.45)}
+.skema-dash .s-angka{height:9px;background:repeating-linear-gradient(90deg,rgba(15,23,42,.28) 0 22%,transparent 22% 26%)}
+.skema-dash .s-isi{flex:1 1 auto}
+
 /* ======================================================== Jendela pemilih tema */
 .tombol-tema{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
   background:rgba(255,255,255,.8);border:1px solid var(--sky-line);color:var(--sky-ink)}
 .pemilih-tema{width:min(760px,100%);max-height:88vh;overflow:auto}
 .daftar-tema{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+/* Folder tema (v1.4.57): empat folder sejajar; hanya isi folder yang dibuka yang ditampilkan. */
+.baris-folder-tema{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.folder-tema{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:8px 8px 9px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;min-height:44px;cursor:pointer}
+.folder-tema[aria-pressed="true"]{border-color:var(--maroon);box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+.sampul-folder{position:relative;display:block;height:54px;margin-bottom:6px}
+.sampul-folder i{position:absolute;top:0;bottom:0;width:62%;border-radius:9px;background-size:cover;background-position:center;border:2px solid var(--card);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.sampul-folder i:nth-child(1){left:0;z-index:3}
+.sampul-folder i:nth-child(2){left:19%;z-index:2;transform:scale(.92)}
+.sampul-folder i:nth-child(3){left:38%;z-index:1;transform:scale(.84)}
+.nama-folder{display:flex;align-items:center;gap:5px;font-weight:800;font-size:12.5px;line-height:1.25}
+.nama-folder .icon{flex:none}
+.jumlah-folder{font-size:11px;color:var(--muted)}
 .pilihan-tema{position:relative;display:flex;flex-direction:column;gap:0;padding:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);color:var(--ink);text-align:left;min-height:44px}
 .pilihan-tema[aria-pressed="true"]{border-color:var(--maroon);box-shadow:0 0 0 3px rgba(0,0,0,.08)}
 .pilihan-tema .contoh-tema{display:block;aspect-ratio:16/10;background-size:cover;background-position:center}
@@ -189,6 +653,8 @@ html[data-tema][data-di-aplikasi] .tema-pita{display:block;height:clamp(130px,26
 .geser-gambar input{width:100%;min-height:32px}
 @media (max-width:520px){
   .daftar-tema{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .baris-folder-tema{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .sampul-folder{height:44px}
   .pilihan-tema .ket-tema{display:none}
   .gambar-sendiri-aksi .btn{flex:1}
 }
@@ -403,6 +869,87 @@ html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-brand-tagl
 @media (max-height:560px) and (orientation:landscape){
   html[data-tema][data-route="login"][data-gaya-masuk="bingkai"] .login-layout{min-height:0;grid-template-columns:var(--kertas) minmax(0,1fr);grid-template-rows:1fr auto;grid-template-areas:"kartu ." "kredit brand"}
 }
+/* ======================================================= Gaya halaman Masuk "Kartu Sapaan" (v1.4.55)
+   Pilihan keempat. Satu kartu besar berwarna kertas tema: nama sekolah di kiri atas, salam sesuai
+   jam (Selamat Pagi/Siang/Sore/Malam) besar di bawahnya, lalu jendela gambar tema di kiri bawah yang
+   memudar ke kertas di bagian atasnya. Formulir Masuk berdiri di panel kaca gelap yang menjorok
+   keluar dari tepi kanan kartu. Gambar jendela = gambar tema, foto sendiri, atau VIDEO/animasi
+   (pasangLatarGerak memasangnya di jendela yang sama). Teks di kertas memakai pasangan tinta/redup/
+   aksen di atas isian yang sudah diuji kontrasnya; panel gelap selalu bertulisan terang. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-stage{display:flex;padding:clamp(14px,3vw,44px)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-stage::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(8,12,24,.42);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout{position:relative;isolation:isolate;margin:auto;--keluar:clamp(28px,4vw,64px);--kolom:min(392px,40%);--pad:clamp(22px,3vw,40px);--sela:clamp(18px,3vw,40px);
+  left:calc(var(--keluar)/-2);width:min(1060px,calc(100% - var(--keluar)));min-height:min(640px,calc(100dvh - 2*clamp(14px,3vw,44px)));
+  background:var(--t-isian);border-radius:32px;box-shadow:0 34px 80px rgba(0,0,0,.42);
+  grid-template-columns:minmax(0,1fr) var(--kolom);grid-template-rows:auto auto minmax(220px,1fr);
+  grid-template-areas:"brand kartu" "sapa kartu" "gambar kartu";gap:0 var(--sela);padding:var(--pad) 0 0 var(--pad)}
+/* Jendela gambar: anak kisi di baris "gambar" selebar kartu (dua kolom), menempel ke tepi kiri & bawah kartu, memudar ke atas. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout::before,
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout>.latar-gerak{grid-row:3;grid-column:1/-1;position:relative;inset:auto;z-index:0;align-self:stretch;
+  margin:clamp(14px,3vh,28px) 0 0 calc(-1*var(--pad));border-radius:0 0 32px 32px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.55) 26%,rgba(0,0,0,1) 48%);mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.55) 26%,rgba(0,0,0,1) 48%)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout::before{content:"";pointer-events:none;
+  background-image:var(--t-lapis),var(--t-gambar);background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat,no-repeat}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand{grid-area:brand;align-self:start;justify-self:start;position:relative;z-index:1;
+  background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;gap:12px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-mark .login-logo{width:clamp(34px,3.2vw,42px);height:clamp(34px,3.2vw,42px)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-app{color:var(--t-aksen);font-size:9.5px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-text strong{color:var(--t-tinta);font-size:clamp(14px,1.25vw,17px);line-height:1.2}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-tagline{color:var(--t-redup);font-size:9.5px;margin-top:2px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa{grid-area:sapa;display:block;position:relative;z-index:1;margin:clamp(22px,5vh,54px) 0 0;max-width:560px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa-salam{margin:0;font-size:clamp(34px,5vw,64px);line-height:1.02;font-weight:800;letter-spacing:-.02em;color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa-teks{margin:10px 0 0;font-size:clamp(13px,1.1vw,15px);line-height:1.5;color:var(--t-redup)}
+/* Pengembang di pojok kiri bawah jendela gambar TANPA plakat (permintaan pemilik, sama seperti
+   gaya Panel & Bingkai): tulisan putih bergaris tepi gelap agar terbaca di gambar apa pun. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit{grid-area:gambar;align-self:end;justify-self:start;z-index:1;margin:0 0 clamp(16px,2.4vw,26px);
+  background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 0 14px;max-width:calc(100% - 12px)}
+@media (min-width:861px){
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit::before{left:0;background:rgba(255,255,255,1);box-shadow:0 0 6px rgba(0,0,0,.8)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-name,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-copy{color:rgba(255,255,255,1);font-weight:800;text-shadow:1px 0 0 rgba(0,0,0,.9),-1px 0 0 rgba(0,0,0,.9),0 1px 0 rgba(0,0,0,.9),0 -1px 0 rgba(0,0,0,.9),1px 1px 0 rgba(0,0,0,.9),-1px -1px 0 rgba(0,0,0,.9),1px -1px 0 rgba(0,0,0,.9),-1px 1px 0 rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.75),0 0 16px rgba(0,0,0,.55)}
+}
+/* Panel formulir kaca gelap (diwarnai sedikit warna utama tema), menjorok keluar tepi kanan kartu. */
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-card-slot{grid-area:kartu;align-self:center;justify-self:stretch;width:auto;position:relative;z-index:2;
+  margin:clamp(18px,4vh,40px) calc(-1*var(--keluar)) clamp(18px,4vh,40px) 0}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell{width:100%;max-width:none;margin:0;padding:clamp(22px,2.6vw,34px) clamp(20px,2.4vw,32px) 22px;border-radius:26px;
+  background:linear-gradient(rgba(var(--t-utama-rgb),.16),rgba(var(--t-utama-rgb),.16)),rgba(12,15,28,.92);border:1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-crest img{filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell-head{text-align:center}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell-head h2{font-size:clamp(22px,2.2vw,28px);color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell-head p,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .role-btn:not(.active),html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .password-toggle{color:rgba(255,255,255,.74)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .role-switch,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-version{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field:focus-within{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field:focus-within{background:rgba(255,255,255,.12);border-color:var(--t-aktif);box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-field:focus-within .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .password-toggle:hover{color:var(--t-aktif)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .input,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .input:focus{background:transparent;border:0;box-shadow:none;color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .input::placeholder{color:rgba(255,255,255,.6)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell select.input option{background:var(--t-isian);color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-link,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-version{color:var(--t-aktif)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-link:hover{color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-ghost{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:rgba(255,255,255,1)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell .login-error{background:rgba(185,59,66,.24);border:1px solid rgba(255,138,148,.45);color:rgb(255,214,218)}
+html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-submit{border-radius:12px}
+/* Layar sempit: kartu memenuhi lebar, urutannya nama sekolah - salam - pita gambar - formulir
+   (menindih bawah pita gambar) - pengembang di kaki kartu. Panel tidak lagi menjorok keluar. */
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-stage{padding:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout{left:0;width:100%;min-height:0;border-radius:26px;--pad:18px;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto clamp(170px,46vw,300px) auto auto;
+    grid-template-areas:"brand" "sapa" "gambar" "kartu" "kredit";gap:0;padding:var(--pad)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout::before,
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-layout>.latar-gerak{margin:-8px calc(-1*var(--pad)) 0;border-radius:0;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 72%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 72%,transparent 100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa{margin:18px 0 0}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-sapa-salam{font-size:clamp(30px,9vw,44px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-brand-text strong{font-size:clamp(13px,3.8vw,16px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-card-slot{margin:-56px 0 0;justify-self:center;width:min(460px,100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-shell{padding:20px 16px 16px;border-radius:22px;box-shadow:0 14px 28px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit{grid-area:kredit;justify-self:center;margin:26px 0 2px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0 0 0 14px}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit::before{left:0}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-lead,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-role,html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-copy{color:var(--t-redup)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sapa"] .login-credit-name{color:var(--t-tinta)}
+}
 /* ======================================================= Tanpa papan (v1.4.42)
    Permintaan pemilik: di gaya Panel Gambar & Bingkai Sobek, logo, nama sekolah, slogan, dan
    pengembang berdiri langsung di atas gambar TANPA papan (transparan), untuk semua tema maupun
@@ -468,3 +1015,76 @@ html[data-tema][data-di-aplikasi] .pilihan-rasio .tab[aria-pressed="true"],html[
 }
 @media (max-height:520px) and (max-width:599px){.panggung-potong{height:clamp(160px,56vh,320px)}}
 @media print{[data-pemotong-gambar]{display:none!important}}
+
+/* ======================================================== Tombol timbul + kilau teknologi (v1.4.61)
+   Permintaan pemilik: semua tombol dan menu tampil timbul (berdimensi) dan bernuansa teknologi
+   saat diklik. Berlaku di halaman Masuk dan di dalam aplikasi, dengan atau tanpa tema.
+   - Timbul: lapisan ::before berisi kilap atas, bayangan bawah, dan bayang jatuh. Lapisan itu
+     berada DI BAWAH tulisan (isolation + z-index:-1), jadi tulisan tidak pernah tertutup.
+   - Kilau teknologi: kelas .tek-klik dipasang sebentar (0,6 detik) saat tombol ditekan oleh
+     src/ui/tombol-tek.js: cincin cahaya warna tema + garis sapuan cahaya. Hanya bergerak SAAT
+     diklik, tidak ada animasi yang berjalan terus, jadi tetap ringan.
+   - Warna cahaya = warna aktif tema (--t-aktif); tanpa tema = biru-toska langit bawaan.
+   - :where() membuat aturan ini berprioritas nol, sehingga tata letak/posisi tombol yang sudah
+     ada tidak pernah tergeser. */
+@media screen{
+:where(.btn,.tab,.role-btn,.nav-item,.nav-group-toggle,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item){
+  position:relative;isolation:isolate;--tek:var(--t-aktif,rgb(56,214,240));
+  transition:transform .12s ease,filter .12s ease}
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item)::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,.34),rgba(255,255,255,0) 46%,rgba(0,0,0,.08));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.14),0 2px 0 rgba(0,0,0,.08),0 5px 12px rgba(0,0,0,.14)}
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:hover:not(:disabled)){transform:translateY(-1px)}
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:active:not(:disabled)){transform:translateY(1px) scale(.985)}
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:active:not(:disabled))::before{
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.26),0 1px 0 rgba(0,0,0,.06)}
+:where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item):where(:focus-visible){
+  outline:2px solid var(--tek);outline-offset:2px}
+/* Menu samping: timbul lebih halus (daftarnya panjang); menu aktif tetap timbul penuh. */
+:where(.nav-item:not(.active),.nav-group-toggle:not(.active),.handover-row,.objective-reference-item)::before{
+  background:linear-gradient(to bottom,rgba(255,255,255,.16),rgba(255,255,255,0) 50%,rgba(0,0,0,.05));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.1),0 2px 5px rgba(0,0,0,.08)}
+/* Kilau saat diklik: cincin cahaya mengembang + sapuan garis cahaya. */
+.tek-klik::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.55) 50%,rgba(255,255,255,0) 65%) no-repeat;
+  background-size:260% 100%;animation:sapu-tek .55s ease-out forwards}
+.tek-klik{animation:cincin-tek .6s ease-out}
+@keyframes sapu-tek{from{background-position:120% 0;opacity:1}to{background-position:-40% 0;opacity:0}}
+@keyframes cincin-tek{
+  0%{outline:2px solid var(--tek);outline-offset:0}
+  100%{outline:2px solid rgba(0,0,0,0);outline-offset:7px}}
+/* v1.4.66 — Semua yang bisa diklik ikut timbul (permintaan pemilik: bukan hanya Admin/Guru).
+   Tombol MASUK, Lupa Password, ikon mata, tombol Tema, tombol menu HP, kartu kelas/mapel yang
+   bisa dipilih sudah masuk daftar di atas. Di bawah ini: kotak isian & pilihan, sakelar ON,
+   kotak centang, dan tombol pilih file. Hanya bayangan; ukuran dan posisi tidak berubah. */
+:where(.login-field){isolation:isolate}
+:where(.login-field)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,.3),rgba(255,255,255,0) 50%,rgba(0,0,0,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.08),0 2px 0 rgba(0,0,0,.05),0 4px 10px rgba(0,0,0,.1)}
+:where(.login-field:focus-within)::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.08)}
+/* Kotak isian/pilihan di dalam aplikasi (di halaman Masuk kotaknya .login-field di atas). */
+:where(.input:not(.login-shell .input):not(.password-wrap .input):not(:focus):not(:disabled),.password-wrap:not(.login-shell .password-wrap):not(:focus-within)){
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 0 rgba(0,0,0,.07),0 2px 5px rgba(0,0,0,.09)}
+/* Tautan teks Lupa Password menjadi tombol pil kecil yang timbul. */
+button.login-link{border-radius:999px;padding:7px 16px;text-decoration:none}
+/* Ikon mata: tombol bulat kecil timbul. */
+:where(.login-shell .password-toggle){border-radius:50%;width:30px;height:30px;min-height:30px;display:grid;place-items:center}
+/* Sakelar ON: pil timbul di sekeliling kotak centang + tulisan (tanpa menggeser tata letak). */
+:where(.switch){position:relative;isolation:isolate;cursor:pointer}
+:where(.switch)::before{content:"";position:absolute;inset:-4px -8px;z-index:-1;border-radius:999px;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(255,255,255,.34),rgba(255,255,255,0) 50%,rgba(0,0,0,.05));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.12)}
+/* Kotak centang & pilihan bulat: bayang timbul. */
+:where(input[type="checkbox"],input[type="radio"]){filter:drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+/* Tombol "Pilih File". */
+:where(input[type="file"])::file-selector-button{border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:7px 12px;margin-right:10px;cursor:pointer;font-weight:700;
+  color:var(--t-teks-utama,#fff);background:linear-gradient(to bottom,rgba(255,255,255,.3),rgba(255,255,255,0) 50%,rgba(0,0,0,.08)),var(--t-utama,#2fa8ff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 0 rgba(0,0,0,.16),0 2px 5px rgba(0,0,0,.16)}
+:where(input[type="file"])::file-selector-button:active{box-shadow:inset 0 2px 5px rgba(0,0,0,.25)}
+}
+@media (prefers-reduced-motion:reduce){
+  .tek-klik,.tek-klik::after{animation:none}
+  :where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item){transition:none}
+}
+@media print{.tek-klik::after{display:none}}

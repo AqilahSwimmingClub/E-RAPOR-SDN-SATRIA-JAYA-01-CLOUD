@@ -1,9 +1,12 @@
 import { CLASSES } from '../data/constants.js';
 import { dailyAttendanceRecap, semesterAttendanceRecap } from '../services/attendance.js';
 import { getAdminAssessmentStatus } from '../services/admin-status.js';
+import { getAdminReadiness, mapelTanpaCapaian } from '../services/admin-readiness.js';
+import { LABEL_STATUS_ALUR, langkahAdmin, langkahGuru } from '../services/alur-rapor.js';
 import { getReportCompleteness } from '../services/documents.js';
 import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services/master.js';
 import { getSubjectMapping } from '../services/storage.js';
+import { salamWaktu } from '../services/theme.js';
 import { listStudents } from '../services/students.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
 import { icon } from '../ui/icons.js';
@@ -62,6 +65,19 @@ function donut(parts){
     return circle;
   }).join('');
   return `<div class="dash-donut-wrap"><svg class="dash-donut" viewBox="0 0 42 42" role="img" aria-label="Rekap kehadiran"><circle class="dash-donut-track" cx="21" cy="21" r="15.9155"/>${segments}<text class="dash-donut-total" x="21" y="20.5" text-anchor="middle">${total}</text><text class="dash-donut-cap" x="21" y="25" text-anchor="middle">catatan</text></svg><ul class="dash-legend">${parts.map(part=>`<li><i class="dash-dot-${part.tone}"></i>${escapeHtml(part.name)}<b>${part.value}</b></li>`).join('')}</ul></div>`;
+}
+
+/* Panel Alur Pengerjaan Rapor (v1.4.58): langkah bernomor sesuai urutan menu, dengan status dari
+   data tersimpan. Setiap langkah adalah tombol yang membuka menunya. */
+function panelAlur(langkah,isAdmin){
+  const selesai=langkah.filter(item=>item.status==='selesai').length;
+  const wajib=langkah.filter(item=>!['opsional','info'].includes(item.status)).length;
+  const isi=langkah.map(item=>`<button type="button" class="alur-item alur-${item.status}${item.berikutnya?' is-next':''}" data-alur-route="${escapeHtml(item.route)}">
+      <span class="alur-nomor">${item.status==='selesai'?icon('check',15):item.nomor}</span>
+      <span class="alur-teks"><strong>${escapeHtml(item.judul)}</strong><small>${escapeHtml(item.ket)}</small></span>
+      <span class="alur-status">${item.berikutnya?'Kerjakan sekarang':escapeHtml(item.status==='proses'?`${item.persen}%`:LABEL_STATUS_ALUR[item.status]||'')}</span>
+    </button>`).join('');
+  return `<article class="dash-panel alur-panel" data-alur-rapor><div class="dash-panel-head"><div><h3>Alur Pengerjaan Rapor</h3><p>${isAdmin?'Persiapan sekolah oleh Admin':'Pekerjaan wali kelas'}, berurutan dari atas sesuai nomor menu di samping. Ketuk satu langkah untuk membukanya.</p></div><span class="dash-chip">${selesai}/${wajib} selesai</span></div><div class="alur-daftar" style="--baris:${Math.ceil(langkah.length/2)}">${isi}</div></article>`;
 }
 
 function panel(title,subtitle,body,extra=''){
@@ -137,20 +153,44 @@ export function renderDashboard(session){
         {name:'Alpa',value:recap.totals.Alpa,tone:'amber'}
       ]));
 
+  const langkah=isAdmin
+    ?langkahAdmin({kesiapan:getAdminReadiness(session),persenRapor:adminStatus.reportPercentage})
+    :langkahGuru({report,mapelTanpaCp:mapelTanpaCapaian(session),genap:String(session.semester).startsWith('Genap ')});
+
   /* Pita gambar tema (v1.4.27): tersembunyi pada tampilan bawaan, tampil hanya saat tema
      bergambar aktif. Murni gambar tanpa teks, jadi tidak ada tulisan yang bisa tenggelam. */
-  return el(`<div class="dash">
-    <div class="tema-pita" aria-hidden="true"></div>
-    <section class="dash-hero">
+  /* Tombol "Lanjutkan" di spanduk sapaan (gaya Pastel Ceria) = langkah alur berikutnya. */
+  const lanjut=langkah.find(item=>item.berikutnya)||null;
+  /* Tanggal hari ini untuk spanduk sapaan (v1.4.68); dihitung sekali saat dashboard dibuka. */
+  const tanggalHariIni=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  /* Gaya Dashboard (v1.4.60): setiap bagian diberi penanda dash-bagian-* supaya gaya pilihan
+     guru dapat MENYUSUN ULANG bagian lewat CSS (order) tanpa kode tambahan. Sapaan .dash-sapa
+     hanya tampil pada gaya Sapaan; teks salamnya dihitung sekali saat dashboard dibuka (tanpa
+     pewaktu, supaya ringan). Tidak ada gambar baru dan tidak ada animasi di dashboard.
+     .dash-isi (v1.4.61) membungkus isi dashboard; biasanya display:contents (tidak berpengaruh),
+     pada gaya Panggung Kaca menjadi bingkai kaca gelap di atas gambar tema. */
+  const root=el(`<div class="dash">
+    <div class="dash-sampul dash-bagian-sampul">
+      <div class="tema-pita" aria-hidden="true"></div>
+      <div class="dash-sapa"><span class="dash-sapa-tanggal">${icon('calendar',14)} ${escapeHtml(tanggalHariIni)}</span><span class="dash-sapa-salam">${escapeHtml(salamWaktu())},</span><strong class="dash-sapa-nama">${escapeHtml(profile.name)}</strong><span class="dash-sapa-ket">${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</span><span class="dash-sapa-info"><span class="dash-sapa-chip">${icon('clipboard',14)} ${escapeHtml(session.semester)}</span><span class="dash-sapa-chip">${icon(isAdmin?'settings':'users',14)} ${isAdmin?'Administrator':`Kelas ${escapeHtml(session.classId)} · ${students.length} siswa`}</span></span>${lanjut?`<button type="button" class="btn btn-primary dash-sapa-aksi" data-alur-route="${escapeHtml(lanjut.route)}">${icon('activity',17)} Lanjutkan: ${escapeHtml(lanjut.judul)}</button>`:''}</div>
+    </div>
+    <div class="dash-isi">
+    <section class="dash-hero dash-bagian-hero">
       <div class="dash-hero-text">
         <span class="dash-chip">${escapeHtml(session.semester)}</span>
         <h1>Dashboard ${escapeHtml(profile.name)}</h1>
         <p>${escapeHtml(school.name)}${isAdmin?'':` · Wali Kelas ${escapeHtml(session.classId)}`}</p>
+        <div class="dash-ringkas"><h2>Ringkasan Hari Ini</h2><p>${isAdmin?'Progres nilai, deskripsi, dan kelengkapan rapor seluruh rombel.':`Kehadiran hari ini dan kelengkapan rapor Kelas ${escapeHtml(session.classId)}.`}</p></div>
       </div>
       <div class="dash-hero-gauges">${gauges.join('')}</div>
     </section>
-    <section class="dash-stat-grid">${stats.join('')}</section>
-    <section class="dash-panel-grid">${chartPanel}${listPanel}</section>
-    <section class="dash-panel-grid dash-panel-grid-wide">${sidePanel}</section>
+    <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-alur">${panelAlur(langkah,isAdmin)}</section>
+    <section class="dash-stat-grid dash-bagian-angka">${stats.join('')}</section>
+    <section class="dash-panel-grid dash-bagian-grafik">${chartPanel}${listPanel}</section>
+    <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-samping">${sidePanel}</section>
+    <p class="dash-kutip" aria-hidden="true">Mendidik dengan Hati, Menilai dengan Teliti</p>
+    </div>
   </div>`);
+  root.querySelectorAll('[data-alur-route]').forEach(tombol=>{tombol.onclick=()=>{location.hash=tombol.dataset.alurRoute;};});
+  return root;
 }

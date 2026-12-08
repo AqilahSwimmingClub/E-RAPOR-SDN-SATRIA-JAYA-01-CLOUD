@@ -6,6 +6,7 @@ import { listLoginSemesters } from '../services/references.js';
 import { authenticate, ensureSecurityBootstrap, getSecurityStatus, recoverAdmin, resetAdminWithOwnerCode, saveSession } from '../services/auth.js';
 import { getInstallationId } from '../services/installation.js';
 import { refreshLicenseForLogin } from '../services/license.js';
+import { salamWaktu } from '../services/theme.js';
 import { icon } from '../ui/icons.js';
 import { el, escapeHtml, qs, toast } from '../ui/dom.js';
 
@@ -69,6 +70,10 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
           <strong>${escapeHtml(schoolLabel.toUpperCase())}</strong>
           <span class="login-brand-tagline">Cerdas • Berkarakter • Berprestasi</span>
         </div>
+      </div>
+      <div class="login-sapa">
+        <h1 class="login-sapa-salam" data-sapa>${escapeHtml(salamWaktu())}</h1>
+        <p class="login-sapa-teks">Selamat datang di e-Rapor. Silakan masuk untuk melanjutkan.</p>
       </div>
       <div class="login-credit">
         <span class="login-credit-lead">${escapeHtml(DEVELOPER_CREDIT_LEAD)}</span>
@@ -169,7 +174,7 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
 
   qs('.password-toggle',root).onclick=()=>{const password=qs('#password',root);const tampil=password.type==='password';password.type=tampil?'text':'password';qs('.password-toggle',root).setAttribute('aria-label',tampil?'Sembunyikan password':'Tampilkan password');};
   root.querySelector('[data-activate]').onclick=()=>onActivate?.();
-  qs('#forgot',root).onclick=()=>{if(role==='teacher'){toast('Password Guru direset oleh Admin melalui Data Pengguna.','warning');return;}if(!adminActivated){onActivate?.();return;}openAdminRecovery();};
+  qs('#forgot',root).onclick=()=>{if(role==='teacher'){toast('Password Guru direset oleh Admin melalui menu Akun Guru & Penugasan.','warning');return;}if(!adminActivated){onActivate?.();return;}openAdminRecovery();};
   qs('#loginForm',root).onsubmit=async event=>{
     event.preventDefault();
     const errorBox=qs('#loginError',root),button=root.querySelector('[data-login]');
@@ -211,5 +216,12 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
     };
   });
   refreshStatus();
+  /* Salam Kartu Sapaan mengikuti jam perangkat dan diperbarui tiap menit, jadi bila halaman
+     dibiarkan terbuka dari sore ke malam, salamnya ikut berganti. Berhenti saat halaman ditutup. */
+  const salam=qs('[data-sapa]',root);
+  const jamSalam=setInterval(()=>{
+    if(!root.isConnected){clearInterval(jamSalam);return;}
+    const baru=salamWaktu();if(salam&&salam.textContent!==baru)salam.textContent=baru;
+  },60000);
   return root;
 }

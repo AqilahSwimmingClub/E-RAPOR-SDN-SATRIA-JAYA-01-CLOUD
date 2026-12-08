@@ -34,10 +34,62 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.54 uses versionCode 93 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.54');
-  assert.equal(VERSION_CODE,93);
+test('release v1.4.71 uses versionCode 110 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.71');
+  assert.equal(VERSION_CODE,110);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.71: bingkai menyatu juga pada tampilan bawaan Langit Biru di semua gaya dashboard;
+     sudut bingkai tidak dipasang saat papan menu berupa laci. Hanya tampilan.
+
+     Rilis 1.4.70: papan menu, bilah atas, dan kaki halaman menyatu menjadi satu bingkai tanpa
+     garis pemisah. Hanya tampilan; database tidak berubah.
+
+     Rilis 1.4.69: tulisan "Dashboard" di kiri atas halaman Dashboard (Pastel Ceria, Lukisan
+     Alam) dihilangkan. Hanya tampilan; database tidak berubah.
+
+     Rilis 1.4.68: tata letak teks dashboard Pastel Ceria dirapikan (tanggal, pil info, kartu
+     angka berikon besar, ringkasan di samping kartu). Hanya tampilan; database tidak berubah.
+
+     Rilis 1.4.67: papan menu Pastel Ceria & Lukisan Alam setinggi area isi (sejajar atas-bawah).
+     Hanya tampilan; database tidak berubah.
+
+     Rilis 1.4.66: semua yang bisa diklik ikut timbul (tombol halaman Masuk, kotak isian,
+     sakelar, kotak centang, tombol pilih file). Hanya tampilan; database tidak berubah.
+
+     Rilis 1.4.65: tulisan bilah atas & kaki halaman Lukisan Alam mengikuti terang-gelap tema.
+     Hanya tampilan; database tidak berubah.
+
+     Rilis 1.4.64: warna gaya dashboard sinkron tema di semua HP (tanpa color-mix), tanpa plakat
+     atas-bawah, tulisan Keluar tidak ganda. Hanya tampilan; database tidak berubah.
+
+     Rilis 1.4.63: gaya dashboard Pastel Ceria. Hanya tampilan; tidak ada bentuk database yang
+     berubah.
+
+     Rilis 1.4.62: gaya dashboard Lukisan Alam dengan papan menu melayang; semua tombol menu
+     timbul. Hanya tampilan; tidak ada bentuk database yang berubah.
+
+     Rilis 1.4.61: gaya dashboard Panggung Kaca, gaya dashboard untuk Langit Biru, tombol timbul
+     dengan kilau saat diklik. Hanya tampilan; tidak ada bentuk database yang berubah.
+
+     Rilis 1.4.60: Gaya Dashboard (folder Klasik/Bergambar/Fokus Kerja) disimpan per perangkat di
+     preferensi tema localStorage. Tidak ada bentuk database yang berubah.
+
+     Rilis 1.4.59: menu Hak Akses Guru dihapus (hanya tampilan ulang). Tidak ada bentuk data
+     yang berubah.
+
+     Rilis 1.4.58: menu Admin & Guru disusun bernomor sesuai urutan pengerjaan rapor, panel Alur
+     Pengerjaan Rapor di Dashboard, menu ganda Mapping Mapel di Transkrip dihapus. Tidak ada
+     bentuk data yang berubah.
+
+     Rilis 1.4.57: tema dikelompokkan dalam folder (Pemandangan, Edukasi, Abstrak, Bawaan & Foto
+     Sendiri) di jendela Tema. Tidak ada bentuk data yang berubah.
+
+     Rilis 1.4.56: gaya Kartu Sapaan tanpa plakat (pengembang langsung di atas gambar, logo tanpa
+     pil putih) dan salam diperbarui tiap menit. Tidak ada bentuk data yang berubah.
+
+     Rilis 1.4.55: gaya halaman Masuk keempat "Kartu Sapaan" (salam sesuai jam + gambar tema,
+     formulir di panel gelap). Pilihan disimpan di preferensi tema; tidak ada bentuk data yang berubah.
 
      Rilis 1.4.54: pilihan Format Deskripsi Rapor (Satu kalimat / Dua bagian). Pilihan disimpan
      di `settings` yang sudah ada; tidak ada bentuk data yang berubah.
@@ -227,10 +279,10 @@ test('release v1.4.54 uses versionCode 93 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.54-FORMAT-DESKRIPSI');
-  /* Rilis sebelumnya bergeser ke 1.4.53 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.71-BINGKAI-MENYATU-SEMUA');
+  /* Rilis sebelumnya bergeser ke 1.4.70 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.53',versionCode:92});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.70',versionCode:109});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

@@ -1,6 +1,5 @@
 import { ringkasFoto } from '../services/logo-transparan.js';
 import { activateTeacherUsage, deactivateTeacherUsage, getAdminReadiness } from '../services/admin-readiness.js';
-import { getAdminAssessmentStatus } from '../services/admin-status.js';
 import { listUserAccounts, resetTeacherPassword, setTeacherActive } from '../services/auth.js';
 import { getTeacherProfile, listMasterClasses, saveTeacherProfile } from '../services/master.js';
 import { listTeacherAssignments, setTeacherAssignment } from '../services/teacher-assignments.js';
@@ -13,8 +12,10 @@ function avatar(profile){return profile.photo?`<img class="student-photo student
 const USER_SECTIONS=Object.freeze({
   teachers:{title:'Data Guru',lead:'Identitas wali kelas yang dipakai pada rapor, transkrip, dan area tanda tangan.'},
   assignments:{title:'Akun Guru & Penugasan',lead:'Admin menentukan rombel dan mata pelajaran yang menjadi hak kerja setiap Guru pada tahun pelajaran dan semester aktif.'},
-  readiness:{title:'Kesiapan Guru',lead:'Periksa kelengkapan data sebelum membuka penggunaan e-Rapor untuk Guru.'},
-  access:{title:'Hak Akses Guru',lead:'Ringkasan batas akses dan progres pekerjaan setiap Guru. Admin memantau, tanpa mengubah nilai Guru.'}
+  readiness:{title:'Kesiapan Guru',lead:'Periksa kelengkapan data sebelum membuka penggunaan e-Rapor untuk Guru.'}
+  /* v1.4.58+: halaman "Hak Akses Guru" dihapus atas permintaan pemilik. Halaman itu hanya
+     menampilkan ulang status akun, penugasan, dan progres yang sudah ada di Akun Guru &
+     Penugasan serta Status Penilaian; tidak pernah mengubah data apa pun. */
 });
 
 export function renderUsers(session,section='users'){
@@ -146,35 +147,10 @@ export function renderUsers(session,section='users'){
     };
   }
 
-  /* ------------------------------------------------ Hak Akses Guru dan progres pekerjaan */
-  async function drawAccess(){
-    view.innerHTML='<section class="card empty-state"><h3>Memuat hak akses Guru...</h3></section>';
-    try{
-      const akun=await listUserAccounts(session);
-      const status=new Map(akun.map(item=>[item.classId,item]));
-      const rows=listTeacherAssignments(session);
-      let progres=[];
-      try{progres=getAdminAssessmentStatus(session)?.classes||[];}catch{progres=[];}
-      const capaian=new Map(progres.map(item=>[item.classId,item]));
-      view.innerHTML=`<section class="card source-banner">Guru hanya dapat membuka tahun pelajaran, semester, rombel, dan mata pelajaran sesuai penugasan Admin. Pembatasan ini juga berlaku pada lapisan data, bukan sekadar menyembunyikan menu. Admin memantau progres di sini tanpa mengubah nilai Guru.</section>
-        <section class="card wide-table-card"><div class="section-head"><div><h3>Hak Akses dan Progres</h3><p>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</p></div></div>
-        <div class="table-scroll"><table class="data-table users-table"><thead><tr><th>Guru</th><th>Rombel</th><th>Mapel</th><th>Status Akun</th><th>Penilaian</th><th>Deskripsi</th><th>Kelengkapan Rapor</th></tr></thead><tbody>${rows.map(row=>{
-          const ringkas=capaian.get(row.classId)||{};
-          const akses=row.assigned?(row.active?(row.subjectIds.length?`${row.subjects.length} mapel`:'Tidak ada mapel'):'Penugasan nonaktif'):'Tanpa batas (belum ditugaskan)';
-          /* Angka progres diambil apa adanya dari Status Penilaian yang sudah ada; halaman ini
-             hanya membacanya, tidak pernah menulis nilai Guru. */
-          const rasio=(selesai,total)=>Number(total)>0?`${selesai}/${total}`:'—';
-          const lengkap=ringkas.status==='COMPLETE';
-          return `<tr><td><strong>${escapeHtml(row.teacher.name)}</strong></td><td><span class="badge badge-a">${escapeHtml(row.classId)}</span></td><td>${escapeHtml(akses)}</td><td>${status.get(row.classId)?.active?'<span class="badge badge-active">Aktif</span>':'<span class="badge badge-inactive">Nonaktif</span>'}</td><td>${escapeHtml(rasio(ringkas.scoreComplete,ringkas.scoreTotal))}</td><td>${escapeHtml(rasio(ringkas.descriptionComplete,ringkas.descriptionTotal))}</td><td>${escapeHtml(rasio(ringkas.reportCompletedItems,ringkas.reportTotalItems))}${ringkas.status?` <span class="badge ${lengkap?'badge-active':'badge-inactive'}">${lengkap?'Lengkap':'Belum'}</span>`:''}</td></tr>`;
-        }).join('')}</tbody></table></div></section>`;
-    }catch(error){view.innerHTML=`<section class="card empty-state"><h3>Hak akses gagal dimuat</h3><p>${escapeHtml(error.message)}</p></section>`;}
-  }
-
   function draw(){
     if(bagian==='teachers')drawTeachers();
     else if(bagian==='assignments')drawAssignments();
     else if(bagian==='readiness')drawReadiness();
-    else if(bagian==='access')drawAccess();
     else drawAssignments();
   }draw();return root;
 }

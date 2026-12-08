@@ -216,7 +216,7 @@ export function renderPrint(session,initialTab='ledger'){
   function bindCoverLogos(){
     view.querySelectorAll('[data-cover-logo]').forEach(image=>image.addEventListener('error',()=>{
       const slot=image.closest('.cover-logo')||image;
-      slot.replaceWith(el(`<span class="${slot.className||''} cover-logo-empty no-print">${escapeHtml(image.dataset.coverLogo)}<small>Unggah di Data Referensi → Logo dan Tanda Tangan</small></span>`));
+      slot.replaceWith(el(`<span class="${slot.className||''} cover-logo-empty no-print">${escapeHtml(image.dataset.coverLogo)}<small>Admin mengunggahnya di menu 5. Dokumen Rapor → Logo dan Tanda Tangan</small></span>`));
     },{once:true}));
   }
 

@@ -6,6 +6,7 @@ import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services
 import { APP_NAME, DEVELOPER_PHOTO, FOOTER_CREDIT } from '../data/app-identity.js';
 import { SCHOOL_PLACEHOLDER } from '../data/constants.js';
 import { bukaPemilihTema } from './theme-picker.js';
+import { pasangSejajarMenu } from './sejajar-menu.js';
 
 /* Foto pembuat e-Rapor dipakai sebagai branding aplikasi di sidebar. Foto ini TIDAK pernah
    mengikuti foto profil guru, dan hanya tampil di antarmuka, tidak pernah di kertas dokumen. */
@@ -50,10 +51,12 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
   const shell=el(`<div class="app-shell">
     <div class="drawer-backdrop hidden" data-backdrop></div>
     <aside class="sidebar" data-sidebar>
-      <div class="brand"><img class="brand-photo" src="${BRAND_PHOTO}" alt="Pembuat e-Rapor"/><div><div class="brand-title">${escapeHtml(APP_NAME)}</div><div class="brand-sub">${escapeHtml(String(school.name||'').trim()||SCHOOL_PLACEHOLDER)}</div></div></div>
+      <div class="brand"><img class="brand-photo" src="${BRAND_PHOTO}" alt="Pembuat e-Rapor"/><div><div class="brand-title">${escapeHtml(APP_NAME)}</div><div class="brand-sub">${escapeHtml(String(school.name||'').trim()||SCHOOL_PLACEHOLDER)}</div><div class="brand-sapa">Hai, ${escapeHtml(profile.name)} 👋</div></div></div>
       <nav class="nav" data-nav></nav>
       <div class="sidebar-spacer"></div>
-      <div class="sidebar-footer"><div class="nav-section" style="padding-top:0">KELUAR</div><button class="nav-item logout-btn" data-logout>${icon('logout',18)}<span>Keluar</span></button></div>
+      <div class="sidebar-footer"><button class="nav-item logout-btn" data-logout>${icon('logout',18)}<span>Keluar</span></button></div>
+      <div class="sidebar-kutip" aria-hidden="true">${icon('school',22)}<span>Mendidik dengan hati,<br/>menilai dengan teliti.</span></div>
+      <div class="sidebar-kartu">${icon('check',22)}<strong>Alur Rapor</strong><span>Lihat langkah yang perlu dikerjakan berikutnya.</span><button class="btn btn-primary btn-small" type="button" data-ke-alur>Buka Alur</button></div>
     </aside>
     <main class="main">
       <header class="topbar">
@@ -112,6 +115,13 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
   shell.querySelector('[data-tema-buka]').onclick=()=>bukaPemilihTema();
   shell.querySelector('[data-menu]').onclick=openDrawer;backdrop.onclick=closeDrawer;
   shell.querySelector('[data-logout]').onclick=()=>{clearSession();onLogout()};
+  /* Kartu "Alur Rapor" (gaya Pastel Ceria, v1.4.63): membuka Dashboard lalu menggulir ke panel
+     Alur Pengerjaan Rapor. */
+  shell.querySelector('[data-ke-alur]').onclick=()=>{
+    closeDrawer();
+    const gulir=()=>document.querySelector('[data-alur-rapor]')?.scrollIntoView({behavior:'smooth',block:'start'});
+    if(route==='dashboard')gulir();else{onNavigate('dashboard');setTimeout(gulir,450);}
+  };
   const back=shell.querySelector('[data-back]');
   if(back)back.onclick=()=>{if(window.history.length>1)window.history.back();else onNavigate('dashboard');};
 
@@ -127,6 +137,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
   lepasPendengarProfil?.();
   document.addEventListener(PROFILE_UPDATED_EVENT,perbaruiProfil);
   lepasPendengarProfil=()=>document.removeEventListener(PROFILE_UPDATED_EVENT,perbaruiProfil);
+  pasangSejajarMenu(shell);
   return shell;
 }
 function humanize(v){return String(v||'Dashboard').split('-').map(x=>x[0]?.toUpperCase()+x.slice(1)).join(' ')}
