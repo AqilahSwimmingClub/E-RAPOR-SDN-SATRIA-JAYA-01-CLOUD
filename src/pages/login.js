@@ -7,6 +7,7 @@ import { authenticate, ensureSecurityBootstrap, getSecurityStatus, recoverAdmin,
 import { getInstallationId } from '../services/installation.js';
 import { refreshLicenseForLogin } from '../services/license.js';
 import { salamWaktu } from '../services/theme.js';
+import { animasiVerifikasi } from '../ui/animasi-verifikasi.js';
 import { icon } from '../ui/icons.js';
 import { el, escapeHtml, qs, toast } from '../ui/dom.js';
 
@@ -175,10 +176,16 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
   qs('.password-toggle',root).onclick=()=>{const password=qs('#password',root);const tampil=password.type==='password';password.type=tampil?'text':'password';qs('.password-toggle',root).setAttribute('aria-label',tampil?'Sembunyikan password':'Tampilkan password');};
   root.querySelector('[data-activate]').onclick=()=>onActivate?.();
   qs('#forgot',root).onclick=()=>{if(role==='teacher'){toast('Password Guru direset oleh Admin melalui menu Akun Guru & Penugasan.','warning');return;}if(!adminActivated){onActivate?.();return;}openAdminRecovery();};
+  /* Animasi verifikasi (v1.4.73) hanya tampilan; fungsinya tidak pernah melempar galat. */
+  const animasi=animasiVerifikasi(root.querySelector('.login-shell'));
+  let sedangMasuk=false;
   qs('#loginForm',root).onsubmit=async event=>{
     event.preventDefault();
+    if(sedangMasuk)return;
+    sedangMasuk=true;
     const errorBox=qs('#loginError',root),button=root.querySelector('[data-login]');
     errorBox.classList.add('hidden');button.disabled=true;button.textContent='Memverifikasi...';
+    animasi.mulai();
     try{
       /* SETIAP percobaan masuk menyegarkan status lisensi ke server lebih dulu.
 
@@ -188,15 +195,18 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
          tidak ikut terkunci. */
       await refreshLicenseForLogin();
       const session=await authenticate({role,username:qs('#username',root).value,password:qs('#password',root).value,semester:qs('#semester',root).value});
-      saveSession(session);onSuccess(session);
+      saveSession(session);
+      await animasi.berhasil();
+      onSuccess(session);
     }catch(error){
       /* Lisensi yang tidak berlaku mengembalikan pengguna ke halaman Aktivasi Lisensi, bukan
          sekadar menampilkan pesan galat di kotak login. */
-      if(error.code==='LICENSE_BLOCKED'){onLicenseBlocked?.(error);return;}
+      if(error.code==='LICENSE_BLOCKED'){animasi.tutup();onLicenseBlocked?.(error);return;}
+      await animasi.gagal(error.message);
       errorBox.textContent=error.message;errorBox.classList.remove('hidden');
       /* Getaran sekali pada kotak galat saja, panel tetap diam. */
       errorBox.classList.remove('login-shake');void errorBox.offsetWidth;errorBox.classList.add('login-shake');
-    }finally{button.disabled=false;button.textContent='Masuk';}
+    }finally{sedangMasuk=false;button.disabled=false;button.textContent='Masuk';}
   };
   const logo=root.querySelector('[data-login-logo]');
   if(logo)logo.onerror=()=>{logo.classList.add('hidden');root.querySelector('.login-logo-fallback')?.classList.remove('hidden');};

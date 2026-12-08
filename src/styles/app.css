@@ -1678,3 +1678,72 @@ select.input option{background:#fff;color:var(--light-ink)}
 @media (max-width:720px){.tp-editor-semester{grid-template-columns:1fr}}
 @media print{.tp-semester-card,.tp-editor{display:none}}
 .cp-tag.cp-tag-libur{color:#8a5a12}
+
+/* ================================================================= ANIMASI VERIFIKASI MASUK (v1.4.73)
+
+   Lapisan .verif-lapis menutupi isi kotak masuk selama akun diperiksa (src/ui/animasi-verifikasi.js).
+   Videonya garis hitam di atas putih: dicampur "multiply" di atas gambar tema yang diburamkan,
+   sehingga garis tetap persis seperti aslinya dan hanya latarnya yang mengikuti tema. Pada tema
+   gelap video dibalik (garis putih) dan dicampur "screen". Ukuran panggung mengikuti tinggi dan
+   lebar kotak (container query) agar muat di HP landscape yang pendek sekalipun. */
+.verif-lapis{position:absolute;inset:0;z-index:30;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  padding:14px;border-radius:inherit;background:rgba(252,250,247,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  color:#3b2a20;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .35s ease,visibility 0s linear .35s;container-type:size;overflow:hidden}
+.verif-lapis.tampil{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .35s ease,visibility 0s}
+.verif-panggung{position:relative;flex:0 0 auto;width:100%;aspect-ratio:496/316;border-radius:18px;overflow:hidden;isolation:isolate;
+  box-shadow:0 10px 26px rgba(40,25,15,.28),0 0 0 4px #fff,0 0 0 5px #e2d6ca}
+@supports (width:1cqh){.verif-panggung{width:min(100%,calc((100cqh - 104px) * 1.5696))}}
+.verif-latar{position:absolute;inset:-16px;background-color:#e9e2d8;background-image:var(--t-gambar,none);
+  background-position:var(--t-posisi,center);background-size:cover;background-repeat:no-repeat;filter:blur(4px) saturate(1.05)}
+.verif-redam{position:absolute;inset:0;background:rgba(255,255,255,.38)}
+.verif-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply;pointer-events:none}
+.verif-tirai{position:absolute;inset:0;z-index:2;opacity:0;background:radial-gradient(ellipse at center,rgba(200,55,44,0) 45%,rgba(200,55,44,.45) 100%);transition:opacity .3s}
+.verif-cincin{position:absolute;left:15%;top:28%;z-index:2;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:3px solid #5fd38a;opacity:0;transform:scale(.6)}
+.verif-konfeti{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.verif-konfeti i{position:absolute;top:-10px;width:7px;height:11px;border-radius:2px;opacity:0}
+.verif-lencana{position:absolute;left:15%;top:28%;z-index:3;width:clamp(48px,17cqw,84px);height:clamp(48px,17cqw,84px);margin:0;translate:-50% -50%;border-radius:50%;display:grid;place-items:center;
+  transform:scale(0);opacity:0;box-shadow:0 10px 24px rgba(0,0,0,.28),0 0 0 6px rgba(255,255,255,.85)}
+.verif-lencana svg{width:56%;height:56%}
+.verif-ikon-ok,.verif-ikon-gagal{display:none}
+.verif-teks{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;max-width:100%;min-height:0}
+.verif-judul{font-size:15px;font-weight:800;line-height:1.25;letter-spacing:.01em}
+.verif-sub{font-size:12px;line-height:1.35;opacity:.78;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.verif-bilah{flex:0 0 auto;width:min(220px,80%);height:6px;border-radius:99px;background:rgba(80,50,30,.14);overflow:hidden}
+.verif-bilah i{display:block;height:100%;width:100%;border-radius:inherit;background:#8a5a3c;transform-origin:left center;transform:scaleX(0)}
+.verif-proses .verif-bilah i{animation:verifIsi 6s cubic-bezier(.12,.7,.25,1) forwards}
+.verif-ok .verif-judul{color:#2f7a45}.verif-gagal .verif-judul{color:#b0332a}
+.verif-ok .verif-bilah i{transform:scaleX(1);background:#2f9e59;transition:transform .4s}
+.verif-gagal .verif-bilah i{transform:scaleX(1);background:#c8372c}
+.verif-ok .verif-lencana{background:radial-gradient(circle at 35% 30%,#5fd38a,#2f9e59);animation:verifMuncul .55s cubic-bezier(.3,1.6,.5,1) forwards}
+.verif-gagal .verif-lencana{background:radial-gradient(circle at 35% 30%,#f07467,#c8372c);animation:verifMuncul .55s cubic-bezier(.3,1.6,.5,1) forwards}
+.verif-ok .verif-ikon-ok,.verif-gagal .verif-ikon-gagal{display:block}
+.verif-ok .verif-cincin{animation:verifCincin .9s ease-out .15s forwards}
+.verif-ok .verif-konfeti i{animation:verifJatuh 1.2s ease-in forwards}
+.verif-gagal .verif-tirai{opacity:1}
+.verif-gagal .verif-panggung{animation:verifGoyang .45s ease-in-out .1s}
+@keyframes verifIsi{0%{transform:scaleX(0)}100%{transform:scaleX(.92)}}
+@keyframes verifMuncul{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes verifCincin{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.4)}}
+@keyframes verifJatuh{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(260px) rotate(var(--putar,200deg))}}
+@keyframes verifGoyang{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+/* Kotak masuk yang pendek (HP landscape): teks dan jarak diringkas. */
+@container (max-height:250px){
+  .verif-lapis{gap:6px}
+  .verif-judul{font-size:13px}
+  .verif-sub{-webkit-line-clamp:1;font-size:11px}
+}
+/* Tema gelap: lapisan gelap, garis video dibalik menjadi putih. */
+html[data-tema-gelap] .verif-lapis{background:rgba(18,20,30,.94);color:#eef0f6}
+html[data-tema-gelap] .verif-redam{background:rgba(0,0,0,.30)}
+html[data-tema-gelap] .verif-video{filter:invert(1);mix-blend-mode:screen}
+html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.14),0 0 0 5px rgba(255,255,255,.08)}
+html[data-tema-gelap] .verif-bilah{background:rgba(255,255,255,.16)}
+html[data-tema-gelap] .verif-proses .verif-bilah i{background:#d9b48f}
+html[data-tema-gelap] .verif-ok .verif-judul{color:#7fe0a2}
+html[data-tema-gelap] .verif-gagal .verif-judul{color:#ff8a7e}
+@media(prefers-reduced-motion:reduce){
+  .verif-lapis,.verif-lapis.tampil{transition:none}
+  .verif-proses .verif-bilah i{animation:none;transform:scaleX(.6)}
+  .verif-ok .verif-cincin,.verif-ok .verif-konfeti i,.verif-gagal .verif-panggung{animation:none}
+  .verif-ok .verif-lencana,.verif-gagal .verif-lencana{animation:none;transform:scale(1);opacity:1}
+}
