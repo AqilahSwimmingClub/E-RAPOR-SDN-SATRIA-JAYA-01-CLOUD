@@ -4,7 +4,6 @@
    supaya tidak terlihat "pincang". Tinggi bilah atas dan kaki halaman berbeda per perangkat
    (status bar HP/tablet, ukuran huruf), jadi keduanya diukur langsung lalu disimpan sebagai
    variabel CSS --isi-atas dan --isi-bawah di <html>. Tata letaknya tetap diatur tema.css.
-   v1.4.70: --tinggi-atas (tinggi bilah atas saja) dipakai sudut bulat bingkai papan yang menyatu.
    Hanya satu pengamat ukuran yang hidup; dipasang ulang setiap tata letak digambar. */
 let pengamat=null;
 export function hitungSejajarMenu(shell,root=globalThis.document?.documentElement){
@@ -17,7 +16,6 @@ export function hitungSejajarMenu(shell,root=globalThis.document?.documentElemen
   if(!nilai.atas||!nilai.bawah)return null;
   root.style.setProperty('--isi-atas',`${nilai.atas}px`);
   root.style.setProperty('--isi-bawah',`${nilai.bawah}px`);
-  root.style.setProperty('--tinggi-atas',`${Math.round(atas.offsetHeight)}px`);
   return nilai;
 }
 export function pasangSejajarMenu(shell){

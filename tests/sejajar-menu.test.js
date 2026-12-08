@@ -40,10 +40,10 @@ test('D. v1.4.70: papan menu, bilah atas, dan kaki menyatu jadi satu bingkai (ta
   assert.match(bagian,/@media screen and \(min-width:768px\)\{/,'HP (laci) tidak berubah');
   for(const aturan of [' .sidebar{border-right-color:transparent}',' .topbar{border-bottom-color:transparent}',' .footer{border-top-color:transparent}'])
     assert.ok(bagian.includes(H+aturan),aturan);
-  assert.ok(bagian.includes(H+' .main::before{top:var(--tinggi-atas,68px);background:radial-gradient(circle at 100% 100%,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}'));
-  assert.ok(bagian.includes(H+' .main::after{bottom:var(--isi-bawah,53px);background:radial-gradient(circle at 100% 0,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}'));
+  assert.ok(bagian.includes(H+' .topbar::after{top:calc(100% + 1px);background:radial-gradient(circle at 100% 100%,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}'),'sudut atas menempel di bilah atas');
+  assert.ok(bagian.includes(H+' .footer::before{bottom:calc(100% + 1px);background:radial-gradient(circle at 100% 0,rgba(0,0,0,0) 21.5px,var(--t-papan) 22px)}'),'sudut bawah menempel di kaki');
+  assert.doesNotMatch(css,/\.main::(before|after)|--tinggi-atas/,'v1.4.72: tidak lagi memakai tinggi hasil ukur (celah 1px)');
   assert.match(bagian,/pointer-events:none/,'sudut tidak menghalangi klik');
-  assert.match(read('src/ui/sejajar-menu.js'),/setProperty\('--tinggi-atas'/);
 });
 
 test('E. v1.4.71: bingkai menyatu juga tanpa tema (Langit Biru) dan tidak dipasang saat papan menu berupa laci',()=>{
@@ -52,5 +52,5 @@ test('E. v1.4.71: bingkai menyatu juga tanpa tema (Langit Biru) dan tidak dipasa
     ' .topbar{background:var(--langit-papan);border-bottom-color:transparent}',' .footer{background:var(--langit-papan);border-top-color:transparent}'])
     assert.ok(css.includes(L+aturan),aturan);
   assert.match(css,/html\[data-di-aplikasi\]:not\(\[data-tema\]\)\{--langit-papan:rgba\(234,250,250,\.9\)\}/);
-  assert.match(css,/@media \(min-width:768px\) and \(max-width:1024px\) and \(orientation:portrait\),\(max-height:540px\) and \(orientation:landscape\) and \(max-width:1024px\)\{\nhtml\[data-di-aplikasi\] \.main::before,html\[data-di-aplikasi\] \.main::after\{display:none!important\}/);
+  assert.match(css,/@media \(min-width:768px\) and \(max-width:1024px\) and \(orientation:portrait\),\(max-height:540px\) and \(orientation:landscape\) and \(max-width:1024px\)\{\nhtml\[data-di-aplikasi\] \.topbar::after,html\[data-di-aplikasi\] \.footer::before\{display:none!important\}/);
 });
