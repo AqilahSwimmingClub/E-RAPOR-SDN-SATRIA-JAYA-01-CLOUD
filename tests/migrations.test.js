@@ -34,10 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.81 uses versionCode 120 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.81');
-  assert.equal(VERSION_CODE,120);
+test('release v1.4.82 uses versionCode 121 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.82');
+  assert.equal(VERSION_CODE,121);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.82: halaman toko /beli memakai tampilan Djawas Tech krem-arang sesuai 8 gambar
+     pemilik, tiap menu tampil sebagai panel beranimasi, tombol & papan timbul 3D, dan harga
+     lisensi Rp 150.000 tampil dari payment-config. Database tidak berubah.
 
      Rilis 1.4.81: halaman toko /beli menjadi beranda Djawas Tech bergaya pastel rapi dengan foto
      pemilik, kartu produk, layanan, dan alur kerja. Database tidak berubah.
@@ -310,10 +314,10 @@ test('release v1.4.81 uses versionCode 120 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.81-TOKO-DJAWAS');
-  /* Rilis sebelumnya bergeser ke 1.4.80 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.82-TOKO-3D');
+  /* Rilis sebelumnya bergeser ke 1.4.81 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.80',versionCode:119});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.81',versionCode:120});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

@@ -12,7 +12,7 @@ import { createLicenses } from '../server/src/licenses.js';
 import { buildOrderMessage, buildOrderPayload, newClientRef, normalizePaymentMethod, PAYMENT_CHOICES } from '../public/beli/order-form.js';
 import { downloadMeta, downloadRows } from '../public/beli/unduhan.js';
 import { orderErrorMessage } from '../public/beli/order-api.js';
-import { LICENSE_SCOPE, PAYMENT_AMOUNT_NOTE, PAYMENT_METHODS, PAYMENT_METHOD_IDS, findPaymentMethod } from '../src/data/payment-config.js';
+import { LICENSE_PRICE, LICENSE_PRICE_LABEL, LICENSE_SCOPE, PAYMENT_AMOUNT_NOTE, PAYMENT_METHODS, PAYMENT_METHOD_IDS, findPaymentMethod } from '../src/data/payment-config.js';
 import { CONTACT_WHATSAPP } from '../src/data/app-identity.js';
 
 /* WEB PEMBELIAN LISENSI 1.3.2.
@@ -276,6 +276,11 @@ test('17. Tidak ada nominal karangan di halaman pembelian',()=>{
   const sumber=read('src/data/payment-config.js');
   assert.equal(/Rp\s?\d/.test(sumber),false,'tidak ada angka rupiah yang ditanam');
   assert.match(PAYMENT_AMOUNT_NOTE,/dikonfirmasi/i,'nominal dinyatakan dikonfirmasi Developer, bukan ditebak');
+  /* v1.4.82: pemilik aplikasi menetapkan harga lisensi 150.000 rupiah dan meminta harga itu
+     tampil. Angkanya hanya ditulis sekali (LICENSE_PRICE) dan labelnya diformat dari sana. */
+  assert.equal(LICENSE_PRICE,150000);
+  assert.equal(LICENSE_PRICE_LABEL,'Rp 150.000');
+  assert.ok(PAYMENT_AMOUNT_NOTE.includes(LICENSE_PRICE_LABEL),'catatan nominal memakai label yang sama');
   const markup=read('public/beli/index.html');
   assert.equal(/Rp\s?\d[\d.]{2,}/.test(markup),false,'tidak ada harga karangan di markup');
 });

@@ -4,10 +4,10 @@
    pemilik aplikasi dan ditulis apa adanya. TIDAK ADA satu pun nomor rekening, nomor GoPay,
    atau kode QRIS yang boleh dikarang, ditebak, atau diisi dengan contoh.
 
-   NOMINAL TIDAK DITULIS DI SINI. Harga lisensi tidak pernah diberikan sebagai angka tetap,
-   jadi halaman pembelian TIDAK menampilkan angka apa pun: nominal dikonfirmasi Developer
-   lewat WhatsApp setelah pesanan masuk. Menuliskan angka karangan di halaman pembayaran akan
-   menjadi kesalahan yang menyesatkan pembeli, bukan sekadar kurang lengkap.
+   HARGA LISENSI (v1.4.82). Pemilik aplikasi menetapkan harga seratus lima puluh ribu rupiah per lisensi dan
+   meminta harga itu ditampilkan di halaman pembelian. Angkanya ditulis SATU KALI di sini
+   (LICENSE_PRICE) lalu diformat; halaman tidak menulis angka sendiri. Bila harga berubah,
+   cukup ubah LICENSE_PRICE.
 
    Berkas gambar QRIS adalah berkas asli milik pemilik aplikasi. Ia TIDAK digambar ulang,
    TIDAK diubah warnanya, TIDAK dipotong, dan TIDAK dibuatkan penggantinya. Berkas itu sudah
@@ -71,8 +71,12 @@ export const PAYMENT_METHODS=Object.freeze([
 
 export const PAYMENT_METHOD_IDS=Object.freeze(PAYMENT_METHODS.map(item=>item.id));
 
-/* Kalimat ini menggantikan angka. Ia jujur: nominal memang dikonfirmasi lewat WhatsApp. */
-export const PAYMENT_AMOUNT_NOTE='Nominal pembayaran dikonfirmasi langsung oleh Developer melalui WhatsApp setelah pesanan Anda masuk.';
+/* Harga satu lisensi dalam rupiah, ditetapkan pemilik aplikasi. */
+export const LICENSE_PRICE=150000;
+export const LICENSE_PRICE_LABEL=`Rp ${LICENSE_PRICE.toLocaleString('id-ID')}`;
+
+/* Pembayaran tetap dikonfirmasi Developer lewat WhatsApp setelah pesanan masuk. */
+export const PAYMENT_AMOUNT_NOTE=`Harga ${LICENSE_PRICE_LABEL} per lisensi. Pembayaran dikonfirmasi langsung oleh Developer melalui WhatsApp setelah pesanan Anda masuk.`;
 
 export const PAYMENT_STEPS=Object.freeze([
   'Isi formulir pemesanan sampai lengkap, lalu tekan Kirim Pesanan. Pesanan Anda tersimpan lebih dulu di server dan Anda menerima Order ID.',
