@@ -280,6 +280,11 @@ test('18. Isi promosi, alur pembelian, dan identitas pengembang tampil',()=>{
   const rasterAsing=raster.filter(src=>src!=='/assets/app-icon-192.png'&&!/^\/beli\/assets\/djawas\/[a-z0-9-]+\.webp$/.test(src));
   assert.deepEqual(rasterAsing,[],'raster hanya lambang e-Rapor dan ilustrasi Djawas Tech');
   assert.equal(raster.some(src=>/qris/i.test(src)),false,'QRIS asli hanya dipasang beli.js dari konfigurasi');
+  /* v1.4.90: permintaan pemilik, ikon tab browser toko memakai lambang Djawas Tech. */
+  assert.match(teks,/<link rel="icon" href="\/beli\/assets\/djawas\/logo-dt\.svg" type="image\/svg\+xml"\/>/);
+  assert.match(teks,/<link rel="icon" href="\/beli\/assets\/djawas\/ikon-dt-32\.png" sizes="32x32"/);
+  assert.match(teks,/<link rel="apple-touch-icon" href="\/beli\/assets\/djawas\/ikon-dt-180\.png"\/>/);
+  assert.equal(/<link rel="icon" href="\/assets\/app-icon-192\.png"/.test(teks),false,'ikon biru e-Rapor tidak dipakai lagi di toko');
   assert.match(teks,/<div class="hero-visual anim" aria-hidden="true">\s*<img class="hero-gambar" src="\/beli\/assets\/djawas\/beranda-sekolah\.webp" alt=""/);
 
   /* Enam kartu keunggulan sesuai desain final. */
