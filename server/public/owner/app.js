@@ -23,20 +23,31 @@ async function api(path,{method='GET',body=null}={}){
   return data;
 }
 
+const IKON={dashboard:'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',aktif:'M9 12l2 2 4-4M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z',
+unused:'M15 7a3 3 0 1 1-3 3M12 10l-8 8v3h3l8-8M15 7l2 2',suspended:'M10 9v6M14 9v6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+revoked:'M6 6l12 12M18 6 6 18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',developer:'M8 9l-4 3 4 3M16 9l4 3-4 3M13 6l-2 12',
+orders:'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0',customers:'M4 21v-1a5 5 0 0 1 5-5h0a5 5 0 0 1 5 5v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 11a3 3 0 1 0 0-6M20 21v-1a4 4 0 0 0-3-3.9',
+'admin-reset':'M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6',downloads:'M12 4v11M7 10l5 5 5-5M5 20h14',versions:'M4 7h16M4 12h10M4 17h7M18 15l2 2 -2 2',events:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'};
+const ikon=id=>`<svg class="lc-ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IKON[id]||IKON.dashboard}"/></svg>`;
+const MEREK='<div class="lc-merek"><i>DT</i><span>DjawasTech<small>License Center</small></span></div>';
 function lapor(teks,jenis='ok'){pesan={teks,jenis};render();}
 
 /* --------------------------------------------------------------------------- Masuk */
 
 function tampilanLogin(){
-  app.innerHTML=`<section class="card login">
-    <h1>Masuk Pemilik</h1>
-    <p class="sub">Masuk sebagai Pemilik aplikasi. Panel ini terpisah dari akun Admin Sekolah.</p>
-    <form style="margin-top:16px">
-      <div style="margin-bottom:10px"><label>Username Pemilik</label><input name="username" autocomplete="username" required/></div>
-      <div><label>Password</label><input name="password" type="password" autocomplete="current-password" required/></div>
+  app.innerHTML=`<section class="card login lc-login"><div class="lc-form">
+    <h1>Masuk</h1>
+    <form>
+      <div class="lc-isian"><label for="lc-user">Username Pemilik</label><input id="lc-user" name="username" autocomplete="username" required/></div>
+      <div class="lc-isian"><label for="lc-sandi">Password</label><div class="lc-sandi"><input id="lc-sandi" name="password" type="password" autocomplete="current-password" required/><button type="button" class="lc-mata" data-mata aria-label="Lihat password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <div class="actions"><button class="btn" type="submit">Masuk</button></div>
       ${pesan?`<div class="msg ${pesan.jenis}">${esc(pesan.teks)}</div>`:''}
-    </form></section>`;
+      <p class="lc-garis"><span>atau buka</span></p>
+      <div class="lc-sosial"><a href="/beli" target="_blank" rel="noopener" title="Toko Djawas Tech" aria-label="Toko Djawas Tech"><svg viewBox="0 0 24 24" fill="none" stroke="#3b63f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5"/></svg></a><a href="/" target="_blank" rel="noopener" title="Aplikasi e-Rapor" aria-label="Aplikasi e-Rapor"><img src="/assets/app-icon-192.png" alt="" width="22" height="22"/></a></div>
+      <p class="lc-lupa">DjawasTech License Center · khusus Pemilik</p>
+    </form></div><div class="lc-seni" aria-hidden="true"></div></section>`;
+  const mata=app.querySelector('[data-mata]');
+  mata.onclick=()=>{const k=app.querySelector('#lc-sandi');const lihat=k.type==='password';k.type=lihat?'text':'password';mata.setAttribute('aria-label',lihat?'Sembunyikan password':'Lihat password');mata.classList.toggle('aktif',lihat);};
   app.querySelector('form').onsubmit=async event=>{
     event.preventDefault();
     const tombol=event.currentTarget.querySelector('button');
@@ -53,17 +64,20 @@ function tampilanLogin(){
 
 async function render(){
   if(!token)return tampilanLogin();
-  app.innerHTML=`<div class="topbar">
-      <div><h1>DjawasTech License Center</h1><p class="sub">Kelola lisensi, perangkat, dan riwayat. Satu lisensi = satu perangkat aktif.</p></div>
-      <button class="btn ghost" data-keluar>Keluar</button>
-    </div>
-    <div class="tabs">${[['dashboard','Dashboard'],['aktif','Lisensi Aktif'],['unused','Belum Digunakan'],
+  const DAFTAR_TAB=[['dashboard','Dashboard'],['aktif','Lisensi Aktif'],['unused','Belum Digunakan'],
       ['suspended','Ditangguhkan'],['revoked','Lisensi Dicabut'],['developer','Lisensi Developer'],
       ['orders','Pesanan Lisensi'],['customers','Sekolah/Pembeli'],['admin-reset','Reset Admin Pembeli'],
-      ['downloads','Tautan Unduhan'],['versions','Versi Aplikasi'],['events','Riwayat']]
-      .map(([id,label])=>`<button class="tab ${tab===id?'active':''}" data-tab="${id}">${label}</button>`).join('')}</div>
+      ['downloads','Tautan Unduhan'],['versions','Versi Aplikasi'],['events','Riwayat']];
+  const jam=new Date().getHours(),salam=jam<11?'Selamat pagi':jam<15?'Selamat siang':jam<18?'Selamat sore':'Selamat malam';
+  app.innerHTML=`<aside class="lc-samping">${MEREK}<nav class="tabs">${DAFTAR_TAB.map(([id,label])=>`<button class="tab ${tab===id?'active':''}" data-tab="${id}" title="${label}">${ikon(id)}<span>${label}</span></button>`).join('')}</nav>
+    <a class="lc-toko" href="/beli" target="_blank" rel="noopener"><b>Toko Djawas Tech</b><small>Lihat halaman pembelian lisensi</small><span>Buka toko →</span></a></aside>
+    <div class="lc-utama"><div class="topbar">
+      <div><h1>${esc((DAFTAR_TAB.find(t=>t[0]===tab)||DAFTAR_TAB[0])[1])}</h1><p class="sub">DjawasTech License Center · Satu lisensi = satu perangkat aktif.</p></div>
+      <div class="lc-pengguna"><i>PM</i><span>Pemilik<small>DjawasTech License Center</small></span><button class="btn ghost" data-keluar>Keluar</button></div>
+    </div>
+    ${tab==='dashboard'?`<section class="lc-sapa"><div><small>${salam}, Pemilik 👋</small><h2>Kelola lisensi dengan<br/>rapi hari ini.</h2><p>Berikut ringkasan lisensi, perangkat, dan pesanan Anda.</p></div><div class="lc-kubus" aria-hidden="true"></div><blockquote>“Data rapi,<br/>sekolah tenang.”</blockquote></section>`:''}
     ${pesan?`<div class="msg ${pesan.jenis}">${esc(pesan.teks)}</div>`:''}
-    <div data-isi><p class="loading">Memuat…</p></div>`;
+    <div data-isi><p class="loading">Memuat…</p></div></div>`;
   app.querySelector('[data-keluar]').onclick=async()=>{
     try{await api('/owner/logout',{method:'POST'});}catch{}
     token='';sessionStorage.removeItem(SESSION);pesan=null;render();
@@ -113,12 +127,12 @@ async function gambarDashboard(host){
         <tbody>${daftar.slice(0,5).map(ringkas).join('')}</tbody></table>`
       :`<p class="sub">${kosong}</p>`}</div></section>`;
 
-  host.innerHTML=`<div class="stats">
+  host.innerHTML=`<div class="stats lc-stats-utama">
       ${[['Total Lisensi Pembeli',s.total],['Aktif',s.ACTIVE],['Belum Digunakan',s.UNUSED],
          ['Ditangguhkan',s.SUSPENDED],['Dicabut',s.REVOKED],['Perangkat Aktif',s.devices]]
-        .map(([label,nilai])=>`<div class="stat"><span>${label}</span><b>${nilai}</b></div>`).join('')}
+        .map(([label,nilai],i)=>`<div class="stat"><em class="lc-st-ik">${ikon(['aktif','aktif','unused','suspended','revoked','downloads'][i])}</em><span>${label}</span><b>${nilai??0}</b>${i?`<small class="lc-bagian"><i style="width:${s.total?Math.round((nilai||0)/s.total*100):0}%"></i>${s.total?Math.round((nilai||0)/s.total*100):0}% dari total</small>`:'<small class="lc-bagian lc-penuh"><i style="width:100%"></i>semua lisensi pembeli</small>'}</div>`).join('')}
     </div>
-    <section class="card"><h2>Lisensi Developer</h2>
+    <div class="lc-grid"><section class="card lc-dev"><h2>Lisensi Developer</h2>
       <p class="sub">Lisensi milik pemilik aplikasi untuk QA dan demo. TIDAK dihitung sebagai penjualan.</p>
       <div class="stats" style="margin-top:12px">
         ${[['Total Developer',dev.total],['Aktif',dev.ACTIVE||0],['Belum Digunakan',dev.UNUSED||0]]
@@ -130,7 +144,7 @@ async function gambarDashboard(host){
         :'<p class="sub">Belum ada Lisensi Developer. Buat pada halaman Lisensi Developer.</p>'}</div>
     </section>
     ${tabel('Lisensi Aktif Terbaru',aktif.licenses,'Belum ada lisensi pembeli yang aktif.')}
-    ${tabel('Lisensi Dicabut Terbaru',dicabut.licenses,'Belum ada lisensi yang dicabut.')}`;
+    ${tabel('Lisensi Dicabut Terbaru',dicabut.licenses,'Belum ada lisensi yang dicabut.')}</div>`;
 }
 
 /* ------------------------------------------------------------------------ Lisensi
