@@ -194,6 +194,13 @@ test('10. Alamat unduhan hanya diterima dari host resmi',()=>{
   for(const jahat of ['http://github.com/a.apk','https://github.com.jahat.id/a.apk',
     'https://user:sandi@github.com/a.apk','https://contoh.id/a.apk','javascript:alert(1)','',null])
     assert.equal(isOfficialDownloadUrl(jahat),false,`${jahat} ditolak`);
+  /* v1.4.80: tautan Google Drive milik Pemilik diterima; nama tiruan dan http tetap ditolak. */
+  for(const drive of ['https://drive.google.com/file/d/1AbC/view?usp=sharing',
+    'https://drive.google.com/uc?export=download&id=1AbC','https://drive.usercontent.google.com/download?id=1AbC'])
+    assert.equal(isOfficialDownloadUrl(drive),true,`${drive} diterima`);
+  for(const tiruan of ['http://drive.google.com/file/d/1AbC/view','https://drive.google.com.jahat.id/a.apk',
+    'https://docs.google.com.contoh.id/a','https://sites.google.com/a.apk','https://drive-google.com/a.apk'])
+    assert.equal(isOfficialDownloadUrl(tiruan),false,`${tiruan} ditolak`);
   /* Tidak ada satu pun jalur yang mengeksekusi isi berkas pembaruan. */
   const layanan=read('src/services/updates.js');
   for(const berbahaya of ['eval(','new Function(','import(','document.write','innerHTML'])
