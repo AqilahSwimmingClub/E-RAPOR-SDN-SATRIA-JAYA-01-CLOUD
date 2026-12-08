@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="theme-color" content="#0b1a2f"/>
+<meta name="theme-color" content="#fdf6ef"/>
 <meta name="color-scheme" content="light"/>
 <title>e-Rapor — Solusi Digital Pengelolaan Rapor Sekolah</title>
 <meta name="description" content="Kelola data siswa, penilaian, kegiatan pembelajaran, rapor dan leger sekolah dengan e-Rapor."/>
@@ -16,6 +16,7 @@
      /beli/; dengan alamat relatif, ./beli.css pada /beli akan dicari di /beli.css dan gagal,
      sehingga halaman tampil tanpa gaya sama sekali. -->
 <link rel="icon" href="/assets/app-icon-192.png" type="image/png"/>
+<link rel="preload" href="/beli/assets/djawas/dm-serif-display-400.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="stylesheet" href="/beli/beli.css"/>
 </head>
 <body>
@@ -35,8 +36,8 @@
 <header class="navbar" id="navbar">
   <div class="shell nav-isi">
     <a class="nav-merek" href="#beranda">
-      <img class="nav-logo" src="/assets/app-icon-192.png" alt="Lambang e-Rapor" width="42" height="42"/>
-      <span><strong>e-Rapor</strong><small>Solusi Digital Pengelolaan Rapor Sekolah</small></span>
+      <img class="nav-logo" src="/beli/assets/djawas/logo-dt.svg" alt="Lambang Djawas Tech" width="42" height="42"/>
+      <span><strong>Djawas Tech</strong><small>Solusi Digital Pendidikan</small></span>
     </a>
     <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Buka menu navigasi">
       <span></span><span></span><span></span>
@@ -58,14 +59,149 @@
   </div>
 </header>
 
-<!-- ------------------------------------------------------------------------------- Hero -->
-<section class="hero" id="beranda">
-  <div class="hero-glow" aria-hidden="true"></div>
-  <!-- v1.4.79: judul toko di atas ilustrasi senja (gambar latar di beli.css). -->
-  <div class="sg-judul">
-    <p class="sg-judul-besar">DJAWAS TECH</p>
-    <p class="sg-judul-kecil">SOLUSI DIGITAL PENDIDIKAN</p>
+<!-- ---------------------------------------------------- v1.4.81: beranda toko Djawas Tech -->
+<section class="dj-awal" id="beranda">
+  <div class="dj-hiasan" aria-hidden="true">
+    <svg class="dj-daun dj-daun-kiri" viewBox="0 0 120 260"><path d="M62 258C58 190 50 120 66 8" fill="none" stroke="#4fa79b" stroke-width="3" stroke-linecap="round"/><g fill="#5fb3a6"><path d="M60 214c-26-4-44-20-50-42 24 2 42 18 50 42Z"/><path d="M61 170c-24-8-38-26-40-48 22 6 36 24 40 48Z"/><path d="M62 126c-20-10-30-28-28-50 20 10 30 28 28 50Z"/></g><g fill="#7cc6b8"><path d="M62 196c24-8 40-26 44-48-22 4-38 22-44 48Z"/><path d="M63 150c22-10 34-28 34-50-20 8-32 26-34 50Z"/><path d="M64 104c18-12 26-30 22-52-18 12-26 30-22 52Z"/></g><path d="M66 60c-12-14-14-32-6-50 12 14 14 32 6 50Z" fill="#9ad6c8"/></svg>
+    <span class="dj-gumpal dj-gumpal-ungu"></span>
+    <span class="dj-titik dj-titik-a"></span><span class="dj-titik dj-titik-b"></span>
   </div>
+  <div class="shell dj-pembuka">
+    <div class="dj-pembuka-teks reveal">
+      <p class="dj-sapa">Halo! Saya Fahmi Djawas <svg viewBox="0 0 24 22" width="26" height="24" aria-hidden="true"><path d="M12 20S2 13.5 2 7.2A5 5 0 0 1 12 5a5 5 0 0 1 10 2.2C22 13.5 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></p>
+      <h2 class="dj-judul">Teknologi<br/>untuk <span>Pendidikan</span></h2>
+      <p class="dj-lead">Saya membuat aplikasi, game edukasi, dan perangkat administrasi yang
+        rapi dan mudah dipakai, supaya guru dan sekolah bisa fokus mengajar.</p>
+      <ul class="dj-chip">
+        <li class="dj-chip-ungu">RAPOR DIGITAL</li>
+        <li class="dj-chip-pink">GAME EDUKASI</li>
+        <li class="dj-chip-hijau">ADMINISTRASI</li>
+      </ul>
+    </div>
+    <div class="dj-potret reveal">
+      <span class="dj-potret-gumpal" aria-hidden="true"></span>
+      <svg class="dj-potret-garis" viewBox="0 0 420 460" aria-hidden="true"><path d="M60 120C90 40 210 10 300 50s120 160 70 250-190 140-280 90S30 200 60 120Z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/></svg>
+      <img class="dj-foto" src="/beli/assets/djawas/fahmi-djawas.webp" alt="Fahmi Djawas, pendiri Djawas Tech" width="480" height="781"/>
+      <span class="dj-stempel" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><defs><path id="dj-lingkar" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs>
+          <text><textPath href="#dj-lingkar">AYO BELAJAR · LEBIH SERU · LEBIH RAPI ·</textPath></text>
+          <path d="m60 42 5.3 11 12 1.6-8.8 8.3 2.2 11.9L60 69l-10.7 5.8 2.2-11.9-8.8-8.3 12-1.6Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="dj-kenal reveal">
+      <div class="dj-kenal-halo">
+        <svg viewBox="0 0 48 48" width="54" height="54" aria-hidden="true"><path d="M17 27V12a3 3 0 0 1 6 0v12M23 22V8a3 3 0 0 1 6 0v14M29 22V10a3 3 0 0 1 6 0v16M17 24l-2.6-3.4a3 3 0 0 0-4.8 3.6L17 35c2.5 3.6 5.6 5 10 5 6.4 0 9-4.5 9-11v-3" fill="none" stroke="#1f9e94" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10 5 7M10 5 9 2M13 8l-1-3" stroke="#f08a7e" stroke-width="2" stroke-linecap="round"/></svg>
+        <div><strong>HALO!</strong><em>Saya Fahmi</em><span>Guru &amp; Developer Edukasi</span></div>
+      </div>
+      <p class="dj-kenal-cerita">Saya membantu sekolah mewujudkan administrasi yang tertib lewat
+        aplikasi yang sederhana, aman, dan tetap berjalan tanpa internet.</p>
+      <ul class="dj-kenal-ceklis">
+        <li>Rapi &amp; Modern</li>
+        <li>Dibuat oleh Guru</li>
+        <li>Aman &amp; Terpercaya</li>
+        <li>Bisa Tanpa Internet</li>
+      </ul>
+      <div class="dj-kenal-lokasi">
+        <span>BERBASIS DI</span>
+        <em>Indonesia</em>
+        <small>&amp; melayani sekolah se-Nusantara</small>
+        <svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true"><path d="M8 30 32 16l24 14M14 27v23h36V27M27 50V38h10v12M32 16V6l9 3-9 3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 56c6-3 10 3 16 0s10 3 16 0 10 3 16 0 8 2 8 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------- Produk unggulan -->
+<section class="dj-bagian" id="produk-kami">
+  <div class="shell">
+    <h2 class="dj-kepala reveal"><span aria-hidden="true">&#8249;</span>PRODUK KAMI<span aria-hidden="true">&#8250;</span></h2>
+    <div class="dj-produk">
+      <article class="dj-kartu reveal">
+        <a class="dj-sampul dj-s1" href="#erapor">
+          <span class="dj-sampul-teks"><b>e-Rapor</b><small>RAPOR DIGITAL</small><i>Nilai, rapor &amp; leger</i></span>
+          <svg viewBox="0 0 200 150" aria-hidden="true"><rect x="38" y="22" width="132" height="86" rx="8" fill="#0f3d4c"/><rect x="45" y="29" width="118" height="72" rx="3" fill="#fff"/><rect x="52" y="36" width="42" height="6" rx="3" fill="#1f9e94"/><rect x="52" y="48" width="104" height="4" rx="2" fill="#dbe7ef"/><rect x="52" y="56" width="104" height="4" rx="2" fill="#dbe7ef"/><rect x="52" y="64" width="80" height="4" rx="2" fill="#dbe7ef"/><rect x="58" y="80" width="10" height="14" rx="2" fill="#f7c948"/><rect x="72" y="74" width="10" height="20" rx="2" fill="#f28b82"/><rect x="86" y="70" width="10" height="24" rx="2" fill="#1f9e94"/><rect x="100" y="77" width="10" height="17" rx="2" fill="#b49cf4"/><circle cx="138" cy="84" r="11" fill="none" stroke="#1f9e94" stroke-width="5"/><path d="M138 73a11 11 0 0 1 11 11" fill="none" stroke="#f7c948" stroke-width="5"/><path d="M24 108h160l-10 12H34Z" fill="#d6e4ea"/><rect x="92" y="110" width="24" height="3" rx="1.5" fill="#a9bec8"/></svg>
+        </a>
+        <p class="dj-kartu-kaki"><span class="dj-no">01.</span>e-Rapor<b class="dj-status dj-ada">Tersedia</b></p>
+      </article>
+      <article class="dj-kartu reveal">
+        <div class="dj-sampul dj-s2">
+          <span class="dj-sampul-teks"><b>Game Edukasi</b><small>INTERAKTIF</small><i>Belajar sambil bermain</i></span>
+          <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M58 62c6-10 22-12 42-12s36 2 42 12l14 36c4 12-8 20-18 12l-14-12H76l-14 12c-10 8-22 0-18-12Z" fill="#fff"/><path d="M70 68v18M61 77h18" stroke="#f28b82" stroke-width="6" stroke-linecap="round"/><circle cx="126" cy="70" r="5" fill="#1f9e94"/><circle cx="138" cy="80" r="5" fill="#f7c948"/><circle cx="114" cy="80" r="5" fill="#b49cf4"/><circle cx="126" cy="90" r="5" fill="#f28b82"/><path d="m40 30 3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#f7c948"/><path d="m164 24 2 5 5 .7-3.7 3.5.9 5-4.2-2.3-4.2 2.3.9-5-3.7-3.5 5-.7Z" fill="#fff"/><rect x="150" y="104" width="22" height="22" rx="4" fill="#1f9e94"/><text x="161" y="120" font-size="14" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial">A</text><rect x="26" y="108" width="20" height="20" rx="4" fill="#b49cf4"/><text x="36" y="123" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial">B</text></svg>
+        </div>
+        <p class="dj-kartu-kaki"><span class="dj-no">02.</span>Game Edukasi Interaktif<b class="dj-status">Segera hadir</b></p>
+      </article>
+      <article class="dj-kartu reveal">
+        <div class="dj-sampul dj-s3">
+          <span class="dj-sampul-teks"><b>Administrasi</b><small>SEKOLAH</small><i>Buku induk, absensi, surat</i></span>
+          <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M30 46h44l10 10h70a8 8 0 0 1 8 8v54a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8Z" fill="#f2b45a"/><rect x="62" y="22" width="76" height="96" rx="6" fill="#fff"/><rect x="84" y="16" width="32" height="12" rx="4" fill="#1f9e94"/><path d="m74 46 5 5 9-9M74 68l5 5 9-9M74 90l5 5 9-9" fill="none" stroke="#1f9e94" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="96" y="44" width="32" height="5" rx="2.5" fill="#e3dccf"/><rect x="96" y="66" width="32" height="5" rx="2.5" fill="#e3dccf"/><rect x="96" y="88" width="24" height="5" rx="2.5" fill="#e3dccf"/><path d="M30 76h134v42a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8Z" fill="#f7c66f"/></svg>
+        </div>
+        <p class="dj-kartu-kaki"><span class="dj-no">03.</span>Administrasi Sekolah<b class="dj-status">Segera hadir</b></p>
+      </article>
+      <article class="dj-kartu reveal">
+        <div class="dj-sampul dj-s4">
+          <span class="dj-sampul-teks"><b>Template</b><small>DOKUMEN SEKOLAH</small><i>Siap pakai, tinggal isi</i></span>
+          <svg viewBox="0 0 200 150" aria-hidden="true"><rect x="96" y="14" width="68" height="124" rx="12" fill="#1b1f4a"/><rect x="101" y="22" width="58" height="108" rx="7" fill="#fff"/><rect x="108" y="30" width="44" height="18" rx="4" fill="#1f9e94"/><text x="130" y="43" font-size="9" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial">ATP</text><rect x="108" y="54" width="44" height="4" rx="2" fill="#e1e4f2"/><rect x="108" y="62" width="34" height="4" rx="2" fill="#e1e4f2"/><rect x="108" y="74" width="20" height="20" rx="4" fill="#f28b82"/><rect x="132" y="74" width="20" height="20" rx="4" fill="#f7c948"/><rect x="108" y="98" width="44" height="22" rx="4" fill="#efeafe"/><rect x="40" y="46" width="52" height="66" rx="6" fill="#fff" transform="rotate(-8 66 79)"/><rect x="48" y="58" width="34" height="5" rx="2.5" fill="#b49cf4" transform="rotate(-8 66 79)"/><rect x="48" y="70" width="34" height="4" rx="2" fill="#e1e4f2" transform="rotate(-8 66 79)"/><rect x="48" y="80" width="26" height="4" rx="2" fill="#e1e4f2" transform="rotate(-8 66 79)"/></svg>
+        </div>
+        <p class="dj-kartu-kaki"><span class="dj-no">04.</span>Template Dokumen Sekolah<b class="dj-status">Segera hadir</b></p>
+      </article>
+      <article class="dj-kartu reveal">
+        <div class="dj-sampul dj-s5">
+          <span class="dj-sampul-teks"><b>Perangkat Ajar</b><small>MODUL &amp; ATP</small><i>Rapi sesuai kurikulum</i></span>
+          <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M100 50c-18-12-44-14-66-8v78c22-6 48-4 66 8 18-12 44-14 66-8V42c-22-6-48-4-66 8Z" fill="#fff"/><path d="M100 50v78" stroke="#e7c86a" stroke-width="3"/><path d="M46 60c14-3 30-2 42 4M46 74c14-3 30-2 42 4M46 88c14-3 30-2 42 4M112 64c12-6 28-7 42-4M112 78c12-6 28-7 42-4M112 92c12-6 28-7 42-4" stroke="#e9dcb8" stroke-width="3.4" stroke-linecap="round"/><circle cx="100" cy="24" r="13" fill="#fff6d6"/><path d="M95 36h10M96 40h8" stroke="#1b2240" stroke-width="2.4" stroke-linecap="round"/><path d="M100 4v-4M78 14l-4-3M122 14l4-3" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <p class="dj-kartu-kaki"><span class="dj-no">05.</span>Perangkat Ajar<b class="dj-status">Segera hadir</b></p>
+      </article>
+      <article class="dj-kartu reveal">
+        <div class="dj-sampul dj-s6">
+          <span class="dj-sampul-teks"><b>Media Ajar</b><small>DIGITAL</small><i>Materi kelas yang hidup</i></span>
+          <svg viewBox="0 0 200 150" aria-hidden="true"><rect x="40" y="20" width="130" height="96" rx="8" fill="#fff"/><rect x="40" y="20" width="130" height="16" rx="8" fill="#e9e4f6"/><circle cx="52" cy="28" r="3" fill="#f28b82"/><circle cx="62" cy="28" r="3" fill="#f7c948"/><circle cx="72" cy="28" r="3" fill="#1f9e94"/><rect x="50" y="44" width="62" height="62" rx="6" fill="#f6c3b8"/><path d="m74 62 18 13-18 13Z" fill="#fff"/><rect x="120" y="46" width="40" height="26" rx="4" fill="#b9e3da"/><rect x="120" y="78" width="40" height="28" rx="4" fill="#d9d1fb"/><path d="M128 66l8-8 6 6 4-4 8 8" fill="none" stroke="#1f9e94" stroke-width="2.4" stroke-linejoin="round"/></svg>
+        </div>
+        <p class="dj-kartu-kaki"><span class="dj-no">06.</span>Media Ajar Digital<b class="dj-status">Segera hadir</b></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ Layanan & proses kerja -->
+<section class="dj-bagian dj-bagian-rapat" id="layanan-kami">
+  <div class="shell">
+    <h2 class="dj-kepala dj-kepala-gelombang reveal"><span aria-hidden="true"></span>YANG KAMI KERJAKAN<span aria-hidden="true"></span></h2>
+    <ul class="dj-layanan reveal">
+      <li><span class="dj-bulat dj-b-hijau"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+        <h3>APLIKASI SEKOLAH</h3><p>Aplikasi rapor dan data sekolah yang rapi dan bisa offline.</p></li>
+      <li><span class="dj-bulat dj-b-koral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4"/><circle cx="15.5" cy="10.5" r=".8"/><circle cx="17.5" cy="12.5" r=".8"/><path d="M7 6h10a5 5 0 0 1 5 5l-1 6a2 2 0 0 1-3.4 1L15 16H9l-2.6 2A2 2 0 0 1 3 17l-1-6a5 5 0 0 1 5-5Z"/></svg></span>
+        <h3>GAME EDUKASI</h3><p>Permainan belajar yang membuat siswa betah dan semangat.</p></li>
+      <li><span class="dj-bulat dj-b-kuning"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg></span>
+        <h3>DESAIN UI/UX</h3><p>Tampilan yang jelas sehingga mudah dipahami semua guru.</p></li>
+      <li><span class="dj-bulat dj-b-hijau"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg></span>
+        <h3>ANDROID &amp; WINDOWS</h3><p>Satu aplikasi yang berjalan di HP, tablet, laptop, dan PC.</p></li>
+      <li><span class="dj-bulat dj-b-koral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+        <h3>TEMPLATE ADMINISTRASI</h3><p>Dokumen sekolah siap pakai yang tinggal diisi.</p></li>
+    </ul>
+
+    <h2 class="dj-kepala reveal"><span aria-hidden="true">&#8249;</span>ALUR KERJA KAMI<span aria-hidden="true">&#8250;</span></h2>
+    <ol class="dj-alur reveal">
+      <li><span class="dj-alur-no">01</span><span class="dj-alur-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/></svg></span>
+        <h3>KONSULTASI</h3><p>Kami dengarkan kebutuhan sekolah Anda.</p></li>
+      <li><span class="dj-alur-no dj-an-koral">02</span><span class="dj-alur-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19Z"/><path d="M13.5 6.5l4 4"/></svg></span>
+        <h3>RENCANA</h3><p>Menyusun fitur dan alur yang jelas.</p></li>
+      <li><span class="dj-alur-no">03</span><span class="dj-alur-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="12" cy="14.5" r="2.5"/></svg></span>
+        <h3>DESAIN</h3><p>Tampilan rapi yang nyaman dipakai.</p></li>
+      <li><span class="dj-alur-no dj-an-ungu">04</span><span class="dj-alur-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span>
+        <h3>PENGEMBANGAN</h3><p>Aplikasi dibuat dan diuji teliti.</p></li>
+      <li><span class="dj-alur-no">05</span><span class="dj-alur-ikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 2.5 2.5 7Z"/><path d="m10 13 4.5-4.5"/></svg></span>
+        <h3>SERAH TERIMA</h3><p>Siap dipakai, lengkap dengan panduan.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------- Produk unggulan: e-Rapor -->
+<section class="hero" id="erapor">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <p class="dj-sorot reveal"><span>Produk Unggulan</span>e-Rapor untuk Sekolah Dasar</p>
   <div class="shell hero-grid">
     <div class="hero-copy reveal">
       <span class="badge">Solusi untuk Sekolah Modern</span>
@@ -197,47 +333,6 @@
       </div>
       <p class="panggung-slogan"><strong>Satu Aplikasi</strong> untuk Semua Kebutuhan Sekolah
         <span>Modern &bull; Praktis &bull; Terpercaya</span></p>
-    </div>
-  </div>
-</section>
-
-<!-- ------------------------------------------------- v1.4.79: cerita toko bergambar senja -->
-<section class="sg-layar sg-misi" id="misi-kami">
-  <div class="sg-papan sg-papan-kiri reveal">
-    <h2>Misi Kami</h2>
-    <p>Djawas Tech membantu guru dan sekolah bekerja lebih ringan lewat aplikasi yang sederhana,
-      rapi, dan tetap bisa dipakai tanpa internet.</p>
-    <p>Dimulai dari e-Rapor, lalu game edukasi interaktif, administrasi sekolah, dan template siap
-      pakai. Semuanya dibuat oleh guru, untuk guru.</p>
-    <a class="sg-tombol" href="#form-pemesanan">Mulai Sekarang</a>
-  </div>
-</section>
-
-<section class="sg-layar sg-unggul" id="keunggulan-kami">
-  <div class="sg-papan sg-papan-kanan reveal">
-    <h2>Keunggulan Kami</h2>
-    <h3>Data Tetap Milik Sekolah</h3>
-    <p>Nilai dan data siswa tersimpan di perangkat sekolah sendiri, bukan di server lain.</p>
-    <h3>Bisa Tanpa Internet</h3>
-    <p>Aplikasi tetap berjalan saat offline. Internet hanya untuk aktivasi dan pembaruan.</p>
-    <h3>Mudah Dipakai</h3>
-    <p>Alur kerja mengikuti urutan pengerjaan rapor, dari data siswa sampai cetak leger.</p>
-  </div>
-</section>
-
-<section class="sg-produk" id="katalog-produk">
-  <div class="sg-papan sg-papan-lebar reveal">
-    <h2>Katalog Produk</h2>
-    <div class="sg-kartu-baris">
-      <article><b class="sg-label sg-ok">Tersedia</b><h3>e-Rapor</h3>
-        <p>Nilai, rapor, leger, dan cetak dalam satu aplikasi offline.</p>
-        <a class="sg-tombol sg-tombol-kecil" href="#form-pemesanan">Pesan lisensi</a></article>
-      <article><b class="sg-label">Segera hadir</b><h3>Game Edukasi Interaktif</h3>
-        <p>Kuis dan permainan belajar untuk kelas 1–6.</p></article>
-      <article><b class="sg-label">Segera hadir</b><h3>Administrasi Sekolah</h3>
-        <p>Buku induk, absensi, surat, dan laporan sekolah.</p></article>
-      <article><b class="sg-label">Segera hadir</b><h3>Template &amp; Perangkat Ajar</h3>
-        <p>Modul ajar, ATP, dan dokumen siap pakai.</p></article>
     </div>
   </div>
 </section>
@@ -666,11 +761,36 @@
 </main>
 
 <!-- ------------------------------------------------------------------------------ Footer -->
-<!-- v1.4.79: penutup bergambar laut senja. -->
-<section class="sg-layar sg-penutup">
-  <div class="sg-penutup-isi reveal">
-    <h2>Belajar Seru, Administrasi Rapi</h2>
-    <a class="sg-tombol sg-tombol-ungu" href="#form-pemesanan">Daftarkan Sekolah Anda</a>
+<!-- v1.4.81: penutup hijau toska bergelombang dengan kartu kontak. -->
+<section class="dj-kontak" id="kontak">
+  <svg class="dj-kontak-ombak" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C160 10 300 10 470 42s330 46 520 8 330-40 450-6V90H0Z" fill="#4fb3a9"/></svg>
+  <div class="dj-hiasan" aria-hidden="true">
+    <svg class="dj-daun dj-daun-kontak" viewBox="0 0 120 260"><path d="M62 258C58 190 50 120 66 8" fill="none" stroke="#e8fbf7" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#e8fbf7" stroke-width="2.4"><path d="M60 214c-26-4-44-20-50-42 24 2 42 18 50 42Z"/><path d="M61 170c-24-8-38-26-40-48 22 6 36 24 40 48Z"/><path d="M62 126c-20-10-30-28-28-50 20 10 30 28 28 50Z"/><path d="M62 196c24-8 40-26 44-48-22 4-38 22-44 48Z"/><path d="M63 150c22-10 34-28 34-50-20 8-32 26-34 50Z"/></g></svg>
+    <span class="dj-gumpal dj-gumpal-kuning"></span>
+  </div>
+  <div class="shell dj-kontak-grid">
+    <div class="dj-kontak-ajak reveal">
+      <p class="dj-sapa dj-sapa-kuning">Ayo wujudkan</p>
+      <h2>SEKOLAH LEBIH<br/>DIGITAL<br/>BERSAMA!</h2>
+      <p>Kami senang membantu sekolah Anda bekerja lebih ringan dan rapi.</p>
+    </div>
+    <div class="dj-kontak-kartu reveal">
+      <h3>HUBUNGI KAMI <svg viewBox="0 0 24 22" width="22" height="20" aria-hidden="true"><path d="M12 20S2 13.5 2 7.2A5 5 0 0 1 12 5a5 5 0 0 1 10 2.2C22 13.5 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="2"/></svg></h3>
+      <ul>
+        <li><span class="dj-kk-ikon"><svg width="16" height="16" aria-hidden="true"><use href="#ikon-wa"/></svg></span><a data-wa-developer href="#" target="_blank" rel="noopener noreferrer">Chat WhatsApp Developer</a></li>
+        <li><span class="dj-kk-ikon"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg></span>Indonesia</li>
+        <li><span class="dj-kk-ikon"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>Siap membantu setiap hari</li>
+      </ul>
+    </div>
+    <div class="dj-kontak-belanja reveal">
+      <h3>BELANJA PRODUK</h3>
+      <div class="dj-kontak-pil">
+        <a href="#form-pemesanan">Pesan Lisensi</a>
+        <a href="#unduh">Unduh</a>
+        <a href="#tutorial">Tutorial</a>
+      </div>
+      <p class="dj-sapa dj-sapa-kuning dj-sapa-kecil">Ikuti perkembangan kami!</p>
+    </div>
   </div>
 </section>
 

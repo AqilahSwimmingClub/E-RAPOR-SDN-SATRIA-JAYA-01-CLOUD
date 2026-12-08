@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Djawas Tech">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9b6ff"/><stop offset="1" stop-color="#8b6cf0"/></linearGradient></defs>
+  <path d="M48 5c21 0 41 13 42 37 2 26-17 48-43 49C22 92 5 73 6 48 7 24 26 5 48 5Z" fill="url(#g)"/>
+  <path d="M30 24h17c14 0 24 10 24 24S61 72 47 72H30Z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M40 41h18M49 41v20" stroke="#1f9e94" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="74" cy="20" r="5" fill="#ffd36b"/>
+</svg>

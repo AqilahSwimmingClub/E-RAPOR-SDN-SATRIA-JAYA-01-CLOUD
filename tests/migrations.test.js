@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.80 uses versionCode 119 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.80');
-  assert.equal(VERSION_CODE,119);
+test('release v1.4.81 uses versionCode 120 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.81');
+  assert.equal(VERSION_CODE,120);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.81: halaman toko /beli menjadi beranda Djawas Tech bergaya pastel rapi dengan foto
+     pemilik, kartu produk, layanan, dan alur kerja. Database tidak berubah.
 
      Rilis 1.4.80: tautan Google Drive diterima sebagai alamat unduhan Versi Aplikasi (server dan
      aplikasi). Database tidak berubah.
@@ -307,10 +310,10 @@ test('release v1.4.80 uses versionCode 119 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.80-UNDUH-GDRIVE');
-  /* Rilis sebelumnya bergeser ke 1.4.79 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.81-TOKO-DJAWAS');
+  /* Rilis sebelumnya bergeser ke 1.4.80 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.79',versionCode:118});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.80',versionCode:119});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

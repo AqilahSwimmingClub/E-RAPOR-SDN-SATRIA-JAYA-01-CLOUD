@@ -267,12 +267,14 @@ test('18. Isi promosi, alur pembelian, dan identitas pengembang tampil',()=>{
     ['Offline-first','Bisa digunakan tanpa internet'],['Mudah Digunakan','Antarmuka sederhana']]){
     assert.ok(teks.includes(`<strong>${judul}</strong><small>${nota}</small>`),`trust item ${judul}`);
   }
-  /* Visual hero disusun sendiri, tanpa gambar stok maupun foto orang. Rinciannya diperiksa
-     terpisah pada test panggung tiga perangkat di bawah. */
+  /* Visual hero disusun sendiri, tanpa gambar stok. Rinciannya diperiksa terpisah pada test
+     panggung tiga perangkat di bawah. v1.4.81: atas permintaan pemilik, beranda toko Djawas
+     Tech memajang foto pemilik sendiri; selain itu tetap tidak ada raster lain. */
   assert.match(teks,/<div class="panggung">/);
   const rasterAsing=[...teks.matchAll(/<img[^>]+src="([^"]*\.(?:png|jpe?g|webp))"/gi)]
-    .map(item=>item[1]).filter(src=>src!=='/assets/app-icon-192.png');
-  assert.deepEqual(rasterAsing,[],'tidak memakai gambar stok; satu-satunya raster adalah lambang e-Rapor resmi');
+    .map(item=>item[1]).filter(src=>!['/assets/app-icon-192.png','/beli/assets/djawas/fahmi-djawas.webp'].includes(src));
+  assert.deepEqual(rasterAsing,[],'tidak memakai gambar stok; raster hanya lambang e-Rapor dan foto pemilik');
+  assert.match(teks,/<img class="dj-foto" src="\/beli\/assets\/djawas\/fahmi-djawas\.webp" alt="Fahmi Djawas, pendiri Djawas Tech"/);
 
   /* Enam kartu keunggulan sesuai desain final. */
   for(const kelompok of ['Administrasi Sekolah','Penilaian','Kegiatan Pembelajaran',
@@ -446,8 +448,10 @@ test('24. Berkas hasil build dilayani dengan tipe konten yang benar',()=>{
 
 test('25. Navbar memuat lambang aplikasi, empat menu, dan tombol Hubungi Developer',()=>{
   const teks=halaman();
-  assert.match(teks,/<img class="nav-logo" src="\/assets\/app-icon-192\.png"/,'lambang e-Rapor final, bukan logo sekolah tertentu');
-  assert.match(teks,/<span><strong>e-Rapor<\/strong><small>Solusi Digital Pengelolaan Rapor Sekolah<\/small><\/span>/);
+  /* v1.4.81: halaman /beli menjadi toko Djawas Tech; navbar memakai merek toko. Lambang
+     e-Rapor tetap di sorotan produk dan footer. */
+  assert.match(teks,/<img class="nav-logo" src="\/beli\/assets\/djawas\/logo-dt\.svg"/,'lambang toko Djawas Tech, bukan logo sekolah tertentu');
+  assert.match(teks,/<span><strong>Djawas Tech<\/strong><small>Solusi Digital Pendidikan<\/small><\/span>/);
   for(const [label,tujuan] of [['Beranda','beranda'],['Keunggulan','keunggulan'],
     ['Cara Pemesanan','cara-pemesanan'],['Tutorial','tutorial']]){
     assert.ok(teks.includes(`<a class="nav-tautan" href="#${tujuan}" data-nav="${tujuan}">${label}</a>`),
