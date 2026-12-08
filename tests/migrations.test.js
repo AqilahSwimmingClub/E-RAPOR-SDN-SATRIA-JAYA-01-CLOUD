@@ -34,10 +34,19 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.73 uses versionCode 112 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.73');
-  assert.equal(VERSION_CODE,112);
+test('release v1.4.76 uses versionCode 115 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.76');
+  assert.equal(VERSION_CODE,115);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.76: tombol lihat password di Buat Password Admin Pertama; slogan & lambang daerah
+     bawaan sekolah pertama dihapus dari halaman Masuk. Database tidak berubah.
+
+     Rilis 1.4.75: Download Backup tidak lagi gagal pada rombel yang masih menyimpan mapel
+     Seni dan Budaya lama (nonaktif). Database tidak berubah.
+
+     Rilis 1.4.74: backup otomatis Android dimatikan supaya data siswa tidak terbawa ke perangkat
+     lain; data dummy dihapus. Database tidak berubah.
 
      Rilis 1.4.73: animasi verifikasi di kotak masuk (video garis dengan latar gambar tema),
      lengkap dengan hasil berhasil (langsung ke halaman utama) dan gagal. Hanya tampilan.
@@ -285,10 +294,10 @@ test('release v1.4.73 uses versionCode 112 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.73-ANIMASI-VERIFIKASI');
-  /* Rilis sebelumnya bergeser ke 1.4.72 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.76-LIHAT-PASSWORD');
+  /* Rilis sebelumnya bergeser ke 1.4.75 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.72',versionCode:111});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.75',versionCode:114});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

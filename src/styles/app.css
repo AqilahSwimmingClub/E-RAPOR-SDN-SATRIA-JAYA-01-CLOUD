@@ -1747,3 +1747,22 @@ html[data-tema-gelap] .verif-gagal .verif-judul{color:#ff8a7e}
   .verif-ok .verif-cincin,.verif-ok .verif-konfeti i,.verif-gagal .verif-panggung{animation:none}
   .verif-ok .verif-lencana,.verif-gagal .verif-lencana{animation:none;transform:scale(1);opacity:1}
 }
+
+/* ================================================================= LIHAT PASSWORD (v1.4.76)
+   Halaman Buat Password Admin Pertama: tombol mata di dalam kolom, syarat, dan tanda cocok. */
+.sandi-wrap{position:relative}
+.sandi-wrap>.input{width:100%;padding-right:48px}
+.sandi-mata{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;
+  display:grid;place-items:center;cursor:pointer;color:var(--muted,#5b6b78);-webkit-tap-highlight-color:transparent}
+.sandi-mata:hover{background:rgba(0,0,0,.06)}
+.sandi-mata:focus-visible{outline:2px solid var(--cyan,#0b7f9c);outline-offset:1px}
+.sandi-syarat{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:12.5px;line-height:1.35;color:#7a8794}
+.sandi-syarat li{display:flex;align-items:center;gap:6px}
+.sandi-syarat li::before{content:'○';font-weight:700;flex:0 0 auto}
+.sandi-syarat li.ok{color:#2f8a4f}
+.sandi-syarat li.ok::before{content:'✓'}
+.sandi-cocok{margin-top:6px;font-size:12.5px;font-weight:600;min-height:0}
+.sandi-cocok:empty{display:none}
+.sandi-cocok.sama{color:#2f8a4f}
+.sandi-cocok.beda{color:#c0392b}
+@media(max-width:340px){.sandi-syarat{grid-template-columns:1fr}}

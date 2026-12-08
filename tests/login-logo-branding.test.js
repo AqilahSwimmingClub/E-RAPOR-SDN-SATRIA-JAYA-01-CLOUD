@@ -42,7 +42,7 @@ test('Logo sejajar dengan blok identitas dan diberi jarak rapi',()=>{
 test('Sambutan dihapus, tagline bertitik pemisah tetap tampil',()=>{
   const source=login();
   assert.doesNotMatch(source,/WELCOME/i,'tulisan besar WELCOME sudah dihapus');
-  assert.ok(source.includes('Cerdas • Berkarakter • Berprestasi'),'tagline memakai titik pemisah');
+  assert.equal(source.includes('Berkarakter'),false,'v1.4.76: slogan sekolah pertama dihapus');
   assert.equal(source.includes('>Cerdas Berkarakter Berprestasi<'),false,'tagline lama tanpa pemisah sudah diganti');
 });
 

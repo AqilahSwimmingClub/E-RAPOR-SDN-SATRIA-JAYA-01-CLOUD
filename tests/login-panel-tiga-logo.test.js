@@ -64,7 +64,7 @@ test('Tiga lambang tampil berurutan tepat di atas judul Masuk ke e-Rapor',()=>{
   assert.match(sumber,/const ministryUpload=String\(school\.ministryLogo\|\|''\)\.trim\(\);/);
   assert.match(sumber,/const regionUpload=String\(school\.regionLogo\|\|''\)\.trim\(\);/);
   assert.match(sumber,/const ministryLogo=ministryUpload\|\|'\.\/assets\/logo-tut-wuri-handayani\.png';/);
-  assert.match(sumber,/const regionLogo=regionUpload\|\|'\.\/assets\/logo-kabupaten-bekasi\.png';/);
+  assert.match(sumber,/const regionLogo=regionUpload;/,'v1.4.76: tanpa lambang daerah bawaan, hanya unggahan sekolah');
   assert.match(sumber,/const crest=schoolLogo\|\|'\.\/assets\/app-icon-192\.png';/);
   /* Tidak ada lagi lambang yang ditulis mati di dalam markup panel. */
   assert.doesNotMatch(panel,/src="\.\/assets\/logo-/,'panel tidak memasang berkas lambang secara langsung');
@@ -140,7 +140,7 @@ test('Sisa halaman Masuk tidak ikut berubah',()=>{
   const source=login(),t=css();
   const foto=source.slice(source.indexOf('<main class="login-stage">'),source.indexOf('<div class="login-card-slot">'));
   /* Header kiri, tagline, dan mekanisme latar yang dapat ditimpa tetap sama. */
-  for(const teks of ['e-Rapor','schoolLabel.toUpperCase()','Cerdas • Berkarakter • Berprestasi','class="login-logo"'])
+  for(const teks of ['e-Rapor','schoolLabel.toUpperCase()','class="login-logo"'])
     assert.ok(foto.includes(teks),`${teks} tetap berdiri langsung di atas latar`);
   assert.equal((t.match(/login-background\.webp/g)||[]).length,1,'berkas latar tetap disebut sekali');
   /* PERUBAHAN BASELINE YANG DISENGAJA DAN DIMINTA: kisi dua kolom 1.05fr/.95fr dibuang.

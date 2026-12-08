@@ -157,7 +157,7 @@ test('Login Admin, login Guru, recovery, dan aktivasi tetap berfungsi',async()=>
 
 test('Branding sekolah dan footer pengembang sesuai permintaan',()=>{
   const source=login();
-  for(const teks of ['e-Rapor','schoolLabel.toUpperCase()','Cerdas • Berkarakter • Berprestasi','DEVELOPER_CREDIT_LEAD','DEVELOPER_NAME','COPYRIGHT'])
+  for(const teks of ['e-Rapor','schoolLabel.toUpperCase()','DEVELOPER_CREDIT_LEAD','DEVELOPER_NAME','COPYRIGHT'])
     assert.ok(source.includes(teks),`branding ${teks} tampil`);
   assert.match(read('src/data/app-identity.js'),/COPYRIGHT='©\s*2026 — Semua Hak Dilindungi'/);
   assert.doesNotMatch(source,/System Architect/,'teks lama dibuang');

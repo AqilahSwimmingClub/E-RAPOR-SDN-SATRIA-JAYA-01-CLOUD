@@ -57,7 +57,7 @@ function panggung(){
   const sesi=guru();
   saveSubjectMapping(sesi,SUBJECTS_DEFAULT.map((item,index)=>({...item,active:true,order:index+1})));
   const siswa=createStudent(sesi,{classId:'5B',nis:'5B-1',nisn:'4411000001',
-    name:'Adwa Habibi Rizky',gender:'L',photo:''});
+    name:'Arka Budi Santosa',gender:'L',photo:''});
   return {sesi,siswa};
 }
 /* Kata tugas tidak dihitung sebagai pengulangan: bahasa Indonesia yang wajar memang
@@ -183,7 +183,7 @@ test('7. Seluruh kendali, teks, dan logika Masuk tidak berubah',()=>{
   for(const id of ['semester','username','password','loginForm','loginError','forgot','loginHelp'])
     assert.match(source,new RegExp(`id="${id}"`),`kontrol ${id} tetap ada`);
   for(const teks of ['Masuk ke e-Rapor','Admin','Guru / Wali Kelas','MASUK','Lupa Password?',
-    'Buat Password Admin Pertama','Cerdas • Berkarakter • Berprestasi'])
+    'Buat Password Admin Pertama'])
     assert.ok(source.includes(teks),`${teks} tetap ada`);
   for(const fungsi of ['authenticate(','saveSession(','recoverAdmin','ensureSecurityBootstrap',
     'getSecurityStatus','refreshLicenseForLogin'])
@@ -199,7 +199,7 @@ test('8. Tagline sekolah lebih tebal dan lebih kontras, tanpa diperbesar',()=>{
   assert.match(tagline,/font-weight:650/,'medium/semibold, bukan tipis');
   assert.match(tagline,/font-size:10\.5px/,'ukurannya tidak diperbesar');
   assert.match(tagline,/color:#0b6b7d/,'warnanya lebih tegas terhadap latar terang');
-  assert.ok(login().includes('Cerdas • Berkarakter • Berprestasi'),'teksnya tidak diubah');
+  assert.equal(login().includes('Berkarakter'),false,'v1.4.76: slogan sekolah pertama dihapus');
 });
 
 test('9. Identitas pengembang tetap di kiri bawah, di luar kartu Masuk',()=>{
@@ -249,7 +249,7 @@ test('11. Form Masuk tetap memuat tepat tiga logo dengan urutan yang sama',()=>{
   assert.equal((baris.match(/<img/g)||[]).length,3);
   /* Ketiganya membaca master Admin, dengan berkas bawaan sebagai cadangan. */
   assert.match(source,/const ministryLogo=ministryUpload\|\|'\.\/assets\/logo-tut-wuri-handayani\.png';/);
-  assert.match(source,/const regionLogo=regionUpload\|\|'\.\/assets\/logo-kabupaten-bekasi\.png';/);
+  assert.match(source,/const regionLogo=regionUpload;/,'v1.4.76: tanpa lambang daerah bawaan, hanya unggahan sekolah');
   assert.match(source,/const crest=schoolLogo\|\|'\.\/assets\/app-icon-192\.png';/);
   /* Rasio ekstrem tetap dipasang pada kotak berukuran tetap. */
   assert.equal((css().match(/\.login-crest-upload\{width:(\d+)px;height:\1px;margin:0\}/g)||[]).length,4);
@@ -389,12 +389,12 @@ test('18. Kartu tetap terbaca, dan tema BARU memang menyentuh seluruh kerangka',
 
 test('19. Kasus yang dilaporkan tidak lagi mengulang kata "baik"',()=>{
   const butir=[{teori:'iman kepada hari akhir serta qada dan qadar'}];
-  const teks=composeIntracurricularButirDescription({studentName:'Adwa Habibi Rizky',butir,
+  const teks=composeIntracurricularButirDescription({studentName:'Arka Budi Santosa',butir,
     jenis:'teori',predicate:'Baik'});
   assert.equal((teks.toLowerCase().match(/\bbaik\b/g)||[]).length,1,`"baik" tepat sekali — ${teks}`);
   assert.deepEqual(kataTerulang(teks),[],teks);
   assert.ok(teks.includes('iman kepada hari akhir serta qada dan qadar'),'substansi CP utuh');
-  assert.ok(teks.startsWith('Ananda Adwa Habibi Rizky ')&&teks.endsWith('.'));
+  assert.ok(teks.startsWith('Ananda Arka Budi Santosa ')&&teks.endsWith('.'));
 });
 
 test('20. Keempat predikat, Teori dan Praktik, bebas dari pengulangan kata',()=>{

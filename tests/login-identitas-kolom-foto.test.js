@@ -35,11 +35,11 @@ test('Kiri atas: logo, E-RAPOR, nama sekolah, lalu slogan menggantikan kabupaten
   const source=login();
   assert.match(source,/<span class="login-brand-app">e-Rapor<\/span>/,'baris e-Rapor tetap');
   assert.match(source,/<strong>\$\{escapeHtml\(schoolLabel\.toUpperCase\(\)\)\}<\/strong>/,'nama sekolah mengikuti identitas sekolah pengguna');
-  assert.match(source,/<span class="login-brand-tagline">Cerdas • Berkarakter • Berprestasi<\/span>/,'slogan naik ke blok identitas sekolah');
+  assert.doesNotMatch(source,/Berkarakter/,'v1.4.76: slogan sekolah pertama dihapus');
   assert.equal(source.includes('KABUPATEN BEKASI'),false,'baris kabupaten sudah dihapus');
   /* Slogan berada di blok kiri atas, bukan lagi di bagian bawah kolom foto. */
   const brand=source.match(/<div class="login-brand-text">[\s\S]*?<\/div>/);
-  assert.ok(brand&&brand[0].includes('Cerdas • Berkarakter • Berprestasi'),'slogan berada di dalam blok identitas sekolah');
+  assert.ok(brand&&!brand[0].includes('Berkarakter'),'v1.4.76: slogan sekolah pertama dihapus dari blok identitas');
 });
 
 test('Kiri bawah: identitas pembuat aplikasi lengkap dan berurutan',()=>{

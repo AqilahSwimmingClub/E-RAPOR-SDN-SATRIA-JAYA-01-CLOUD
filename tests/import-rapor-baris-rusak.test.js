@@ -11,7 +11,7 @@ import { saveSubjectMapping } from './helpers/penugasan.js';
 /* BARIS TERAKHIR DITOLAK "Rombel harus 5B. Mapel ID harus pjok." (v1.4.19).
 
    Laporan pemilik: template PJOK kelas 5B diisi di tablet, 32 baris valid tetapi baris terakhir
-   (Zamir Harliyansyah) ditolak, padahal rombel dan mapelnya benar. Nama mapel PJOK mengandung
+   (Zidan Harjono) ditolak, padahal rombel dan mapelnya benar. Nama mapel PJOK mengandung
    koma sehingga bertanda kutip; aplikasi lembar kerja memotong ujung berkas / membuang kutipnya,
    sehingga kolom Mata Pelajaran, Mapel ID, Rombel, Semester baris itu hilang atau bergeser. */
 
@@ -22,7 +22,7 @@ function siapkan(){
   invalidateDbCache();
   const session={role:'teacher',classId:'5B',academicYear:ACADEMIC_YEAR,semester:`Ganjil ${ACADEMIC_YEAR}`};
   saveSubjectMapping(session,SUBJECTS_DEFAULT.map((item,index)=>({...item,active:['pjok','agama','mtk'].includes(item.id),order:index+1})));
-  const data=[['Wiratman Alim','222301066','3151422464'],['Zaharbi Mukhlis Ibrahim','222301067','3156597843'],['Zamir Harliyansyah','222301046','3159575840']];
+  const data=[['Wira Pratama','222301066','9900000464'],['Zaki Maulana Ibrahim','222301067','9900000843'],['Zidan Harjono','222301046','9900000840']];
   const siswa=data.map(([name,nis,nisn])=>createStudent(session,{classId:'5B',nis,nisn,name,gender:'L',religion:'Islam',photo:''}));
   return {session,siswa};
 }

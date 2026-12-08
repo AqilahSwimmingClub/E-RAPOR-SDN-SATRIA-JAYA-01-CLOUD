@@ -44,16 +44,16 @@ test('Import Excel menerima format baku termasuk baris judul di atas header',()=
   const bytes=createWorkbookBytes('Data Siswa',[
     ['Data Siswa Kelas 5B'],
     STUDENT_CSV_HEADERS,
-    ['222301035','3152513003','Adwa Habibi Rizky','L','Islam','Bekasi, 4 September 2015','Sumito','','Kp. Gebang'],
+    ['222301035','9900000003','Arka Budi Santosa','L','Islam','Bekasi, 4 September 2015','Sumarno','','Kp. Gebang'],
   ]);
   const preview=previewStudentWorkbookImport(session,bytes,{classId:'5B'});
   assert.equal(preview.canCommit,true,preview.rows[0]?.errors?.join(', '));
   assert.equal(commitStudentImport(session,preview).length,1);
   const [siswa]=listStudents(session,{classId:'5B'});
-  assert.equal(siswa.name,'Adwa Habibi Rizky');
+  assert.equal(siswa.name,'Arka Budi Santosa');
   assert.equal(siswa.birthPlace,'Bekasi');
   assert.equal(siswa.birthDate,'2015-09-04');
-  assert.equal(siswa.parentName,'Sumito');
+  assert.equal(siswa.parentName,'Sumarno');
   assert.equal(siswa.religion,'Islam','agama ikut terbaca dari berkas');
 });
 

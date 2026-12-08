@@ -5,14 +5,14 @@
    diperbarui WebView masih menjalankan JavaScript lama dari cache dan revisi baru tidak
    pernah muncul. Kini kode aplikasi diambil network-first supaya berkas dari APK terbaru
    selalu menang, sedangkan aset berat tetap cache-first agar offline tetap ringan. */
-const APP_CACHE_VERSION='1.4.73-112';
+const APP_CACHE_VERSION='1.4.76-115';
 const CACHE=`erapor-satria-${APP_CACHE_VERSION}`;
 const OFFLINE_SHELL='./index.html';
 const APP_SHELL=[
   './','./index.html','./manifest.webmanifest',
   './assets/app-icon-192.png','./assets/app-icon-512.png','./assets/fahmi-djawas.jpg','./assets/vendor/xlsx.mjs',
   './assets/logo-tut-wuri-handayani.png','./assets/logo-kabupaten-bekasi.png',
-  './src/styles/app.css','./src/styles/tema.css','./src/data/themes.js','./src/services/theme.js','./src/ui/theme-picker.js','./src/ui/tombol-tek.js','./src/ui/sejajar-menu.js','./src/ui/animasi-verifikasi.js','./assets/animasi/verifikasi-masuk.mp4','./src/ui/image-cropper.js',
+  './src/styles/app.css','./src/styles/tema.css','./src/data/themes.js','./src/services/theme.js','./src/ui/theme-picker.js','./src/ui/tombol-tek.js','./src/ui/sejajar-menu.js','./src/ui/animasi-verifikasi.js','./src/ui/lihat-sandi.js','./assets/animasi/verifikasi-masuk.mp4','./src/ui/image-cropper.js',
   './assets/tema/sakura.svg','./assets/tema/malam.svg','./assets/tema/pantai.svg','./assets/tema/sekolah.svg','./assets/tema/angkasa.svg','./assets/tema/hutan.svg','./assets/tema/batik.svg',
   './assets/tema/peta.svg','./assets/tema/kibor.svg','./assets/tema/citacita.svg','./assets/tema/danau.svg','./assets/tema/pondok.svg','./assets/tema/sains.svg','./assets/tema/kimia.svg','./assets/tema/matematika.svg','./assets/tema/papantulis.svg','./assets/tema/coretan.svg','./assets/tema/doodle.svg','./assets/tema/biruilmu.svg','./assets/tema/purnama.svg','./assets/tema/negeri.svg',
   './src/app.js','./src/core/router.js','./src/data/constants.js','./src/data/navigation.js','./src/data/version.js','./src/data/activity-description.js','./src/data/app-identity.js','./src/data/license-config.js','./src/data/payment-config.js','./src/data/cocurricular.js','./src/data/extracurricular-defaults.js','./src/data/intracurricular-defaults.js','./src/data/curriculum-cp.js','./src/data/curriculum-cp-naskah.js','./src/data/cp-naskah-046-agama-pancasila.js','./src/data/cp-naskah-046-bahasa-matematika.js','./src/data/cp-naskah-046-lainnya.js','./src/data/cp-naskah-046-koding.js','./src/data/cp-naskah-sunda.js','./src/data/learning-objective-defaults.js','./src/data/version-compare.js','./src/data/update-config.js',

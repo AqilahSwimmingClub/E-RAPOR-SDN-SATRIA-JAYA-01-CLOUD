@@ -142,7 +142,7 @@ test('5. Logika Absensi, perhitungan hari, dan penyimpanannya tidak berubah',()=
   const sesi=guru();
   siapkanMapel(sesi,SUBJECTS_DEFAULT.map((item,index)=>({...item,active:true,order:index+1})));
   const siswa=createStudent(sesi,{classId:'5B',nis:'5B-1',nisn:'4411000001',
-    name:'Adwa Habibi Rizky',gender:'L',photo:''});
+    name:'Arka Budi Santosa',gender:'L',photo:''});
   saveManualAttendance(sesi,siswa.id,{Sakit:2,Izin:1,Alpa:3});
   invalidateDbCache();
   const rekap=getManualAttendance(sesi,siswa.id,{classId:'5B'});

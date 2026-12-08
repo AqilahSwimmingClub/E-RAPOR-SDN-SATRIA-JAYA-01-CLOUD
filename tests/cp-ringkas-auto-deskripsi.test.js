@@ -422,7 +422,7 @@ test('28. Baris "Kab. Bekasi, ..." tetap ada tanpa merusak kesejajaran',()=>{
   const sumber=read('src/pages/print.js');
   const blok=sumber.slice(sumber.indexOf('const barisTanggal='),
     sumber.indexOf('return `<section class="document-a4 document-sheet report-a4">'));
-  assert.match(blok,/settings\.printDateLabel\|\|`\$\{settings\.city\|\|'Bekasi'\}, \$\{DOTS\.slice\(0,18\)\}`/,
+  assert.match(blok,/settings\.printDateLabel\|\|`\$\{settings\.city\|\|DOTS\.slice\(0,12\)\}, \$\{DOTS\.slice\(0,18\)\}`/,
     '28. baris tanggal Wali Kelas dipertahankan');
   /* Ia berada di kolom Wali Kelas, dan dua kolom lain menyediakan baris kosong yang sama
      tingginya - itulah yang membuatnya tidak lagi menurunkan seluruh kolom. */

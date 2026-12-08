@@ -132,7 +132,7 @@ test('7. Backup lama bernomor per kelompok tetap diterima; berkas rusak tetap di
   useMemoryStorage();
   const sesi=guru();
   siapkanMapel(sesi,normalizeMappingOrder(SUBJECTS_DEFAULT));
-  createStudent(sesi,{classId:'5B',nis:'5B-1',nisn:'4411000001',name:'Adwa',gender:'L',photo:''});
+  createStudent(sesi,{classId:'5B',nis:'5B-1',nisn:'4411000001',name:'Arka',gender:'L',photo:''});
   const isi=buildBackup(sesi);
   const kunci=Object.keys(isi.data.subjectMappings)[0];
   /* Bentuk lama: nomor diulang per kelompok. Harus tetap diterima. */

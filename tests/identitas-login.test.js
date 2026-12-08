@@ -78,9 +78,9 @@ test('6. Panel Masuk menampilkan identitas e-Rapor, sekolah, dan slogan',()=>{
   const halaman=read('src/pages/login.js');
   assert.match(halaman,/<span class="login-brand-app">e-Rapor<\/span>/);
   assert.match(halaman,/<strong>\$\{escapeHtml\(schoolLabel\.toUpperCase\(\)\)\}<\/strong>/);
-  assert.match(halaman,/<span class="login-brand-tagline">Cerdas • Berkarakter • Berprestasi<\/span>/);
+  assert.doesNotMatch(halaman,/Berkarakter/,'v1.4.76: slogan sekolah pertama dihapus');
   assert.match(halaman,/getSchoolMaster\(\)/,'nama sekolah dibaca dari identitas sekolah pengguna');
-  assert.match(halaman,/Cerdas • Berkarakter • Berprestasi/,'slogan sekolah tampil dengan titik pemisah');
+  assert.doesNotMatch(halaman,/Berkarakter/,'v1.4.76: slogan sekolah pertama dihapus');
   /* Tidak ada nama sekolah yang ditanam di kode; yang tersedia hanya label netral. */
   assert.equal(SCHOOL_PLACEHOLDER,'Nama Sekolah');
 });

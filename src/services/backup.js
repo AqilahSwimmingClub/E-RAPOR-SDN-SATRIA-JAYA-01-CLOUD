@@ -17,7 +17,7 @@ const SCOPED_COLLECTIONS=[
   'learningObjectives','assessmentScores','cpEvidenceScores','reportScores','reportDescriptions',
   'extracurricularScores','cocurricularActivities','cocurricularScores','intracurricularActivities','intracurricularScores','publishedReports','attitudeProfiles','printSettings','homeroomNotes','promotionStatus','graduationStatus','transcriptScores'
 ];
-const LATER_COLLECTIONS=['settings','teacherAssignments','reportDateDefaults','graduationDocuments','graduationSettings','manualAttendance','cpButir','cpButirScores','cpEvidenceScores','cocurricularActivities','cocurricularScores','intracurricularActivities','intracurricularScores','dapodikSyncState','dapodikSyncLogs','dapodikMappings','publishedReports','attitudeProfiles','printSettings','homeroomNotes','promotionStatus','graduationStatus','transcriptScores'];
+const LATER_COLLECTIONS=['settings','teacherAssignments','teacherUsageActivation','reportDateDefaults','graduationDocuments','graduationSettings','manualAttendance','cpButir','cpButirScores','cpEvidenceScores','cocurricularActivities','cocurricularScores','intracurricularActivities','intracurricularScores','dapodikSyncState','dapodikSyncLogs','dapodikMappings','publishedReports','attitudeProfiles','printSettings','homeroomNotes','promotionStatus','graduationStatus','transcriptScores'];
 /* Tanggal rapor bawaan sekolah per tahun pelajaran dan semester ditetapkan Admin dan berlaku
    untuk seluruh rombel, jadi ia data global - bukan data satu rombel. Backup Guru karena itu
    tidak membawanya, sama seperti akun dan pengaturan keamanan. */
@@ -51,7 +51,10 @@ const LATER_COLLECTIONS=['settings','teacherAssignments','reportDateDefaults','g
    tidak dikenal", sehingga tidak dapat dipulihkan sama sekali. Ia global seperti akun dan
    penugasan lain, dan berada pula di LATER_COLLECTIONS supaya berkas backup lama yang belum
    memuatnya tetap dapat dipulihkan. */
-const GLOBAL_COLLECTIONS=['masterData','userAccounts','security','settings','teacherAssignments','reportDateDefaults','graduationDocuments','graduationSettings','dapodikSyncState','dapodikSyncLogs','dapodikMappings'];
+/* `teacherUsageActivation` (Admin membuka menu Guru per tahun pelajaran|semester, lihat
+   admin-readiness.js) juga global dan dulu tidak terdaftar: backup Admin sekolah yang sudah
+   membuka menu Guru ditolak "Bagian data.teacherUsageActivation tidak dikenal" (v1.4.75). */
+const GLOBAL_COLLECTIONS=['masterData','userAccounts','security','settings','teacherAssignments','teacherUsageActivation','reportDateDefaults','graduationDocuments','graduationSettings','dapodikSyncState','dapodikSyncLogs','dapodikMappings'];
 const DATA_KEYS=new Set(['schemaVersion','appSchemaVersion','appVersion','createdAt','updatedAt',...GLOBAL_COLLECTIONS,...SCOPED_COLLECTIONS,'backupHistory','migrationHistory']);
 const DANGEROUS_KEYS=new Set(['__proto__','prototype','constructor']);
 
@@ -87,10 +90,17 @@ function validateJsonValue(value,path,depth=0){
   });
 }
 
+const MAPEL_LAMA_DIIZINKAN=new Set(['seni']);
 function validateSubjectMapping(mapping,path){
   assert(Array.isArray(mapping),`${path} harus berupa daftar mata pelajaran.`);
-  assert(mapping.length===SUBJECTS_DEFAULT.length,`${path} harus memuat ${SUBJECTS_DEFAULT.length} mata pelajaran.`);
+  /* Seni dan Budaya ('seni') dihapus dari daftar bawaan sejak v1.4.27, tetapi pada rombel yang
+     sudah memakainya mapel itu sengaja hanya DINONAKTIFKAN (hapusMapelSeniDanBudaya) agar nilai
+     lamanya tidak hilang. Mapping seperti itu sah dan wajib tetap dapat di-backup/dipulihkan;
+     sebelum v1.4.75 backupnya ditolak "harus memuat 11 mata pelajaran". */
+  const lama=mapping.filter(item=>isPlainObject(item)&&MAPEL_LAMA_DIIZINKAN.has(item.id)).length;
+  assert(mapping.length===SUBJECTS_DEFAULT.length+lama,`${path} harus memuat ${SUBJECTS_DEFAULT.length} mata pelajaran.`);
   const expectedById=new Map(SUBJECTS_DEFAULT.map(item=>[item.id,item]));
+  const diizinkan=id=>expectedById.has(id)||MAPEL_LAMA_DIIZINKAN.has(id);
   const ids=new Set();
   /* URUTAN TUNGGAL sejak 1.3.2. Dulu nomor diperiksa per kelompok - tiap kelompok wajib
      bernomor 1..n sendiri. Sekarang seluruh mapel berbagi satu deret 1..N.
@@ -103,15 +113,14 @@ function validateSubjectMapping(mapping,path){
   let nomorKembar=false;
   mapping.forEach((item,index)=>{
     assert(isPlainObject(item),`${path}[${index}] tidak valid.`);
-    const expected=expectedById.get(item.id);
-    assert(expected && !ids.has(item.id),`${path} memiliki ID mata pelajaran yang tidak valid atau duplikat.`);
+    assert(diizinkan(item.id) && !ids.has(item.id),`${path} memiliki ID mata pelajaran yang tidak valid atau duplikat.`);
     assert(typeof item.name==='string' && item.name.trim(),`${path}.${item.id} tidak memiliki nama yang valid.`);
     assert(typeof item.active==='boolean',`${path}.${item.id} harus memiliki status aktif boolean.`);
     assert(Number.isInteger(item.order) && item.order>=1,`${path}.${item.id} memiliki urutan yang tidak valid.`);
     if(orders.has(item.order))nomorKembar=true;
     ids.add(item.id);orders.add(item.order);
   });
-  assert(ids.size===expectedById.size,`${path} tidak memuat seluruh mata pelajaran wajib.`);
+  assert([...expectedById.keys()].every(id=>ids.has(id)),`${path} tidak memuat seluruh mata pelajaran wajib.`);
   /* Nomor yang sudah tunggal wajib benar-benar berderet 1..N.
 
      Nomor yang kembar HANYA dimaafkan bila bentuknya memang penomoran lama per kelompok:

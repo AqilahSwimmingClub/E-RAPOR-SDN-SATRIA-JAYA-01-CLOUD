@@ -238,7 +238,7 @@ test('14. Identitas sekolah dan ketiga logo tetap dibaca dari master Admin',()=>
   assert.match(source,/schoolLabel=schoolName\|\|SCHOOL_PLACEHOLDER/,'label netral sebelum Setup Awal');
   assert.match(source,/<strong>\$\{escapeHtml\(schoolLabel\.toUpperCase\(\)\)\}<\/strong>/);
   assert.match(source,/<span class="login-brand-app">e-Rapor<\/span>/);
-  assert.match(source,/Cerdas • Berkarakter • Berprestasi/);
+  assert.doesNotMatch(source,/Berkarakter/,'v1.4.76: slogan sekolah pertama dihapus');
   /* Tiga logo, urutan Tut Wuri → Daerah → Sekolah, ketiganya dari master. */
   const baris=source.slice(source.indexOf('class="login-crest-row"'),source.indexOf('<h2>'));
   assert.deepEqual([...baris.matchAll(/data-crest="(\w+)"/g)].map(item=>item[1]),

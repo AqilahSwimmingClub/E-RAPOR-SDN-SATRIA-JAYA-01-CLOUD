@@ -94,9 +94,9 @@ test('CSS tidak menambah kotak, kartu, atau bingkai di belakang logo',()=>{
 
 test('Identitas header tetap, sambutan WELCOME dihapus',()=>{
   const source=read('src/pages/login.js');
-  for(const teks of ['e-Rapor','schoolLabel.toUpperCase()','Cerdas • Berkarakter • Berprestasi'])
+  for(const teks of ['e-Rapor','schoolLabel.toUpperCase()'])
     assert.ok(source.includes(teks),`${teks} tetap ada`);
   assert.doesNotMatch(source,/WELCOME/i,'tulisan WELCOME sudah dihapus');
   assert.doesNotMatch(css(),/\.login-photo-caption h1\{/,'gaya sambutan lama ikut dibersihkan');
-  assert.ok(source.includes('Cerdas • Berkarakter • Berprestasi'),'tagline tetap dipertahankan');
+  assert.equal(source.includes('Berkarakter'),false,'v1.4.76: slogan sekolah pertama dihapus');
 });
