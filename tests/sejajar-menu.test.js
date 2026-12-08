@@ -45,3 +45,12 @@ test('D. v1.4.70: papan menu, bilah atas, dan kaki menyatu jadi satu bingkai (ta
   assert.match(bagian,/pointer-events:none/,'sudut tidak menghalangi klik');
   assert.match(read('src/ui/sejajar-menu.js'),/setProperty\('--tinggi-atas'/);
 });
+
+test('E. v1.4.71: bingkai menyatu juga tanpa tema (Langit Biru) dan tidak dipasang saat papan menu berupa laci',()=>{
+  const L='html[data-di-aplikasi]:not([data-tema]):not([data-route="print"]):not([data-gaya-dashboard="ceria"]):not([data-gaya-dashboard="lukis"])';
+  for(const aturan of [' .sidebar{background:var(--langit-papan);border-right-color:transparent;box-shadow:none}',
+    ' .topbar{background:var(--langit-papan);border-bottom-color:transparent}',' .footer{background:var(--langit-papan);border-top-color:transparent}'])
+    assert.ok(css.includes(L+aturan),aturan);
+  assert.match(css,/html\[data-di-aplikasi\]:not\(\[data-tema\]\)\{--langit-papan:rgba\(234,250,250,\.9\)\}/);
+  assert.match(css,/@media \(min-width:768px\) and \(max-width:1024px\) and \(orientation:portrait\),\(max-height:540px\) and \(orientation:landscape\) and \(max-width:1024px\)\{\nhtml\[data-di-aplikasi\] \.main::before,html\[data-di-aplikasi\] \.main::after\{display:none!important\}/);
+});

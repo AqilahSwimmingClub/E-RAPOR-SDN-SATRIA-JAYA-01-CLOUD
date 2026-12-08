@@ -34,10 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.70 uses versionCode 109 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.70');
-  assert.equal(VERSION_CODE,109);
+test('release v1.4.71 uses versionCode 110 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.71');
+  assert.equal(VERSION_CODE,110);
   /* SCHEMA TETAP 5.
+
+     Rilis 1.4.71: bingkai menyatu juga pada tampilan bawaan Langit Biru di semua gaya dashboard;
+     sudut bingkai tidak dipasang saat papan menu berupa laci. Hanya tampilan.
 
      Rilis 1.4.70: papan menu, bilah atas, dan kaki halaman menyatu menjadi satu bingkai tanpa
      garis pemisah. Hanya tampilan; database tidak berubah.
@@ -276,10 +279,10 @@ test('release v1.4.70 uses versionCode 109 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.70-BINGKAI-MENYATU');
-  /* Rilis sebelumnya bergeser ke 1.4.69 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.71-BINGKAI-MENYATU-SEMUA');
+  /* Rilis sebelumnya bergeser ke 1.4.70 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.69',versionCode:108});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.70',versionCode:109});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
