@@ -1830,3 +1830,11 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 
 /* v1.4.95 keterangan bobot Sumatif Tengah Semester (opsional) */
 .weight-opsional{display:block;margin-top:5px;font-size:11px;line-height:1.35;color:var(--muted)}
+/* v1.4.97 - Enam komponen bobot tersusun rapi 3 x 2 (permintaan pemilik). Sebelumnya grid 5 kolom
+   membuat komponen ke-6 (Sumatif Akhir Semester) jatuh sendirian di baris kedua. Kartu kini sama
+   tinggi: judul di atas, kotak isian sejajar tepat di bawah judul, keterangan opsional di bawah isian. */
+.weight-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.weight-item{display:flex;flex-direction:column}
+.weight-item label{min-height:0}
+.weight-item .weight-opsional{margin-top:6px}
+@media(max-width:767px){.weight-grid{grid-template-columns:1fr 1fr}}

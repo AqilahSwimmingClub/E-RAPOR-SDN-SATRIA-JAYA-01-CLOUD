@@ -178,3 +178,25 @@ test('Halaman: bobot STS bertanda opsional dan Penilaian memberi tahu bila STS b
   const nilai=readFileSync(new URL('../src/pages/assessment.js',import.meta.url),'utf8');
   assert.match(nilai,/data-sts-belum-dipakai/);
 });
+
+test('Keempat cara katrol masuk rapor tersimpan; nilai rapor MANUAL tidak pernah dikatrol',()=>{
+  const {sesi,siswa,mapel}=panggung(3);
+  saveAssessmentSettings(sesi,mapel,{formative:20,daily:10,practice:20,scopeSummative:15,midSummative:15,semesterSummative:20,kktp:75});
+  const murni=[86,76,66];
+  siswa.forEach((s,i)=>isi(sesi,mapel,s.id,Object.fromEntries(['formative','daily','practice','scopeSummative','midSummative','semesterSummative'].map(j=>[j,murni[i]]))));
+  saveAutomaticReportScores(sesi,mapel);
+  saveManualReportScore(sesi,mapel,siswa[2].id,60);
+  const harapan={
+    none:[86,76,60],
+    minmax:[95,85,60],   /* kelas 66-86 dipetakan ke 75-95; siswa ke-3 manual */
+    points:[91,81,60],
+    kktp:[86,76,60],
+    sqrt:[93,87,60],
+  };
+  for(const [method,nilai] of Object.entries(harapan)){
+    saveKatrolSettings(sesi,mapel,{method,min:75,max:95,points:5});
+    selaraskanRaporTersimpan(sesi);
+    assert.deepEqual(siswa.map(s=>getReportScore(sesi,mapel,s.id).finalScore),nilai,`katrol ${method}`);
+  }
+  assert.equal(getReportScore(sesi,mapel,siswa[2].id).isManualOverride,true,'nilai manual tetap milik guru');
+});
