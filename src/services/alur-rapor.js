@@ -52,14 +52,14 @@ export function langkahAdmin({kesiapan,persenRapor=0}){
   const siap=(...ids)=>ids.every(id=>butir[id]?.done);
   const alasan=id=>butir[id]&&!butir[id].done?butir[id].reason:'';
   const langkah=[
-    {id:'dapodik',judul:'Ambil Data Dapodik',ket:'Opsional: isi data sekolah, guru, dan siswa otomatis dari Dapodik (aplikasi Windows).',route:'dapodik-pull',status:'opsional'},
+    {id:'dapodik',judul:'Ambil Data Dapodik',ket:'Opsional (aplikasi Windows): isi Web Service Dapodik sekali, lalu ambil data siswa dan guru per rombel.',route:'dapodik-service',status:'opsional'},
     {id:'sekolah',judul:'Data Sekolah & Kepala Sekolah',ket:alasan('school-identity')||alasan('principal')||'Identitas sekolah dan kepala sekolah lengkap.',route:'reference-school',status:siap('school-identity','principal')?'selesai':'belum'},
-    {id:'rombel',judul:'Rombel & Wali Kelas',ket:alasan('class-teachers')||'Rombel yang dipakai sudah punya wali kelas.',route:'reference-classes',status:siap('class-teachers')?'selesai':'belum'},
+    {id:'rombel',judul:'Data Guru (Wali Kelas)',ket:alasan('class-teachers')||'Rombel yang dipakai sudah punya wali kelas.',route:'reference-teachers',status:siap('class-teachers')?'selesai':'belum'},
     {id:'siswa',judul:'Data Siswa',ket:alasan('students')||'Setiap rombel yang dipakai sudah berisi siswa.',route:'reference-students',status:siap('students')?'selesai':'belum'},
     {id:'mapping',judul:'Mapping Mata Pelajaran',ket:alasan('subject-mapping')||'Setiap rombel punya mata pelajaran aktif.',route:'reference-mapping',status:siap('subject-mapping')?'selesai':'belum'},
     {id:'cp',judul:'Pembelajaran / CP & KKTP',ket:alasan('learning-objectives')||alasan('assessment-settings')||'Butir CP dan KKTP tersedia untuk semua mapel aktif.',route:'reference-learning',status:siap('learning-objectives','assessment-settings')?'selesai':'belum'},
     {id:'akun',judul:'Akun Guru & Penugasan',ket:alasan('teacher-accounts')||alasan('teacher-assignments')||'Akun dan mapel tugas setiap guru sudah aktif.',route:'teacher-assignments',status:siap('teacher-accounts','teacher-assignments')?'selesai':'belum'},
-    {id:'buka',judul:'Buka e-Rapor untuk Guru',ket:kesiapan?.active?'Guru sudah dapat mengisi nilai.':'Tekan Aktifkan e-Rapor untuk Guru setelah langkah di atas lengkap.',route:'teacher-readiness',status:kesiapan?.active?'selesai':'belum'},
+    {id:'buka',judul:'Kesiapan Guru: Buka e-Rapor untuk Guru',ket:kesiapan?.active?'Guru sudah dapat masuk ke akunnya dan mengerjakan menu Guru.':'Tekan AKTIFKAN e-RAPOR UNTUK GURU setelah langkah di atas lengkap. Setelah itu guru masuk dengan username Guru1A, Guru2A, dst.',route:'teacher-readiness',status:kesiapan?.active?'selesai':'belum'},
     {id:'dokumen',judul:'Logo, Tanda Tangan & Tanggal Rapor',ket:'Periksa logo, tanda tangan kepala sekolah, dan tanggal rapor sebelum guru mencetak.',route:'reference-branding',status:'info'},
     {id:'pantau',judul:'Pantau Penilaian Guru',ket:`Kelengkapan rapor seluruh rombel: ${persenRapor}%.`,route:'assessment-status',...statusDariPersen(persenRapor)},
     {id:'kirim',judul:'Kirim Nilai ke Dapodik',ket:'Opsional, setelah rapor seluruh rombel selesai.',route:'dapodik-push',status:'opsional'},

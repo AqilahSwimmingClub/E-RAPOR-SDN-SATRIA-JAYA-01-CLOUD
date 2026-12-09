@@ -1864,3 +1864,13 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 .rombel-chip.aktif b{background:rgba(255,255,255,.22)}
 .rombel-chip.aktif small{color:#fff}
 @media print{.rombel-chips{display:none!important}}
+
+/* v1.5.2: penanda "Langkah X dari Y" dan tombol ke langkah berikutnya pada setiap menu alur. */
+.langkah-alur{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-6px 0 12px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;background:rgba(255,255,255,.7);font-size:12.5px}
+.langkah-alur-posisi{font-weight:800;color:var(--ink);margin-right:auto}
+.langkah-alur-posisi em{font-style:normal;font-weight:600;color:var(--muted)}
+.langkah-alur .btn{text-decoration:none}
+.langkah-alur-selesai{font-weight:700;color:var(--muted)}
+.langkah-alur+.panduan-menu{margin-top:0}
+@media(max-width:767px){.langkah-alur-posisi{flex-basis:100%}.langkah-alur .btn{flex:1 1 auto;justify-content:center}}
+@media print{.langkah-alur{display:none!important}}
