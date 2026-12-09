@@ -1,6 +1,7 @@
 import { namaSemesterDapodik, normalizeDapodikDataset, semesterDapodikDariSesi } from '../services/dapodik-adapter.js';
 import { clearDapodikConfig, dapodikPlatform, getDapodikPublicConfig, pullDapodikData, pushDapodikValues, saveDapodikConfig, testDapodikConnection } from '../services/dapodik-bridge.js';
 import { MODE_GURU, applyDapodikPreview, buildDapodikPreview, buildDapodikScoreQueue, listDapodikSyncLogs, recordDapodikPushResult, retryableDapodikScores } from '../services/dapodik-sync.js';
+import { CLASSES } from '../data/constants.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -102,13 +103,31 @@ export function renderDapodik(session,mode='service'){
     };
   }
 
+  /* Pratinjau siswa ditampilkan PER ROMBEL supaya tidak memanjang sampai bawah: Admin memilih
+     rombel (1A, 1B, ... 6D) dan hanya siswa rombel itu yang tampil, sehingga kecocokan data
+     siswa tiap rombel mudah dicek. Siswa tanpa rombel yang dikenali dikumpulkan pada
+     "Perlu Diperiksa". Centang di rombel lain tetap tersimpan saat berpindah rombel. */
+  const TANPA_ROMBEL='PERIKSA';
+  const LABEL_AKSI=Object.fromEntries(ACTION_GROUPS.map(([action,judul])=>[action,judul]));
+  let rombelPratinjau='';
+  function kunciRombel(item){return CLASSES.includes(item.classId)?item.classId:TANPA_ROMBEL;}
+  function rombelDenganData(){
+    const ada=new Set(preview.students.map(kunciRombel));
+    return [...CLASSES.filter(id=>ada.has(id)),...(ada.has(TANPA_ROMBEL)?[TANPA_ROMBEL]:[])];
+  }
   function previewGroups(){
-    return ACTION_GROUPS.map(([action,judul,keterangan])=>{
-      const rows=preview.students.filter(item=>item.action===action);
-      if(!rows.length)return '';
-      const dapatDipilih=action!=='unchanged';
-      return `<section class="card dapodik-group"><div class="section-head"><div><h3>${escapeHtml(judul)}</h3><p>${escapeHtml(keterangan)}</p></div><span class="badge ${action==='conflict'?'badge-inactive':'badge-a'}">${rows.length} siswa</span></div><div class="table-scroll"><table class="data-table"><thead><tr>${dapatDipilih?'<th>Terapkan</th>':''}<th>Nama</th><th>NISN</th><th>Rombel</th><th>Catatan</th></tr></thead><tbody>${rows.map(item=>`<tr>${dapatDipilih?`<td><input type="checkbox" data-action-id="${escapeHtml(item.id)}" ${accepted.has(item.id)?'checked':''}/></td>`:''}<td><strong>${escapeHtml(item.name)}</strong></td><td>${escapeHtml(item.nisn||'—')}</td><td>${escapeHtml(item.classId||'—')}</td><td>${escapeHtml(item.reason||'—')}</td></tr>`).join('')}</tbody></table></div></section>`;
+    const daftar=rombelDenganData();
+    if(!daftar.length)return '<section class="card empty-state"><h3>Dapodik tidak mengirim data siswa</h3></section>';
+    if(!daftar.includes(rombelPratinjau))rombelPratinjau=daftar[0];
+    const tombol=daftar.map(id=>{
+      const baris=preview.students.filter(item=>kunciRombel(item)===id);
+      const baru=baris.filter(item=>item.action==='create').length;
+      return `<button type="button" class="rombel-chip${rombelPratinjau===id?' aktif':''}${id===TANPA_ROMBEL?' periksa':''}" data-rombel-pratinjau="${id}" aria-pressed="${rombelPratinjau===id}">${id===TANPA_ROMBEL?'Perlu Diperiksa':id} <b>${baris.length}</b>${baru?`<small>+${baru} baru</small>`:''}</button>`;
     }).join('');
+    const rows=preview.students.filter(item=>kunciRombel(item)===rombelPratinjau)
+      .sort((a,b)=>ACTION_GROUPS.findIndex(g=>g[0]===a.action)-ACTION_GROUPS.findIndex(g=>g[0]===b.action)||a.name.localeCompare(b.name,'id'));
+    const judul=rombelPratinjau===TANPA_ROMBEL?'Siswa Perlu Diperiksa':`Siswa Kelas ${rombelPratinjau}`;
+    return `<section class="card dapodik-group" data-pratinjau-rombel><div class="section-head"><div><h3>${escapeHtml(judul)}</h3><p>Pilih rombel untuk mencocokkan data siswanya dengan data nyata di sekolah.</p></div><span class="badge badge-a">${rows.length} siswa</span></div><nav class="rombel-chips" aria-label="Pilih rombel pratinjau">${tombol}</nav><div class="table-scroll"><table class="data-table"><thead><tr><th>Terapkan</th><th>No</th><th>Nama</th><th>NISN</th><th>JK</th><th>Status</th><th>Catatan</th></tr></thead><tbody>${rows.map((item,i)=>`<tr><td>${item.action==='unchanged'?'—':`<input type="checkbox" data-action-id="${escapeHtml(item.id)}" ${accepted.has(item.id)?'checked':''}/>`}</td><td>${i+1}</td><td><strong>${escapeHtml(item.name)}</strong></td><td>${escapeHtml(item.nisn||'—')}</td><td>${escapeHtml(item.gender||'—')}</td><td><span class="badge ${item.action==='conflict'?'badge-inactive':'badge-a'}">${escapeHtml(LABEL_AKSI[item.action]||item.action)}</span></td><td>${escapeHtml(item.reason||'—')}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
 
   function pilihanModeGuru(){
@@ -132,6 +151,7 @@ export function renderDapodik(session,mode='service'){
       ?(preview?`<section class="card dapodik-summary"><div class="section-head"><div><h3>Pratinjau Perubahan</h3><p>Tidak ada data yang berubah sampai Anda menekan Terapkan Data.</p></div><span class="badge badge-a">${preview.students.length} baris</span></div><div class="assessment-summary">${ACTION_GROUPS.map(([action,judul])=>`<article class="stat-card"><div class="stat-label">${escapeHtml(judul)}</div><div class="stat-value">${preview.counts[action]}</div></article>`).join('')}</div><div class="actions"><button class="btn btn-primary" data-apply>${icon('save',16)} Terapkan Data</button></div></section>${previewGroups()}${previewGuru()}`
         :'<section class="card empty-state"><h3>Belum ada pratinjau</h3><p>Tekan Ambil Data Dapodik untuk menarik data terbaru menjadi pratinjau. Bila ada siswa baru (kelas 1 atau pindahan), cukup tekan lagi kapan saja.</p></section>')
       :lockedNotice());
+    view.querySelectorAll('[data-rombel-pratinjau]').forEach(tombol=>tombol.onclick=()=>{rombelPratinjau=tombol.dataset.rombelPratinjau;drawPull();});
     view.querySelectorAll('[data-mode-guru]').forEach(radio=>radio.onchange=()=>{
       if(!radio.checked)return;
       modeGuru=radio.value;

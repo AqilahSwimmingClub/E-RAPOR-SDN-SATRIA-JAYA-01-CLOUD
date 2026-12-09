@@ -137,6 +137,7 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
   pastikanSiswaGenap(session,'ALL');
   const locals=periodStudents(session);
   const rombel=classMap(dataset);
+  const namaRombelDapodik=new Map((dataset.classes||[]).map(kelas=>[kelas.dapodikId,clean(kelas.name,40)]));
   const students=[];
   const tersentuh=new Set();
 
@@ -149,7 +150,7 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
       continue;
     }
     if(!classId){
-      students.push(row({...dasar,action:'conflict',localId:cocok.student?.id||'',matchedBy:cocok.kind,reason:`Rombel Dapodik ${remote.classDapodikId||'(kosong)'} tidak cocok dengan rombel 1A sampai 6D.`}));
+      students.push(row({...dasar,action:'conflict',localId:cocok.student?.id||'',matchedBy:cocok.kind,reason:remote.classDapodikId?`Rombel Dapodik "${namaRombelDapodik.get(remote.classDapodikId)||remote.classDapodikId}" tidak cocok dengan rombel 1A sampai 6D, atau ada dua rombel Dapodik dengan nama yang sama.`:'Siswa belum masuk rombel di Dapodik.'}));
       continue;
     }
     if(cocok.kind==='none'){

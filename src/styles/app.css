@@ -1850,3 +1850,17 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 [data-guru-ganda]{display:inline-block;margin-left:6px}
 [data-petunjuk-dapodik]{display:block;margin-top:4px}
 @media (max-width:720px){.dapodik-mode-pilihan{grid-template-columns:1fr}}
+
+/* v1.5.1: siswa ditampilkan per rombel (Data Siswa & pratinjau Ambil Data Dapodik). */
+.rombel-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;margin:0 0 14px}
+.card .rombel-chips{padding:0;margin:4px 0 12px}
+.card.rombel-chips{padding:10px 12px}
+.rombel-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.85);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer}
+.rombel-chip b{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.06);font-size:11px}
+.rombel-chip small{font-size:10.5px;font-weight:700;color:#1d7a46}
+.rombel-chip.kosong{opacity:.55}
+.rombel-chip.periksa{border-color:#d9a400}
+.rombel-chip.aktif{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.rombel-chip.aktif b{background:rgba(255,255,255,.22)}
+.rombel-chip.aktif small{color:#fff}
+@media print{.rombel-chips{display:none!important}}
