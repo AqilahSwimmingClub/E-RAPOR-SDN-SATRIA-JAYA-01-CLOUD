@@ -97,7 +97,7 @@ function barisImport(student,nilai){
   row[kolom('NIS')]=student.nis;row[kolom('NISN')]=student.nisn;row[kolom('Nama')]=student.name;
   row[ASSESSMENT_HEADERS.length-1]=student.id;
   row[kolom('Formatif')]=nilai.formative;
-  row[kolom('Penilaian Harian')]=nilai.daily;
+  row[kolom('Penilaian Kehadiran')]=nilai.daily;
   row[kolom('Penilaian Praktik')]=nilai.practice;
   row[kolom('Sumatif LM1')]=nilai.scopeSummative;
   row[kolom('Sumatif Akhir Semester')]=nilai.semesterSummative;

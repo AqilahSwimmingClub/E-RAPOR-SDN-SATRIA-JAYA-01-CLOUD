@@ -100,7 +100,7 @@ test('1. Penilaian Harian untuk Butir CP pertama tersimpan sebagai bukti butir i
   simpan(sesi,mapel,'daily',A.id,siswa.id,85);
   assert.equal(nilaiButir(sesi,mapel,'daily',A.id,siswa.id),85);
   assert.deepEqual(buktiButirSiswa(sesi,mapel,siswa.id).get(A.id),
-    [{assessmentType:'daily',assessmentLabel:'Penilaian Harian',score:85}]);
+    [{assessmentType:'daily',assessmentLabel:'Penilaian Kehadiran',score:85}]);
 });
 
 test('2. Penilaian Harian untuk Butir CP kedua tersimpan berdampingan',()=>{
@@ -231,7 +231,7 @@ test('15. Menyimpan ulang kombinasi yang sama memperbarui, bukan menggandakan',(
   simpan(sesi,mapel,'daily',A.id,siswa.id,87);
   assert.equal(jumlahBukti(),sesudahSatu,'jumlah catatan bukti tidak bertambah');
   assert.deepEqual(buktiButirSiswa(sesi,mapel,siswa.id).get(A.id),
-    [{assessmentType:'daily',assessmentLabel:'Penilaian Harian',score:87}]);
+    [{assessmentType:'daily',assessmentLabel:'Penilaian Kehadiran',score:87}]);
 });
 
 test('16. Butir CP berbeda menghasilkan catatan bukti tersendiri',()=>{

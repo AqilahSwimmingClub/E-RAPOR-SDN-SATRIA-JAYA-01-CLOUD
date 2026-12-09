@@ -34,11 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.94 uses versionCode 133 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.94');
-  assert.equal(VERSION_CODE,133);
+test('release v1.4.95 uses versionCode 134 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.95');
+  assert.equal(VERSION_CODE,134);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.4.95: Penilaian Harian berganti nama menjadi Penilaian Kehadiran, pilihan ketik
+     kegiatan kokurikuler sendiri dipindah ke paling atas, papan "Cara pakai menu ini" di setiap
+     menu guru, dan tombol judul halaman ditata ulang. Hanya tampilan: database tidak berubah.
      Rilis 1.4.94: Kokurikuler boleh beberapa dimensi (maks 3) dengan deskripsi satu paragraf,
      Formatif menjadi penilaian harian bertanggal per TP (jumlah bebas, rata-rata semua TP), dan
      Katrol Nilai Rapor 4 cara per mapel (bawaan tidak dikatrol, nilai murni tetap tersimpan).
@@ -357,10 +360,10 @@ test('release v1.4.94 uses versionCode 133 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.94-FORMATIF-KATROL');
-  /* Rilis sebelumnya bergeser ke 1.4.93 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.95-RAPI-MENU');
+  /* Rilis sebelumnya bergeser ke 1.4.94 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.93',versionCode:132});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.94',versionCode:133});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

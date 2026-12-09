@@ -28,7 +28,7 @@ SCOPE_SUMMATIVE_PARTS.forEach(part=>{
   [`sumatif ${part.label}`,part.label,`sumatif lingkup materi ${part.label}`,`${part.label} sumatif`].forEach(nama=>PART_BY_HEADER.set(headerKey(nama),part.id));
 });
 /* Penulisan pendek yang lazim dipakai guru tetap dikenali. */
-[['formatif','formative'],['harian','daily'],['praktik','practice'],['sumatif lingkup materi','scopeSummative'],['sumatif lingkup','scopeSummative'],['sumatif akhir','semesterSummative'],['sumatif akhir semester','semesterSummative']]
+[['formatif','formative'],['harian','daily'],['penilaian harian','daily'],['kehadiran','daily'],['nilai kehadiran','daily'],['praktik','practice'],['sumatif lingkup materi','scopeSummative'],['sumatif lingkup','scopeSummative'],['sumatif akhir','semesterSummative'],['sumatif akhir semester','semesterSummative']]
   .forEach(([label,id])=>TYPE_BY_HEADER.set(label,id));
 
 function infoRow(session,subject){

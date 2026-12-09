@@ -48,7 +48,7 @@ function awal(){useMemoryStorage();return siapkan();}
 
 const kolom=label=>ASSESSMENT_HEADERS.indexOf(label);
 const KOMPONEN=Object.freeze([
-  ['Formatif','formative'],['Penilaian Harian','daily'],['Penilaian Praktik','practice'],
+  ['Formatif','formative'],['Penilaian Kehadiran','daily'],['Penilaian Praktik','practice'],
   ['Sumatif LM1',SCOPE_SUMMATIVE_TYPE],['Sumatif Akhir Semester','semesterSummative'],
 ]);
 /* Siswa yang memang berhak atas satu mapel - mapel agama hanya milik siswa seagama. */
@@ -93,7 +93,7 @@ const SUMBER=Object.freeze([
     fillAllAssessmentScores(scope,subjectId,80,{cpButirId:butirPertama(scope,subjectId)});
   }],
   ['D. import sebelumnya',(scope,subjectId,ids)=>{
-    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:80,'Penilaian Harian':80,
+    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:80,'Penilaian Kehadiran':80,
       'Penilaian Praktik':80,'Sumatif LM1':80,'Sumatif Akhir Semester':80}])));
   }],
 ]);
@@ -107,7 +107,7 @@ for(const [namaSumber,siapkanSumber] of SUMBER){
       assert.ok(ids.length,`${subjectId} wajib punya siswa yang berhak`);
       siapkanSumber(scope,subjectId,ids);
       /* Nilai import berbeda per komponen supaya tertukarnya kolom langsung ketahuan. */
-      const baru={Formatif:85,'Penilaian Harian':86,'Penilaian Praktik':87,
+      const baru={Formatif:85,'Penilaian Kehadiran':86,'Penilaian Praktik':87,
         'Sumatif LM1':88,'Sumatif Akhir Semester':89};
       importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,baru])));
       const harap={formative:85,daily:86,practice:87,[SCOPE_SUMMATIVE_TYPE]:88,semesterSummative:89};
@@ -176,7 +176,7 @@ test('TEST 5. Semua mapel: kelima komponen tertimpa dengan angkanya masing-masin
   for(const subjectId of MAPEL){
     const ids=pemilik(scope,subjectId);
     fillAllAssessmentScores(scope,subjectId,80,{cpButirId:butirPertama(scope,subjectId)});
-    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:85,'Penilaian Harian':86,
+    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:85,'Penilaian Kehadiran':86,
       'Penilaian Praktik':87,'Sumatif LM1':88,'Sumatif Akhir Semester':89}])));
     const harap={formative:85,daily:86,practice:87,[SCOPE_SUMMATIVE_TYPE]:88,semesterSummative:89};
     for(const [,type] of KOMPONEN)for(const id of ids){
@@ -307,7 +307,7 @@ test('TEST 15. Import tidak langsung mengubah Nilai Rapor',()=>{
     const ids=pemilik(scope,subjectId);
     fillAllAssessmentScores(scope,subjectId,80,{cpButirId:butirPertama(scope,subjectId)});
     saveAutomaticReportScores(scope,subjectId);
-    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:95,'Penilaian Harian':95,
+    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:95,'Penilaian Kehadiran':95,
       'Penilaian Praktik':95,'Sumatif LM1':95,'Sumatif Akhir Semester':95}])));
     for(const id of ids)
       assert.equal(getReportScore(scope,subjectId,id).finalScore,80,`${subjectId}: rapor belum berubah`);
@@ -320,7 +320,7 @@ test('TEST 16. Simpan Otomatis mengambil nilai terbaru untuk SELURUH mapel',()=>
     const ids=pemilik(scope,subjectId);
     fillAllAssessmentScores(scope,subjectId,80,{cpButirId:butirPertama(scope,subjectId)});
     saveAutomaticReportScores(scope,subjectId);
-    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:95,'Penilaian Harian':95,
+    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:95,'Penilaian Kehadiran':95,
       'Penilaian Praktik':95,'Sumatif LM1':95,'Sumatif Akhir Semester':95}])));
     saveAutomaticReportScores(scope,subjectId);
     for(const id of ids)
@@ -331,7 +331,7 @@ test('TEST 16. Simpan Otomatis mengambil nilai terbaru untuk SELURUH mapel',()=>
 test('TEST 17-18. Bobot ON maupun OFF tetap dipatuhi sesudah import',()=>{
   const {scope}=awal();
   const subjectId='mtk';const ids=pemilik(scope,subjectId);
-  importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:100,'Penilaian Harian':0}])));
+  importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:100,'Penilaian Kehadiran':0}])));
   /* Formatif berat */
   saveAssessmentSettings(scope,subjectId,{formative:90,daily:10,practice:0,scopeSummative:0,semesterSummative:0,kktp:70});
   const beratFormatif=calculateReportScore(scope,subjectId,ids[0]).rawScore;
@@ -359,7 +359,7 @@ test('TEST 20. Rumus Nilai Akhir identik - dihitung manual, bukan di-hardcode',(
   const {scope}=awal();
   const subjectId='ipas';const ids=pemilik(scope,subjectId);
   saveAssessmentSettings(scope,subjectId,{formative:25,daily:25,practice:20,scopeSummative:15,semesterSummative:15,kktp:70});
-  importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:80,'Penilaian Harian':60,
+  importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:80,'Penilaian Kehadiran':60,
     'Penilaian Praktik':90,'Sumatif LM1':50,'Sumatif Akhir Semester':70}])));
   const harap=80*0.25+60*0.25+90*0.20+50*0.15+70*0.15;
   const hitung=calculateReportScore(scope,subjectId,ids[0]);
@@ -389,7 +389,7 @@ test('TEST 22. Nilai hasil import bertahan sesudah reload database',()=>{
   const {scope}=awal();
   const subjectId='bindo';const ids=pemilik(scope,subjectId);
   fillAllAssessmentScores(scope,subjectId,80,{cpButirId:butirPertama(scope,subjectId)});
-  importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:85,'Penilaian Harian':86}])));
+  importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:85,'Penilaian Kehadiran':86}])));
   const tersimpan=globalThis.localStorage.getItem('erapor_satria_jaya_01_v1');
   invalidateDbCache();
   const values=new Map([['erapor_satria_jaya_01_v1',tersimpan]]);
@@ -413,7 +413,7 @@ test('TEST 23. Import berulang tetap menimpa dan tidak menduplikasi catatan',()=
      (lihat commitAssessmentImport), jadi mengimport satu kolom saja bukan pembanding yang adil
      untuk klaim "tidak menduplikasi". */
   for(const nilai of [85,90,95]){
-    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:nilai,'Penilaian Harian':nilai,
+    importkan(scope,subjectId,Object.fromEntries(ids.map(id=>[id,{Formatif:nilai,'Penilaian Kehadiran':nilai,
       'Penilaian Praktik':nilai,'Sumatif LM1':nilai,'Sumatif Akhir Semester':nilai}])));
     for(const [,type] of KOMPONEN)for(const id of ids)
       assert.equal(terlihatGuru(scope,subjectId,type,id),nilai,`import ${nilai} menang pada ${type}`);

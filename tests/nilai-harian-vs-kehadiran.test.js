@@ -229,7 +229,7 @@ test('D-G. Halaman Penilaian tetap menampilkan dan menerima Nilai Harian saat to
   assert.equal(/saveButton\.disabled=!sheet\.rows\.length\|\|attendanceMode/.test(halaman),false,
     'tombol Simpan Nilai tetap hidup');
   /* Nilai yang sedang dipakai berdiri sebagai kolom utama, bukan keterangan sampingan. */
-  assert.match(halaman,/Nilai Harian Dipakai \(dari Kehadiran\)/);
+  assert.match(halaman,/Nilai Kehadiran Dipakai \(dari Absensi\)/);
   assert.match(halaman,/Nilai manual tersimpan \(tidak dipakai\)/);
   assert.match(halaman,/tetap dapat diisi dan tersimpan/);
   /* Dan input manualnya memang masih dirender pada kedua keadaan toggle. */

@@ -11,7 +11,7 @@ import { defaultReportRubric, normalizeReportRubric, readReportRubric, rubricCon
 
 export const ASSESSMENT_TYPES=[
   {id:'formative',label:'Formatif'},
-  {id:'daily',label:'Penilaian Harian'},
+  {id:'daily',label:'Penilaian Kehadiran'},
   {id:'practice',label:'Penilaian Praktik'},
   {id:'scopeSummative',label:'Sumatif Lingkup Materi'},
   {id:'semesterSummative',label:'Sumatif Akhir Semester'},

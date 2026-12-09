@@ -7,6 +7,7 @@ import { APP_NAME, DEVELOPER_PHOTO, FOOTER_CREDIT } from '../data/app-identity.j
 import { SCHOOL_PLACEHOLDER } from '../data/constants.js';
 import { bukaPemilihTema } from './theme-picker.js';
 import { pasangSejajarMenu } from './sejajar-menu.js';
+import { pasangPanduanMenu } from './panduan-menu.js';
 
 /* Foto pembuat e-Rapor dipakai sebagai branding aplikasi di sidebar. Foto ini TIDAK pernah
    mengikuti foto profil guru, dan hanya tampil di antarmuka, tidak pernah di kertas dokumen. */
@@ -69,6 +70,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
   </div>`);
   const nav=shell.querySelector('[data-nav]');
   shell.querySelector('[data-content]').append(content);
+  pasangPanduanMenu(content,route,session);
   const sidebar=shell.querySelector('[data-sidebar]'),backdrop=shell.querySelector('[data-backdrop]');
   const openDrawer=()=>{sidebar.classList.add('open');backdrop.classList.remove('hidden')};
   const closeDrawer=()=>{sidebar.classList.remove('open');backdrop.classList.add('hidden')};
