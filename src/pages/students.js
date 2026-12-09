@@ -26,7 +26,11 @@ function classOptions(selected='',includeAll=false){
 
 export function renderStudents(session){
   const isAdmin=session.role==='admin';
-  let selectedClass=isAdmin?'ALL':session.classId;
+  /* Admin melihat siswa per rombel: dibuka pada rombel pertama yang berisi siswa, supaya
+     daftar tidak memanjang sampai bawah dan kecocokan data siswa tiap rombel mudah dicek.
+     "Semua" tetap tersedia lewat tombol rombel maupun pilihan Rombel. */
+  const jumlahPerRombel=()=>{const hitung=Object.fromEntries(CLASSES.map(id=>[id,0]));for(const siswa of listStudents(session,{classId:'ALL'}))if(hitung[siswa.classId]!==undefined)hitung[siswa.classId]+=1;return hitung;};
+  let selectedClass=isAdmin?(CLASSES.find(id=>jumlahPerRombel()[id]>0)||'ALL'):session.classId;
   let query='';let gender='';
   const root=el(`<div>
     <div class="page-head"><div><h1>${isAdmin?'Data Siswa':'Update Data Siswa'}</h1><p>${isAdmin?'Kelola siswa seluruh rombel pada semester aktif.':`Kelola siswa Kelas ${session.classId} pada ${session.semester}.`}</p></div>
@@ -34,10 +38,11 @@ export function renderStudents(session){
     </div>
     <section class="card student-toolbar">
       <div class="field compact-field"><label for="studentSearch">Cari</label><input class="input" id="studentSearch" placeholder="NIS, NISN, nama, orang tua..." data-search /></div>
-      ${isAdmin?`<div class="field compact-field"><label for="studentClass">Rombel</label><select class="input" id="studentClass" data-class>${classOptions('ALL',true)}</select></div>`:''}
+      ${isAdmin?`<div class="field compact-field"><label for="studentClass">Rombel</label><select class="input" id="studentClass" data-class>${classOptions(selectedClass,true)}</select></div>`:''}
       <div class="field compact-field"><label for="studentGender">JK</label><select class="input" id="studentGender" data-gender><option value="">Semua</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
       <div class="student-total" data-total></div>
     </section>
+    ${isAdmin?'<nav class="card rombel-chips" data-rombel-chips aria-label="Pilih rombel"></nav>':''}
     <div data-list></div>
   </div>`);
   const listHost=root.querySelector('[data-list]');
@@ -46,11 +51,25 @@ export function renderStudents(session){
     const all=listStudents(session,{classId:selectedClass});
     return filterStudents(all,{query,gender,classId:selectedClass});
   }
+  function drawRombelChips(){
+    const host=root.querySelector('[data-rombel-chips]');
+    if(!host)return;
+    const hitung=jumlahPerRombel();
+    const total=Object.values(hitung).reduce((a,b)=>a+b,0);
+    host.innerHTML=`<button type="button" class="rombel-chip${selectedClass==='ALL'?' aktif':''}" data-rombel="ALL" aria-pressed="${selectedClass==='ALL'}">Semua <b>${total}</b></button>${CLASSES.map(id=>`<button type="button" class="rombel-chip${selectedClass===id?' aktif':''}${hitung[id]?'':' kosong'}" data-rombel="${id}" aria-pressed="${selectedClass===id}">${id} <b>${hitung[id]}</b></button>`).join('')}`;
+    host.querySelectorAll('[data-rombel]').forEach(tombol=>tombol.onclick=()=>pilihRombel(tombol.dataset.rombel));
+  }
+  function pilihRombel(classId){
+    selectedClass=classId;
+    const pilih=root.querySelector('[data-class]');if(pilih)pilih.value=classId;
+    draw();
+  }
   function draw(){
+    drawRombelChips();
     const students=currentStudents();
     root.querySelector('[data-total]').innerHTML=`<strong>${students.length}</strong><span>siswa ditampilkan</span>`;
     if(!students.length){
-      listHost.innerHTML='<section class="card empty-state"><h3>Belum ada data siswa</h3><p>Tambahkan siswa secara manual atau gunakan Import Siswa.</p></section>';
+      listHost.innerHTML=`<section class="card empty-state"><h3>Belum ada data siswa${isAdmin&&selectedClass!=='ALL'?` di Kelas ${escapeHtml(selectedClass)}`:''}</h3><p>Tambahkan siswa secara manual, gunakan Import Siswa, atau Ambil Data Dapodik.</p></section>`;
       return;
     }
     listHost.innerHTML=`
@@ -135,7 +154,7 @@ export function renderStudents(session){
 
   root.querySelector('[data-search]').oninput=event=>{query=event.target.value;draw();};
   root.querySelector('[data-gender]').onchange=event=>{gender=event.target.value;draw();};
-  if(isAdmin)root.querySelector('[data-class]').onchange=event=>{selectedClass=event.target.value;draw();};
+  if(isAdmin)root.querySelector('[data-class]').onchange=event=>pilihRombel(event.target.value);
   root.querySelector('[data-add]').onclick=()=>openForm();root.querySelector('[data-template]').onclick=()=>downloadTemplate().catch(error=>toast(error.message,'error'));
   root.querySelector('[data-import]').onclick=async()=>{if(isAdmin&&selectedClass==='ALL'){toast('Pilih satu rombel sebelum import siswa.','warning');return;}try{const file=await pickFile({accept:'.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv'});if(!file)return;const preview=/\.csv$/i.test(file.name)?previewStudentImport(session,file.text,{classId:selectedClass}):previewStudentWorkbookImport(session,file.arrayBuffer,{classId:selectedClass});openImportPreview(preview,file.name);}catch(error){toast(error.message,'error');}};
   draw();
@@ -145,7 +164,8 @@ export function renderStudents(session){
   let fokus='';
   try{fokus=sessionStorage.getItem('erapor-focus-student')||'';sessionStorage.removeItem('erapor-focus-student');}catch{}
   if(fokus){
-    const siswaFokus=getStudent(session,fokus,{classId:selectedClass});
+    const siswaFokus=getStudent(session,fokus,{classId:isAdmin?'ALL':selectedClass});
+    if(siswaFokus&&isAdmin&&siswaFokus.classId!==selectedClass)pilihRombel(siswaFokus.classId);
     if(siswaFokus)openForm(siswaFokus);
   }
   return root;

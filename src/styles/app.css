@@ -1838,3 +1838,39 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 .weight-item label{min-height:0}
 .weight-item .weight-opsional{margin-top:6px}
 @media(max-width:767px){.weight-grid{grid-template-columns:1fr 1fr}}
+
+/* v1.5.0: pilihan cara memakai data guru Dapodik dan penanda guru di dua rombel. */
+.dapodik-mode-pilihan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dapodik-mode-opsi{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--card,rgba(255,255,255,.9))}
+.dapodik-mode-opsi.aktif{border-color:var(--maroon);box-shadow:0 0 0 2px rgba(128,24,40,.12)}
+.dapodik-mode-opsi input{margin-top:3px;flex:none}
+.dapodik-mode-opsi strong{display:block}
+.dapodik-mode-opsi small{display:block;margin-top:3px;color:var(--muted);line-height:1.45}
+.dapodik-ganda td{background:rgba(255,196,0,.08)}
+[data-guru-ganda]{display:inline-block;margin-left:6px}
+[data-petunjuk-dapodik]{display:block;margin-top:4px}
+@media (max-width:720px){.dapodik-mode-pilihan{grid-template-columns:1fr}}
+
+/* v1.5.1: siswa ditampilkan per rombel (Data Siswa & pratinjau Ambil Data Dapodik). */
+.rombel-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;margin:0 0 14px}
+.card .rombel-chips{padding:0;margin:4px 0 12px}
+.card.rombel-chips{padding:10px 12px}
+.rombel-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.85);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer}
+.rombel-chip b{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.06);font-size:11px}
+.rombel-chip small{font-size:10.5px;font-weight:700;color:#1d7a46}
+.rombel-chip.kosong{opacity:.55}
+.rombel-chip.periksa{border-color:#d9a400}
+.rombel-chip.aktif{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.rombel-chip.aktif b{background:rgba(255,255,255,.22)}
+.rombel-chip.aktif small{color:#fff}
+@media print{.rombel-chips{display:none!important}}
+
+/* v1.5.2: penanda "Langkah X dari Y" dan tombol ke langkah berikutnya pada setiap menu alur. */
+.langkah-alur{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-6px 0 12px;padding:8px 12px;border:1px dashed var(--line);border-radius:12px;background:rgba(255,255,255,.7);font-size:12.5px}
+.langkah-alur-posisi{font-weight:800;color:var(--ink);margin-right:auto}
+.langkah-alur-posisi em{font-style:normal;font-weight:600;color:var(--muted)}
+.langkah-alur .btn{text-decoration:none}
+.langkah-alur-selesai{font-weight:700;color:var(--muted)}
+.langkah-alur+.panduan-menu{margin-top:0}
+@media(max-width:767px){.langkah-alur-posisi{flex-basis:100%}.langkah-alur .btn{flex:1 1 auto;justify-content:center}}
+@media print{.langkah-alur{display:none!important}}

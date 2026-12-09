@@ -80,6 +80,9 @@ function createDapodikClient({fetchImpl=globalThis.fetch,lookup,timeoutMs=15000}
     const base=await validateDapodikUrl(config&&config.baseUrl,lookup);
     const basePath=base.pathname.replace(/\/+$/,'');
     const url=new URL(`${basePath}${endpoint}`,base.origin);
+    /* Web Service Dapodik meminta NPSN sekolah pada setiap permintaan baca data. */
+    const npsn=String((config&&config.npsn)||'').replace(/\D/g,'');
+    if(method==='GET'&&npsn)url.searchParams.set('npsn',npsn);
     const headers={Accept:'application/json'};
     const token=String((config&&config.token)||'').trim();
     if(token)headers.Authorization=`Bearer ${token}`;
@@ -105,13 +108,18 @@ function createDapodikClient({fetchImpl=globalThis.fetch,lookup,timeoutMs=15000}
 
   async function test(config){
     const school=await request(config,ENDPOINTS.school);
-    const rows=Array.isArray(school)?school:(school&&(school.rows||school.data||school.results))||[];
+    const isi=Array.isArray(school)?school:(school&&(school.rows||school.data||school.results))||[];
+    /* getSekolah dapat mengirim satu record sebagai objek, bukan daftar. */
+    const rows=Array.isArray(isi)?isi:(isi&&typeof isi==='object'?[isi]:[]);
     const first=rows[0]||{};
     const npsn=String(first.npsn==null?'':first.npsn).replace(/\D/g,'');
     const semesterId=String(first.semester_id==null?'':first.semester_id).trim();
     return {
       school:{npsn,name:String(first.nama==null?'':first.nama).trim(),semesterId},
-      matches:npsn===String((config&&config.npsn)||'').replace(/\D/g,'')&&semesterId===String((config&&config.semesterId)||'').trim()
+      /* Semester kosong pada pengaturan = otomatis ikut semester aktif Dapodik; kecocokan
+         semester dengan periode e-Rapor diperiksa di halaman, bukan di sini. */
+      semesterOtomatis:!String((config&&config.semesterId)||'').trim(),
+      matches:npsn===String((config&&config.npsn)||'').replace(/\D/g,'')&&(!String((config&&config.semesterId)||'').trim()||semesterId===String((config&&config.semesterId)||'').trim())
     };
   }
 

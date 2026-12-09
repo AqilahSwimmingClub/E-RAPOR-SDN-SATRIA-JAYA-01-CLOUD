@@ -34,11 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.99 uses versionCode 138 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.99');
-  assert.equal(VERSION_CODE,138);
+test('release v1.5.2 uses versionCode 141 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.2');
+  assert.equal(VERSION_CODE,141);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.2: alur Admin terpandu - Langkah X dari Y, tombol Lanjut, dan panduan tiap menu Admin.
+     Rilis 1.5.1: siswa ditampilkan per rombel di Data Siswa dan pratinjau Ambil Data Dapodik.
+     Rilis 1.5.0: Dapodik - token cukup sekali, semester otomatis, dua pilihan data guru (nama saja / ke rombel).
      Rilis 1.4.99: kartu Panel Miring utuh di layar laptop, tidak terpotong di bawah (hanya CSS).
      Rilis 1.4.98: gaya halaman Masuk kelima "Panel Miring" (hanya CSS, preferensi per perangkat).
      Rilis 1.4.97: enam kotak bobot penilaian disusun rapi 3 x 2 (hanya tampilan).
@@ -366,10 +369,10 @@ test('release v1.4.99 uses versionCode 138 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.99-MIRING-UTUH');
-  /* Rilis sebelumnya bergeser ke 1.4.98 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.5.2-ALUR-TERPANDU');
+  /* Rilis sebelumnya bergeser ke 1.5.1 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.98',versionCode:137});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.1',versionCode:140});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
