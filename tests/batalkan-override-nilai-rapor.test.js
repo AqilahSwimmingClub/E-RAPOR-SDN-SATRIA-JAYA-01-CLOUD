@@ -46,10 +46,12 @@ const guru=(classId='5A',semester=`Ganjil ${ACADEMIC_YEAR}`)=>
   ({role:'teacher',classId,academicYear:ACADEMIC_YEAR,semester});
 
 const MAPEL=SUBJECTS_DEFAULT.map(item=>item.id);
-const KOMPONEN=ASSESSMENT_TYPES.map(type=>type.id);
+/* v1.4.95: Sumatif Tengah Semester adalah komponen OPSIONAL berbobot bawaan 0% yang tidak
+   dipakai mapel uji ini, sehingga harapan tetap dihitung dari lima komponen wajib. */
+const KOMPONEN=ASSESSMENT_TYPES.filter(type=>!type.opsional).map(type=>type.id);
 /* Bobot uji: Harian sengaja tidak seperlima supaya mode berbobot dan rata-rata tidak pernah
    kebetulan sama ketika sumber Harian berpindah. Totalnya tetap 100% sesuai kontrak. */
-const BOBOT=Object.freeze({formative:40,daily:10,practice:20,scopeSummative:15,semesterSummative:15});
+const BOBOT=Object.freeze({formative:40,daily:10,practice:20,scopeSummative:15,midSummative:0,semesterSummative:15});
 const NILAI=Object.freeze({formative:60,daily:70,practice:80,scopeSummative:90,semesterSummative:100});
 /* Angka override sengaja jauh dari hasil hitung mana pun supaya tertukarnya langsung terlihat. */
 const OVERRIDE=55;

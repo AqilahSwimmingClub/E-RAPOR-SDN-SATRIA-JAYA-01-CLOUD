@@ -1,4 +1,4 @@
-import { ASSESSMENT_TYPES, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSheet, saveAssessmentScores, scopeSummativeAverage } from './assessment.js';
+import { ASSESSMENT_TYPES, MID_SUMMATIVE_TYPE, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSettings, getAssessmentSheet, saveAssessmentScores, scopeSummativeAverage, sumatifTengahDipakai } from './assessment.js';
 import { createWorkbookBytes, readWorkbookRows } from './excel.js';
 import { listStudents } from './students.js';
 import { requireActiveSubject } from './subjects.js';
@@ -12,10 +12,16 @@ export const ASSESSMENT_IDENTITY_HEADERS=['NIS','NISN','Nama'];
 export const ASSESSMENT_ID_HEADER='ID Sistem (jangan diubah)';
 /* Kolom nilai mengikuti Daftar Nilai kertas: Sumatif Lingkup Materi dipecah menjadi satu kolom
    per bab (LM1-LM5). Rata-rata lingkup yang terisi menjadi nilai komponen tersebut. */
-export const ASSESSMENT_SCORE_HEADERS=ASSESSMENT_TYPES.flatMap(type=>type.id===SCOPE_SUMMATIVE_TYPE
+/* Kolom Sumatif Tengah Semester (opsional) hanya muncul di template mapel yang memakainya, jadi
+   template sekolah yang tidak mengadakan STS tetap sama persis seperti sebelumnya. Berkas yang
+   memuat kolom itu tetap dikenali saat diimpor. */
+const jenisTemplate=denganSts=>ASSESSMENT_TYPES.filter(type=>!type.opsional||denganSts);
+const headerNilai=denganSts=>jenisTemplate(denganSts).flatMap(type=>type.id===SCOPE_SUMMATIVE_TYPE
   ?SCOPE_SUMMATIVE_PARTS.map(part=>`Sumatif ${part.label}`)
   :[type.label]);
+export const ASSESSMENT_SCORE_HEADERS=headerNilai(false);
 export const ASSESSMENT_HEADERS=[...ASSESSMENT_IDENTITY_HEADERS,...ASSESSMENT_SCORE_HEADERS,ASSESSMENT_ID_HEADER];
+export const ASSESSMENT_HEADERS_STS=[...ASSESSMENT_IDENTITY_HEADERS,...headerNilai(true),ASSESSMENT_ID_HEADER];
 const INFO_LABEL='Tahun Pelajaran';
 
 function normalize(value){return String(value??'').trim();}
@@ -28,7 +34,7 @@ SCOPE_SUMMATIVE_PARTS.forEach(part=>{
   [`sumatif ${part.label}`,part.label,`sumatif lingkup materi ${part.label}`,`${part.label} sumatif`].forEach(nama=>PART_BY_HEADER.set(headerKey(nama),part.id));
 });
 /* Penulisan pendek yang lazim dipakai guru tetap dikenali. */
-[['formatif','formative'],['harian','daily'],['penilaian harian','daily'],['kehadiran','daily'],['nilai kehadiran','daily'],['praktik','practice'],['sumatif lingkup materi','scopeSummative'],['sumatif lingkup','scopeSummative'],['sumatif akhir','semesterSummative'],['sumatif akhir semester','semesterSummative']]
+[['formatif','formative'],['harian','daily'],['penilaian harian','daily'],['kehadiran','daily'],['nilai kehadiran','daily'],['praktik','practice'],['sumatif lingkup materi','scopeSummative'],['sumatif lingkup','scopeSummative'],['sumatif tengah semester','midSummative'],['sumatif tengah','midSummative'],['sts','midSummative'],['pts','midSummative'],['sumatif akhir','semesterSummative'],['sumatif akhir semester','semesterSummative']]
   .forEach(([label,id])=>TYPE_BY_HEADER.set(label,id));
 
 function infoRow(session,subject){
@@ -47,9 +53,10 @@ export function assessmentTemplateWorkbook(session,subjectId){
   const students=listStudents(session,{classId:session.classId});
   const nilai=sheetsOf(session,subjectId);
   const lingkup=scopePartsOf(session,subjectId);
+  const denganSts=sumatifTengahDipakai(getAssessmentSettings(session,subjectId),[...nilai.get(MID_SUMMATIVE_TYPE).values()].some(v=>v!==null&&v!==undefined));
   const rows=students.map(student=>[
     student.nis,student.nisn,student.name,
-    ...ASSESSMENT_TYPES.flatMap(type=>{
+    ...jenisTemplate(denganSts).flatMap(type=>{
       if(type.id===SCOPE_SUMMATIVE_TYPE){
         const parts=lingkup.get(student.id)||{};
         return SCOPE_SUMMATIVE_PARTS.map(part=>parts[part.id]??'');
@@ -59,7 +66,7 @@ export function assessmentTemplateWorkbook(session,subjectId){
     }),
     student.id,
   ]);
-  return createWorkbookBytes('Nilai',[infoRow(session,subject),ASSESSMENT_HEADERS,...rows],{columnWidths:[14,18,30,12,12,12,10,10,10,10,10,18,38]});
+  return createWorkbookBytes('Nilai',[infoRow(session,subject),denganSts?ASSESSMENT_HEADERS_STS:ASSESSMENT_HEADERS,...rows],{columnWidths:denganSts?[14,18,30,12,12,12,10,10,10,10,10,14,18,38]:[14,18,30,12,12,12,10,10,10,10,10,18,38]});
 }
 
 export function assessmentTemplateFilename(session,subjectId){

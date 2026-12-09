@@ -42,13 +42,15 @@ const guru=(classId='5A',semester=`Ganjil ${ACADEMIC_YEAR}`)=>
   ({role:'teacher',classId,academicYear:ACADEMIC_YEAR,semester});
 
 const MAPEL=SUBJECTS_DEFAULT.map(item=>item.id);
-const KOMPONEN=ASSESSMENT_TYPES.map(type=>type.id);
+/* v1.4.95: Sumatif Tengah Semester adalah komponen OPSIONAL berbobot bawaan 0% yang tidak
+   dipakai mapel uji ini, sehingga harapan tetap dihitung dari lima komponen wajib. */
+const KOMPONEN=ASSESSMENT_TYPES.filter(type=>!type.opsional).map(type=>type.id);
 
 /* Bobot uji sengaja TIDAK membuat Harian bernilai seperlima. Dengan 10% pada Harian, mode
    berbobot dan mode rata-rata tidak mungkin kebetulan menghasilkan angka yang sama saat
    sumber Harian berpindah - jadi tertukarnya dua mode langsung terlihat. Totalnya tetap
    100% sesuai kontrak existing. */
-const BOBOT=Object.freeze({formative:40,daily:10,practice:20,scopeSummative:15,semesterSummative:15});
+const BOBOT=Object.freeze({formative:40,daily:10,practice:20,scopeSummative:15,midSummative:0,semesterSummative:15});
 /* Lima angka yang berbeda-beda supaya kolom yang tertukar langsung ketahuan. */
 const NILAI=Object.freeze({formative:60,daily:70,practice:80,scopeSummative:90,semesterSummative:100});
 

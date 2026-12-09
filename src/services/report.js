@@ -1,5 +1,5 @@
 import { religionMatches, religionOfSubject, SUBJECTS_DEFAULT } from '../data/constants.js';
-import { ASSESSMENT_TYPES, getAssessmentSettings, getAssessmentSheet } from './assessment.js';
+import { ASSESSMENT_TYPES, MID_SUMMATIVE_TYPE, getAssessmentSettings, getAssessmentSheet, sumatifTengahDipakai } from './assessment.js';
 import { semesterAttendanceRecap } from './attendance.js';
 import { bacaKatrol, terapkanKatrol } from './katrol.js';
 import { listStudents } from './students.js';
@@ -107,7 +107,12 @@ function reportContext(session,subjectId){
   const attendanceById=new Map(attendanceMode?attendanceDerivedSheet(session,subjectId).rows.map(row=>[row.studentId,row]):[]);
   const sheetByType=new Map(ASSESSMENT_TYPES.map(type=>[type.id,new Map(getAssessmentSheet(session,subjectId,type.id).rows.map(row=>[row.studentId,row]))]));
   const studentById=new Map(listStudents(session,{classId:session.classId}).map(student=>[student.id,student]));
-  return {subject,settings,attendanceMode,attendanceById,sheetByType,studentById};
+  /* Sumatif Tengah Semester hanya ikut bila dipakai mapel ini (lihat sumatifTengahDipakai).
+     Bila tidak dipakai, komponennya tidak dimasukkan sama sekali: nilai, status LENGKAP, dan
+     isi catatan rapor tetap persis seperti sebelum komponen ini ada. */
+  const adaNilaiSts=[...sheetByType.get(MID_SUMMATIVE_TYPE).values()].some(row=>row.score!==null&&row.score!==undefined);
+  const jenisDipakai=ASSESSMENT_TYPES.filter(type=>type.id!==MID_SUMMATIVE_TYPE||sumatifTengahDipakai(settings,adaNilaiSts));
+  return {subject,settings,attendanceMode,attendanceById,sheetByType,studentById,jenisDipakai};
 }
 
 /* Nilai rapor memakai Bobot Penilaian, dinormalisasi terhadap komponen yang TERISI saja.
@@ -164,7 +169,7 @@ export function calculateReportScore(session,subjectId,studentId,context=null){
 function hitungMurni(session,subjectId,studentId,ctx){
   const student=ctx.studentById.get(studentId);
   if(!student)throw new Error('Siswa tidak ditemukan pada scope rombel aktif.');
-  const components=ASSESSMENT_TYPES.map(type=>{
+  const components=(ctx.jenisDipakai||ASSESSMENT_TYPES).map(type=>{
     const fromAttendance=type.id==='daily'&&ctx.attendanceMode;
     const score=fromAttendance?(ctx.attendanceById.get(studentId)?.score??null):(ctx.sheetByType.get(type.id).get(studentId)?.score??null);
     const weight=ctx.settings[type.id];

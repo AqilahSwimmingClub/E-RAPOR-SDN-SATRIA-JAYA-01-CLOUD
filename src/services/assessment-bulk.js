@@ -1,5 +1,5 @@
 import { satuTulis } from './storage.js';
-import { ASSESSMENT_TYPES, saveAssessmentScores } from './assessment.js';
+import { ASSESSMENT_TYPES, MID_SUMMATIVE_TYPE, getAssessmentSettings, getAssessmentSheet, saveAssessmentScores, sumatifTengahDipakai } from './assessment.js';
 import { getDailyAttendanceMode } from './report.js';
 import { listStudents } from './students.js';
 import { requireActiveSubject } from './subjects.js';
@@ -32,9 +32,15 @@ function fillAllAssessmentScoresLangsung(session,subjectId,value=80,{studentId=n
      komponen yang sama tidak disentuh sama sekali, karena setiap bukti tinggal pada catatannya
      sendiri: mengisi seluruh kelas untuk satu butir tidak dapat menghapus penilaian butir
      lain yang sudah dilakukan sebelumnya. */
-  ASSESSMENT_TYPES.forEach(type=>{
+  /* v1.4.95: satu-satunya pengecualian adalah Sumatif Tengah Semester (komponen OPSIONAL).
+     Ia hanya ikut diisi bila mapel ini memakainya, supaya Isi Semua Nilai tidak diam-diam
+     menyalakan komponen yang tidak diadakan sekolah - pada Bobot OFF hal itu akan mengubah
+     pembagi rata-rata. Komponen wajib tetap SELALU diisi seperti dijelaskan di atas. */
+  const stsDipakai=sumatifTengahDipakai(getAssessmentSettings(session,subjectId),
+    getAssessmentSheet(session,subjectId,MID_SUMMATIVE_TYPE).rows.some(row=>row.score!==null));
+  const skippedTypes=stsDipakai?[]:[MID_SUMMATIVE_TYPE];
+  ASSESSMENT_TYPES.filter(type=>!skippedTypes.includes(type.id)).forEach(type=>{
     saveAssessmentScores(session,subjectId,type.id,values,{cpButirId});savedTypes.push(type.id);
   });
-  /* `skippedTypes` dipertahankan sebagai array kosong supaya pemanggil lama tidak pecah. */
-  return {subjectId,value:score,studentId,studentCount:students.length,dailyFromAttendance,savedTypes,skippedTypes:[]};
+  return {subjectId,value:score,studentId,studentCount:students.length,dailyFromAttendance,savedTypes,skippedTypes};
 }

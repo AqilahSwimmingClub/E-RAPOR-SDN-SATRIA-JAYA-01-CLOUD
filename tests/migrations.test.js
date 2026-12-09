@@ -34,11 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.95 uses versionCode 134 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.95');
-  assert.equal(VERSION_CODE,134);
+test('release v1.4.96 uses versionCode 135 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.96');
+  assert.equal(VERSION_CODE,135);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.4.96: komponen opsional Sumatif Tengah Semester (bobot bawaan 0%, nilai sekolah yang
+     tidak memakainya tidak bergeser). Nilainya tersimpan di lembar penilaian yang sudah ada,
+     jadi bentuk database tidak berubah.
      Rilis 1.4.95: Penilaian Harian berganti nama menjadi Penilaian Kehadiran, pilihan ketik
      kegiatan kokurikuler sendiri dipindah ke paling atas, papan "Cara pakai menu ini" di setiap
      menu guru, dan tombol judul halaman ditata ulang. Hanya tampilan: database tidak berubah.
@@ -360,10 +363,10 @@ test('release v1.4.95 uses versionCode 134 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.95-RAPI-MENU');
-  /* Rilis sebelumnya bergeser ke 1.4.94 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.96-SUMATIF-TENGAH');
+  /* Rilis sebelumnya bergeser ke 1.4.95 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.94',versionCode:133});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.95',versionCode:134});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

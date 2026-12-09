@@ -30,7 +30,9 @@ const barisLingkup=(session,subjectId,studentId)=>getAssessmentSheet(session,sub
 test('1. Sumatif Lingkup Materi memakai lima kolom LM sesuai Daftar Nilai',()=>{
   assert.deepEqual(SCOPE_SUMMATIVE_PARTS.map(part=>part.label),['LM1','LM2','LM3','LM4','LM5']);
   assert.equal(SCOPE_SUMMATIVE_TYPE,'scopeSummative');
-  assert.equal(ASSESSMENT_TYPES.length,5,'tetap lima komponen penilaian');
+  /* v1.4.95: ditambah Sumatif Tengah Semester sebagai komponen OPSIONAL; komponen wajib tetap lima. */
+  assert.equal(ASSESSMENT_TYPES.filter(type=>!type.opsional).length,5,'tetap lima komponen penilaian wajib');
+  assert.deepEqual(ASSESSMENT_TYPES.filter(type=>type.opsional).map(type=>type.id),['midSummative']);
 });
 
 test('2. Rata-rata lingkup materi dihitung dari lingkup yang terisi saja',()=>{

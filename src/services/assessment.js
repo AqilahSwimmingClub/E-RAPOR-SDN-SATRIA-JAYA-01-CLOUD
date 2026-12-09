@@ -14,6 +14,7 @@ export const ASSESSMENT_TYPES=[
   {id:'daily',label:'Penilaian Kehadiran'},
   {id:'practice',label:'Penilaian Praktik'},
   {id:'scopeSummative',label:'Sumatif Lingkup Materi'},
+  {id:'midSummative',label:'Sumatif Tengah Semester',opsional:true},
   {id:'semesterSummative',label:'Sumatif Akhir Semester'},
 ];
 
@@ -35,6 +36,24 @@ export const SCOPE_SUMMATIVE_PARTS=Object.freeze([
    itu, lalu RATA-RATA SEMUA TP yang sudah dinilai menjadi nilai komponen Formatif yang dipakai
    Bobot Penilaian. Nilai Formatif lama (satu angka per TP) dibaca sebagai penilaian ke-1. */
 export const FORMATIVE_TYPE='formative';
+
+/* SUMATIF TENGAH SEMESTER (v1.4.95) - komponen OPSIONAL.
+
+   Tidak semua sekolah mengadakan Sumatif Tengah Semester. Bobot bawaannya 0%, dan catatan
+   pengaturan lama yang belum mengenal kolom ini dibaca 0% - sehingga nilai rapor sekolah yang
+   sudah berjalan dihitung persis seperti kemarin. Komponen ini baru ikut nilai rapor (dan ikut
+   syarat LENGKAP) bila DIPAKAI:
+     - Bobot ON : bobot Sumatif Tengah Semester lebih dari 0%.
+     - Bobot OFF (rata-rata polos): sudah ada nilai STS di mapel itu.
+   Cara isi nilainya sama persis dengan komponen lain (per Butir CP, impor Excel, isi massal). */
+export const MID_SUMMATIVE_TYPE='midSummative';
+export function sumatifTengahDipakai(settings,adaNilai=false){
+  if(settings?.useWeights===false)return Boolean(adaNilai);
+  return Number(settings?.[MID_SUMMATIVE_TYPE])>0;
+}
+function bobotOpsional(type,input){
+  return type.opsional&&(input?.[type.id]===undefined||input?.[type.id]===null||input?.[type.id]==='')?0:input?.[type.id];
+}
 export const MAKS_PENILAIAN_HARIAN=60;
 
 const DEFAULT_KKTP=75;
@@ -56,7 +75,7 @@ function numberInRange(value,label){
 }
 function normalizeWeights(input){
   const weights={};
-  ASSESSMENT_TYPES.forEach(type=>{weights[type.id]=numberInRange(input?.[type.id],`Bobot ${type.label}`);});
+  ASSESSMENT_TYPES.forEach(type=>{weights[type.id]=numberInRange(bobotOpsional(type,input),`Bobot ${type.label}`);});
   const total=Object.values(weights).reduce((sum,value)=>sum+value,0);
   if(Math.abs(total-100)>EPSILON) throw new Error(`Total bobot wajib 100%. Total saat ini ${total}%.`);
   return weights;
@@ -148,7 +167,7 @@ export function getAssessmentSettings(session,subjectId){
   requireActiveSubject(session,subjectId);
   const record=bacaDenganWarisanGenap(loadDb().assessmentSettings,settingsKey(session,subjectId));
   if(!record)return defaultAssessmentSettings();
-  return {...clone(record),useWeights:bacaPemakaianBobot(record),rubric:rubrikCatatan(record),katrol:bacaKatrol(record.katrol)};
+  return {...clone(record),[MID_SUMMATIVE_TYPE]:Number(record[MID_SUMMATIVE_TYPE])||0,useWeights:bacaPemakaianBobot(record),rubric:rubrikCatatan(record),katrol:bacaKatrol(record.katrol)};
 }
 
 export function saveAssessmentSettings(session,subjectId,input){
