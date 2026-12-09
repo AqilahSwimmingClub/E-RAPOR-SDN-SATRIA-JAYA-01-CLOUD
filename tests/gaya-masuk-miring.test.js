@@ -67,3 +67,13 @@ test('F. formulir Masuk tidak diubah: gaya ini hanya CSS (halaman Masuk tidak me
   assert.doesNotMatch(login,/miring/);
   for(const pola of [/data-login-form|login-form/,/login-submit/,/role-btn/])assert.match(login,pola);
 });
+
+test('G. kartu utuh di layar laptop: jarak & ukuran ikut tinggi layar, tidak terpotong di bawah (v1.4.99)',()=>{
+  const css=read('src/styles/tema.css');
+  const blok=css.slice(css.indexOf('/* Kartu utuh di layar laptop'),css.indexOf('/* Layar sempit',css.indexOf('/* Kartu utuh di layar laptop')));
+  assert.ok(blok.length>100,'ada aturan laptop khusus Panel Miring');
+  for(const pola of [/\.login-stage\{padding:clamp\([^}]*vh/,/\.login-sapa\{margin-top:clamp\([^}]*vh/,/\.login-field\{min-height:clamp\([^}]*vh/,/\.login-submit\{min-height:clamp\([^}]*vh/])assert.match(blok,pola);
+  assert.match(blok,/@media \(min-width:861px\) and \(max-height:740px\)/,'layar pendek dipadatkan');
+  assert.match(blok,/@media \(min-width:861px\) and \(max-height:620px\)/,'layar sangat pendek dipadatkan');
+  for(const sel of blok.match(/[^{}]+\{/g).filter(s=>s.includes('.login'))) assert.match(sel,/data-gaya-masuk="miring"/,'gaya lain tidak tersentuh: '+sel);
+});

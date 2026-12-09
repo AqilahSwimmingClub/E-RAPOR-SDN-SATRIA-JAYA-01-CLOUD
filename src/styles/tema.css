@@ -1163,6 +1163,34 @@ html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .inpu
 html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell select.input option{background:var(--t-isian);color:var(--t-tinta)}
 html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-link,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-version{color:var(--t-aksen)}
 html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-submit{border-radius:999px}
+/* Kartu utuh di layar laptop: seluruh kartu (sampai nomor versi) muat dalam tinggi layar,
+   tidak terpotong di bawah. Jarak dan ukuran ikut tinggi layar (vh). */
+@media (min-width:861px){
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-stage{padding:clamp(10px,2.6vh,32px) clamp(12px,3vw,40px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout{min-height:min(620px,calc(100dvh - 2*clamp(10px,2.6vh,32px)))}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa{margin-top:clamp(12px,3vh,40px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa-salam{font-size:clamp(28px,min(3.6vw,5.6vh),46px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa-teks{margin-top:clamp(3px,.8vh,8px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-card-slot{padding:clamp(8px,1.6vh,22px) clamp(18px,3vw,44px) clamp(6px,1.4vh,20px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell-head{margin-bottom:clamp(8px,1.6vh,16px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-crest-row{gap:8px;margin-bottom:clamp(4px,1vh,10px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-crest{width:clamp(28px,4.6vh,44px);height:clamp(28px,4.6vh,44px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-form{gap:clamp(6px,1.1vh,10px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-field{min-height:clamp(38px,5.4vh,44px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .role-btn{min-height:clamp(32px,4.6vh,38px);padding-block:6px}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-submit{min-height:clamp(40px,5.6vh,45px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-version{margin-top:clamp(6px,1.2vh,12px)}
+}
+/* Layar laptop yang pendek: kalimat kecil di bawah judul disembunyikan supaya kartu tetap utuh. */
+@media (min-width:861px) and (max-height:740px){
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell-head p{display:none}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-help{padding-block:5px}
+}
+@media (min-width:861px) and (max-height:620px){
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa{margin-top:8px}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-crest{width:26px;height:26px}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-version{margin-top:4px}
+}
 /* Layar sempit: jendela gambar di atas (nama sekolah & pengembang di dalamnya, tepi bawah
    miring), salam dan formulir di bawahnya. */
 @media (max-width:860px){
