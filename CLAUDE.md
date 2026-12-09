@@ -6,6 +6,10 @@ Pemilik aplikasi meminta setiap perbaikan/perubahan menaikkan nomor versi, supay
 yang terpasang langsung terlihat apakah perbaikan sudah masuk. Naikkan versi patch (mis. 1.4.2
 -> 1.4.3) dan versionCode (+1) dalam commit yang sama dengan perubahannya, di semua tempat ini:
 
+Angka patch paling tinggi 99. Sesudah x.y.99, perubahan berikutnya naik ke x.(y+1).0, bukan
+x.y.100. Contoh permintaan pemilik: 1.4.98 -> 1.4.99 -> 1.5.0 -> 1.5.1 -> ... -> 1.5.99 -> 1.6.0.
+versionCode tetap naik +1 seperti biasa.
+
 - `package.json` dan `package-lock.json` (dua kolom `"version"` teratas)
 - `src/data/version.js`: `APP_VERSION`, `VERSION_CODE`, `BUILD_TAG` (`<versi>-<RINGKASAN>`),
   dan `PREVIOUS_RELEASE` (diisi versi & versionCode sebelumnya)
