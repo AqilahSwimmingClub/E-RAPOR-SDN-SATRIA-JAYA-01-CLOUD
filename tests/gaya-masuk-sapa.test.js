@@ -48,7 +48,8 @@ test('E. gambar tema / foto sendiri / video sama-sama tampil di jendela gambar k
   assert.ok(css.includes(`${S} .login-layout::before,\n${S} .login-layout>.latar-gerak{grid-row:3;grid-column:1/-1;`));
   assert.match(css,new RegExp(`${S.replace(/[[\]()."=-]/g,'\\$&')} \\.login-layout::before\\{content:"";pointer-events:none;\\s*background-image:var\\(--t-lapis\\),var\\(--t-gambar\\)`));
   const svc=read('src/services/theme.js');
-  assert.match(svc,/const diKartu=utuh\|\|pref\.gayaMasuk==='sapa';/);
+  /* v1.4.98: gaya Panel Miring juga memutar video di jendela gambar kartu. */
+  assert.match(svc,/const diKartu=utuh\|\|pref\.gayaMasuk==='sapa'\|\|pref\.gayaMasuk==='miring';/);
   /* Video tetap dipangkas seperti latar (bukan utuh) di gaya Sapaan. */
   assert.match(svc,/const utuh=pref\.gayaMasuk==='panel';/);
 });

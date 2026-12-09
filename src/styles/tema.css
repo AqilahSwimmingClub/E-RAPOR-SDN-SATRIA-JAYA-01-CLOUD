@@ -1097,3 +1097,89 @@ button.login-link{border-radius:999px;padding:7px 16px;text-decoration:none}
   :where(.btn,.tab,.role-btn,.alur-item,.folder-tema,.kartu-gaya-dashboard,.pilihan-tema,.nav-item,.nav-group-toggle,.login-submit,.login-ghost,.login-link,.password-toggle,.tombol-tema,.mobile-menu,.admin-class-status,.completion-subject,.handover-row,.objective-reference-item){transition:none}
 }
 @media print{.tek-klik::after{display:none}}
+
+/* ======================================================= Gaya halaman Masuk "Panel Miring" (v1.4.98)
+   Permintaan pemilik (contoh gambar kartu masuk): satu kartu terang membulat; di kiri jendela
+   gambar tema bertepi kanan MIRING dengan nama sekolah di pojok atas dan pengembang (berfoto
+   bulat) di pojok bawah; di kanan salam besar sesuai waktu, lalu formulir Masuk. Di luar kartu:
+   gambar tema di kiri, bidang terang miring di kanan. Jendela gambar memakai gambar tema, foto
+   sendiri, maupun gambar bergerak/video (lihat pasangLatarGerak). Hanya penataan ulang dengan CSS:
+   isi, urutan, dan fungsi formulir Masuk tidak berubah. Warna memakai pasangan warna tema yang
+   sudah diuji kontrasnya (isian, kartu2, tinta, redup, aksen, utama). */
+@media screen{
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-stage{display:flex;padding:clamp(12px,3vw,40px)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-stage::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(101deg,transparent 0 60%,var(--t-isian) 60.1%)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout{position:relative;isolation:isolate;margin:auto;width:min(1100px,100%);
+  min-height:min(640px,calc(100dvh - 2*clamp(12px,3vw,40px)));
+  background:var(--t-isian);border-radius:34px;box-shadow:0 30px 70px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.55);
+  --gambar:52%;--tepi:12px;--miring:11%;
+  grid-template-columns:var(--gambar) minmax(0,1fr);grid-template-rows:auto 1fr auto;
+  grid-template-areas:"brand sapa" ". kartu" "kredit kartu";gap:0;padding:var(--tepi)}
+/* Jendela gambar: pojok membulat, tepi kanan miring. Gambar diam di ::before, video di .latar-gerak. */
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout::before,
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout>.latar-gerak{position:absolute;inset:auto;z-index:0;top:var(--tepi);bottom:var(--tepi);left:var(--tepi);
+  width:calc(var(--gambar) - var(--tepi));border-radius:26px;overflow:hidden;
+  clip-path:polygon(0 0,100% 0,calc(100% - var(--miring)) 100%,0 100%)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout::before{content:"";pointer-events:none;
+  background-image:linear-gradient(180deg,rgba(0,0,0,.32) 0,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 62%,rgba(0,0,0,.5) 100%),var(--t-lapis),var(--t-gambar);
+  background-size:cover,cover,cover;background-position:center,center,var(--t-posisi,center);background-repeat:no-repeat}
+/* Video/gambar bergerak menutup gambar diam; bayangan atas-bawah dipasang ulang di atasnya. */
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout>.latar-gerak::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.32) 0,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 62%,rgba(0,0,0,.5) 100%)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-brand{grid-area:brand;align-self:start;justify-self:start;position:relative;z-index:1;
+  flex-direction:row;text-align:left;gap:12px;margin:22px 24px;max-width:calc(100% - 48px - var(--miring));
+  background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-brand-mark .login-logo{width:clamp(34px,3.2vw,42px);height:clamp(34px,3.2vw,42px)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-brand-app{color:rgba(255,255,255,1);font-size:9.5px}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-brand-text strong{color:rgba(255,255,255,1);font-size:clamp(14px,1.25vw,17px);line-height:1.2;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-brand-tagline{color:rgba(255,255,255,1);font-size:9.5px;margin-top:2px}
+/* Pengembang di pojok kiri bawah gambar dengan foto bulat (seperti contoh pemilik). */
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit{grid-area:kredit;align-self:end;justify-self:start;position:relative;z-index:1;
+  margin:0 0 22px 24px;padding:0 0 0 62px;min-height:48px;max-width:calc(100% - 48px - var(--miring));display:flex;flex-direction:column;justify-content:center;
+  background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit::before{content:"";position:absolute;left:0;top:50%;width:48px;height:48px;transform:translateY(-50%);
+  border-radius:50%;background:url('../../assets/fahmi-djawas.jpg') center/cover no-repeat,var(--t-utama);box-shadow:0 0 0 2px rgba(255,255,255,.9),0 6px 16px rgba(0,0,0,.35)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit-lead{display:none}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit-name{margin:0;color:rgba(255,255,255,1);font-size:clamp(15px,1.3vw,18px);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit-role,
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit-copy{color:rgba(255,255,255,.92);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit-copy{margin-top:3px}
+/* Kolom kanan: salam besar di atas formulir. */
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa{grid-area:sapa;display:block;position:relative;z-index:1;text-align:center;margin:clamp(22px,4.5vh,46px) clamp(18px,3vw,40px) 0}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa-salam{margin:0;font-size:clamp(30px,3.6vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.02em;color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa-teks{margin:8px 0 0;font-size:clamp(12.5px,1vw,14px);line-height:1.5;color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-card-slot{grid-area:kartu;justify-self:stretch;align-self:center;width:auto;position:relative;z-index:1;
+  padding:clamp(14px,2.4vh,24px) clamp(18px,3vw,44px) clamp(14px,2.4vh,24px)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;max-width:370px;margin:0 auto}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell-head{text-align:center}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell-head h2{font-size:clamp(18px,1.6vw,22px);color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell-head p,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .role-btn:not(.active),html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-field-icon,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .password-toggle{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-field,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-field:focus-within{background:var(--t-isian);border:1px solid var(--t-garis);border-radius:10px}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-field:focus-within{border-color:var(--t-utama);box-shadow:0 0 0 3px var(--t-rona)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .role-switch,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-help,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-version{background:var(--t-kartu2);border-color:var(--t-garis)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .input,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .input:focus{color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell .input::placeholder{color:var(--t-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-shell select.input option{background:var(--t-isian);color:var(--t-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-link,html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-version{color:var(--t-aksen)}
+html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-submit{border-radius:999px}
+/* Layar sempit: jendela gambar di atas (nama sekolah & pengembang di dalamnya, tepi bawah
+   miring), salam dan formulir di bawahnya. */
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-stage{padding:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-stage::before{display:none}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout{min-height:0;border-radius:26px;--tepi:10px;--miring:0px;
+    --jendela:clamp(210px,calc((100vw - 40px)*.62),420px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto calc(var(--jendela) - 74px) auto auto;
+    grid-template-areas:"brand" "kredit" "sapa" "kartu"}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout::before,
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-layout>.latar-gerak{width:auto;right:var(--tepi);bottom:auto;height:var(--jendela);border-radius:20px;
+    clip-path:polygon(0 0,100% 0,100% 88%,0 100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-brand{margin:14px 16px 0;max-width:calc(100% - 32px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-brand-text strong{font-size:clamp(13px,3.8vw,16px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-credit{margin:0 0 calc(var(--jendela)*.14 + 6px) 16px;max-width:calc(100% - 32px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa{margin:18px 12px 0}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-sapa-salam{font-size:clamp(28px,8.5vw,40px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="miring"] .login-card-slot{padding:14px 8px 10px}
+}
+}

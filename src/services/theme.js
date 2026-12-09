@@ -31,7 +31,9 @@ export const JENIS_GERAK=Object.freeze(['animasi','video']);
 export const BATAS_GERAK_MB=15;
 /* Gaya halaman Masuk saat tema aktif: papan kaca, bingkai dengan kertas bertepi sobek (v1.4.37),
    atau panel gambar di dalam kartu besar (v1.4.38). */
-export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa']);
+/* v1.4.98: "Panel Miring" - kartu terang, jendela gambar bertepi miring di kiri, salam besar &
+   formulir di kanan (contoh gambar pemilik). */
+export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa','miring']);
 /* Gaya Dashboard (v1.4.60). Hanya mengatur SUSUNAN dan WARNA lewat CSS: tidak ada gambar
    tambahan, tidak ada animasi, tidak ada video - gambar/video bergerak tetap HANYA di halaman
    masuk. Disimpan per perangkat bersama preferensi tema.
@@ -683,7 +685,7 @@ export async function pasangLatarGerak(panggung){
   /* Gaya Panel Gambar: video diputar di dalam jendela gambar kartu, tampil utuh.
      Gaya Kartu Sapaan: video mengisi jendela gambar di kartu (dipangkas seperti latar). */
   const utuh=pref.gayaMasuk==='panel';
-  const diKartu=utuh||pref.gayaMasuk==='sapa';
+  const diKartu=utuh||pref.gayaMasuk==='sapa'||pref.gayaMasuk==='miring';
   const tempat=diKartu&&panggung.querySelector('.login-layout')||panggung;
   const wadah=document.createElement('div');
   wadah.className='latar-gerak';wadah.setAttribute('aria-hidden','true');wadah.dataset.jenis=pref.bergerak;

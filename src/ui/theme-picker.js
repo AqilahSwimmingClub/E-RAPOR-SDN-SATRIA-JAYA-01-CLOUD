@@ -90,8 +90,9 @@ export function bukaPemilihTema(){
           <button type="button" class="tab" data-pilih-gaya="bingkai" aria-pressed="false">Bingkai Sobek</button>
           <button type="button" class="tab" data-pilih-gaya="panel" aria-pressed="false">Panel Gambar</button>
           <button type="button" class="tab" data-pilih-gaya="sapa" aria-pressed="false">Kartu Sapaan</button>
+          <button type="button" class="tab" data-pilih-gaya="miring" aria-pressed="false">Panel Miring</button>
         </div>
-        <span class="muted" style="font-size:11px;line-height:1.5" data-ket-gaya-masuk>Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek. Panel Gambar: kartu besar dengan jendela gambar di kiri dan formulir di kanan. Kartu Sapaan: kartu terang berisi salam sesuai waktu (pagi/siang/sore/malam) dan gambar tema, formulir di panel gelap di tepi kanan.</span></div>
+        <span class="muted" style="font-size:11px;line-height:1.5" data-ket-gaya-masuk>Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek. Panel Gambar: kartu besar dengan jendela gambar di kiri dan formulir di kanan. Kartu Sapaan: kartu terang berisi salam sesuai waktu (pagi/siang/sore/malam) dan gambar tema, formulir di panel gelap di tepi kanan. Panel Miring: kartu terang dengan jendela gambar bertepi miring di kiri, salam besar dan formulir di kanan.</span></div>
       <div class="field"><label>Gaya Dashboard</label>
         <div class="pilihan-gaya-masuk" role="group" aria-label="Folder gaya Dashboard" data-folder-dashboard>
           ${FOLDER_GAYA_DASHBOARD.map(f=>`<button type="button" class="tab" data-folder-gaya-dashboard="${f.id}" aria-pressed="false">${icon('folder',13)} ${escapeHtml(f.nama)}</button>`).join('')}

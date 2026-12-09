@@ -11,7 +11,7 @@ const B='html[data-tema][data-route="login"][data-gaya-masuk="bingkai"]';
 
 test('A. preferensi: bawaan "kaca", hanya kaca/bingkai/panel yang diterima',()=>{
   const isi=new Map();globalThis.localStorage={getItem:k=>isi.get(k)??null,setItem:(k,v)=>isi.set(k,String(v)),removeItem:k=>isi.delete(k)};
-  assert.deepEqual([...GAYA_MASUK],['kaca','bingkai','panel','sapa']);
+  assert.deepEqual([...GAYA_MASUK],['kaca','bingkai','panel','sapa','miring']);
   isi.set(KUNCI_TEMA,JSON.stringify({id:'sakura'}));assert.equal(bacaPreferensiTema().gayaMasuk,'kaca');
   isi.set(KUNCI_TEMA,JSON.stringify({id:'sakura',gayaMasuk:'bingkai'}));assert.equal(bacaPreferensiTema().gayaMasuk,'bingkai');
   isi.set(KUNCI_TEMA,JSON.stringify({id:'sakura',gayaMasuk:'x" onload'}));assert.equal(bacaPreferensiTema().gayaMasuk,'kaca');
