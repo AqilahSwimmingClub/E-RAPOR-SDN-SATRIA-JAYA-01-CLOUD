@@ -445,13 +445,13 @@ test('14. Mencentang tiga dari enam dimensi menyimpan tepat tiga dimensi itu',()
       [...dipilih].sort(),'tetap tiga setelah muat ulang');
 });
 
-test('15. Enam dimensi yang pernah terisi tidak lagi ikut ketika guru memilih tiga',()=>{
+test('15. Semua dimensi yang pernah terisi tidak lagi ikut ketika guru memilih tiga',()=>{
   useMemoryStorage();
   const session=guru('5B');
   const murid=[1,2].map(index=>tambahSiswa(session,index));
   /* Keadaan dari versi lama: keenam dimensi terisi. */
   saveClassAttitudeBulk(session,ATTITUDE_DIMENSIONS.map(item=>item.id),ATTITUDE_LEVELS[1]);
-  for(const anak of murid)assert.equal(sikapTerisi(session,anak.id).length,6);
+  for(const anak of murid)assert.equal(sikapTerisi(session,anak.id).length,ATTITUDE_DIMENSIONS.length);
   /* Guru sekarang memilih tiga. */
   const dipilih=[ATTITUDE_DIMENSIONS[1].id,ATTITUDE_DIMENSIONS[3].id,ATTITUDE_DIMENSIONS[5].id];
   saveClassAttitudeBulk(session,dipilih,ATTITUDE_LEVELS[0]);
@@ -520,8 +520,8 @@ test('19. Nilai Sikap rombel dan semester lain tidak tersentuh oleh pengisian ma
   saveClassAttitudeBulk(ganjil,[ATTITUDE_DIMENSIONS[0].id,ATTITUDE_DIMENSIONS[1].id,
     ATTITUDE_DIMENSIONS[2].id],ATTITUDE_LEVELS[0]);
   assert.equal(sikapTerisi(ganjil,anakGanjil.id).length,3);
-  assert.equal(sikapTerisi(genap,anakGenap.id).length,6,'semester lain utuh');
-  assert.equal(sikapTerisi(lain,anakLain.id).length,6,'rombel lain utuh');
+  assert.equal(sikapTerisi(genap,anakGenap.id).length,ATTITUDE_DIMENSIONS.length,'semester lain utuh');
+  assert.equal(sikapTerisi(lain,anakLain.id).length,ATTITUDE_DIMENSIONS.length,'rombel lain utuh');
 });
 
 /* ================================================= §5-§7 KATEGORI RAPOR TERHADAP KKTP MAPEL */

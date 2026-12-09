@@ -58,11 +58,16 @@ const BSB='Berkembang Sangat Baik';
 
 /* ------------------------------------------------------- Dimensi dan tingkat perkembangan */
 
-test('1. Enam dimensi Profil Pelajar Pancasila dengan identity yang tidak berubah',()=>{
+/* v1.4.93: menu menjadi Profil Lulusan dengan delapan dimensi. Keenam id lama tetap ada
+   (labelnya saja yang berganti) sehingga catatan lama tetap ditemukan tanpa migrasi. */
+test('1. Delapan dimensi Profil Lulusan, id lama tetap dan urut sesuai daftar resmi',()=>{
   assert.deepEqual(ATTITUDE_DIMENSIONS.map(item=>item.id),
-    ['faith','global-diversity','mutual-cooperation','independent','critical-reasoning','creative'],
-    'id dimensi lama dipertahankan apa adanya');
-  assert.equal(ATTITUDE_DIMENSIONS.length,6);
+    ['faith','global-diversity','critical-reasoning','creative','mutual-cooperation','independent','health','communication'],
+    'id dimensi lama dipertahankan apa adanya, dua dimensi baru ditambahkan');
+  assert.deepEqual(ATTITUDE_DIMENSIONS.map(item=>item.label),
+    ['Keimanan dan Ketakwaan terhadap Tuhan YME','Kewargaan','Penalaran Kritis','Kreativitas',
+      'Kolaborasi','Kemandirian','Kesehatan','Komunikasi']);
+  assert.equal(ATTITUDE_DIMENSIONS.length,8);
   for(const item of ATTITUDE_DIMENSIONS)assert.ok(item.label.trim().length>2,`dimensi ${item.id} punya label`);
 });
 
@@ -216,7 +221,7 @@ test('14. Nama yang sudah diawali Ananda tidak disapa dua kali',()=>{
 
 test('15. Tanpa bukti perilaku, kalimatnya tetap utuh dan tidak menggantung',()=>{
   const teks=generateAttitudeDescription('Dewi','independent',BSB);
-  assert.equal(teks,`Ananda Dewi ${BSB.toLowerCase()} dalam dimensi Mandiri.`);
+  assert.equal(teks,`Ananda Dewi ${BSB.toLowerCase()} dalam dimensi Kemandirian.`);
   assert.doesNotMatch(teks,/ditunjukkan melalui\s*\.?$/,'klausa bukti tidak ditinggalkan setengah jadi');
   assert.doesNotMatch(teks,/\.\./,'tidak ada titik ganda');
 });
@@ -238,7 +243,7 @@ test('17. Menyimpan bukti milik dimensi lain ditolak oleh layanan, bukan hanya o
   const session=guru();const anak=tambahSiswa(session,1);
   const buktiGotongRoyong=ATTITUDE_EVIDENCE_BANK['mutual-cooperation'][0];
   assert.throws(()=>saveStudentAttitude(session,anak.id,'independent',
-    {level:BSB,behaviorEvidence:buktiGotongRoyong}),/Bukti perilaku tidak sesuai dengan dimensi Mandiri/);
+    {level:BSB,behaviorEvidence:buktiGotongRoyong}),/Bukti perilaku tidak sesuai dengan dimensi Kemandirian/);
   assert.throws(()=>generateAttitudeDescription('Andi','independent',BSB,buktiGotongRoyong),/tidak sesuai/);
   assert.equal(terisi(session,anak.id).length,0,'tidak ada catatan yang terlanjur tersimpan');
 });
@@ -258,7 +263,7 @@ test('18. Berpindah dimensi menggugurkan bukti dimensi sebelumnya',()=>{
   assert.equal(tersimpan[0].dimensionId,'independent');
   assert.equal(tersimpan[0].level,BSB,'capaian baru tidak diambil alih nilai tersimpan sebelumnya');
   assert.equal(tersimpan[0].behaviorEvidence,buktiA);
-  assert.doesNotMatch(tersimpan[0].description,/Gotong Royong/,'jejak dimensi lama tidak tertinggal di kalimat');
+  assert.doesNotMatch(tersimpan[0].description,/Kolaborasi/,'jejak dimensi lama tidak tertinggal di kalimat');
   assert.doesNotMatch(tersimpan[0].description,new RegExp(buktiC.slice(0,24)),'bukti dimensi lama ikut gugur');
 });
 
@@ -324,7 +329,7 @@ test('22. Isi Semua Siswa menolak bukti yang bukan milik dimensinya',()=>{
   useMemoryStorage();
   const session=guru();const anak=tambahSiswa(session,1);
   assert.throws(()=>saveClassAttitudeBulk(session,['independent'],BSH,
-    {'independent':ATTITUDE_EVIDENCE_BANK['mutual-cooperation'][0]}),/tidak sesuai dengan dimensi Mandiri/);
+    {'independent':ATTITUDE_EVIDENCE_BANK['mutual-cooperation'][0]}),/tidak sesuai dengan dimensi Kemandirian/);
   assert.equal(terisi(session,anak.id).length,0,'tidak ada satu pun catatan yang tertulis sebagian');
 });
 

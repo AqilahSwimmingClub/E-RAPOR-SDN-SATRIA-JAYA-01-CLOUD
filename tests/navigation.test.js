@@ -19,7 +19,7 @@ test('teacher PEMBELAJARAN group holds CP, KKTP, and assessment tools',()=>{
   const group=navigationForRole('teacher').find(item=>item.id==='teacher-learning');
   assert.deepEqual(group.children.map(item=>[item.route,item.label]),[
     ['objectives','Capaian Pembelajaran'],['weights','KKTP'],
-    ['assessment','Penilaian'],['attitudes','Penilaian Sikap']
+    ['assessment','Penilaian'],['attitudes','Profil Lulusan']
   ]);
   const kehadiran=navigationForRole('teacher').find(item=>item.id==='teacher-attendance');
   assert.deepEqual(kehadiran.children.map(item=>[item.route,item.label]),[

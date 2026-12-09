@@ -149,7 +149,7 @@ test('6. Dropdown, penyimpanan, dan deskripsi memakai istilah yang sama',()=>{
       description:generateCocurricularDescription({studentName:siswa[0].name,activity:'Bakti Sosial',
         predicate:predikat,classId:'5B',dimension:'gotong-royong'})});
     assert.equal(disimpan.predicate,predikat,`${predikat} tersimpan apa adanya`);
-    assert.match(disimpan.description,new RegExp(`^Ananda ${siswa[0].name} ${predikat} dalam dimensi Gotong Royong,`),
+    assert.match(disimpan.description,new RegExp(`^Ananda ${siswa[0].name} ${predikat} dalam dimensi Kolaborasi,`),
       'kalimatnya memakai istilah yang sama dengan dropdown dan penyimpanan');
   }
 });
@@ -164,7 +164,7 @@ test('7. Pratinjau semua siswa mengembalikan istilah baru walau dipanggil dengan
   assert.equal(hasil.rows.length,siswa.length);
   for(const row of hasil.rows){
     assert.equal(row.predicate,'Berkembang Sesuai Harapan');
-    assert.match(row.description,/Berkembang Sesuai Harapan dalam dimensi Gotong Royong/);
+    assert.match(row.description,/Berkembang Sesuai Harapan dalam dimensi Kolaborasi/);
   }
   assert.throws(()=>previewAllCocurricular(sesi,{activity:'Bakti Sosial',predicate:'Luar Biasa',
     describe:()=>'x'}),/Predikat kokurikuler tidak valid/);
@@ -182,7 +182,7 @@ test('8. Setiap tingkat perkembangan punya kalimat rekomendasinya sendiri',()=>{
   for(const [predikat,penutup] of Object.entries(harapan)){
     const teks=generateCocurricularDescription({studentName:'Andi',activity:'Bakti Sosial',
       predicate:predikat,classId:'5B',dimension:'gotong-royong'});
-    assert.ok(teks.endsWith(`Capaian dimensi Gotong Royong Ananda Andi ${penutup}.`),
+    assert.ok(teks.endsWith(`Capaian dimensi Kolaborasi Ananda Andi ${penutup}.`),
       `${predikat} memakai rekomendasinya sendiri — dapat: ${teks.slice(-90)}`);
   }
   /* Keempatnya benar-benar berbeda, bukan satu kalimat yang diulang. */

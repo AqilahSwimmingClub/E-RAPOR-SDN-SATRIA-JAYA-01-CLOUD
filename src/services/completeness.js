@@ -153,10 +153,30 @@ function normalizeCocurricular(input){
   const dimensi=clean(input?.dimension,80);
   if(dimensi){
     const dikenal=findDimensiProfil(dimensi);
-    if(!dikenal)throw new Error('Dimensi Profil Pelajar Pancasila tidak valid.');
+    if(!dikenal)throw new Error('Dimensi Profil Lulusan tidak valid.');
     record.dimension=dikenal.id;
   }
   return record;
+}
+
+/* KEGIATAN KOKURIKULER YANG DIKETIK SENDIRI OLEH GURU (v1.4.93).
+
+   Nama kegiatan memang selalu disimpan apa adanya pada catatan siswa, jadi kegiatan yang
+   diketik guru tidak membutuhkan tabel baru: cukup dikumpulkan dari catatan rombel dan scope
+   yang sedang dibuka. Hasilnya hanya nama yang BUKAN kegiatan bawaan, urut abjad, tanpa
+   duplikat, sehingga kegiatan yang sudah diketik untuk satu siswa muncul lagi sebagai pilihan
+   untuk siswa lain di kelas yang sama. Rombel, semester, dan tahun lain tidak ikut terbaca. */
+export function listKegiatanKokurikulerManual(session){
+  const awalan=`${scopeKey(session)}|`;
+  const bawaan=new Set(cocurricularActivityNames().map(nama=>nama.toLowerCase()));
+  const nama=new Map();
+  for(const [key,record] of Object.entries(loadDb().cocurricularScores||{})){
+    if(!key.startsWith(awalan))continue;
+    const kegiatan=clean(record?.activity||record?.projectTitle||record?.theme,180);
+    if(!kegiatan||bawaan.has(kegiatan.toLowerCase())||nama.has(kegiatan.toLowerCase()))continue;
+    nama.set(kegiatan.toLowerCase(),kegiatan);
+  }
+  return [...nama.values()].sort((x,y)=>x.localeCompare(y,'id'));
 }
 
 export function getStudentCocurricular(session,studentId){requireStudent(session,studentId);const record=loadDb().cocurricularScores?.[cocurricularKey(session,studentId)];return record?clone(record):null;}

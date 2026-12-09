@@ -182,8 +182,8 @@ test('9. Rapor hanya memuat dimensi yang benar-benar disimpan guru, tanpa cadang
   assert.equal(doc.attitudes.length,2,'dua dimensi disimpan, dua dimensi tercetak');
   const html=jalankan('attitudeBlock',doc);
   assert.equal((html.match(/<li>/g)||[]).length,2);
-  assert.match(html,/dalam dimensi Gotong Royong, yang ditunjukkan melalui /);
-  assert.match(html,/dalam dimensi Kreatif, yang ditunjukkan melalui /);
+  assert.match(html,/dalam dimensi Kolaborasi, yang ditunjukkan melalui /);
+  assert.match(html,/dalam dimensi Kreativitas, yang ditunjukkan melalui /);
   /* Tanpa satu pun dimensi, yang muncul adalah keterangan kosong - bukan daftar kosong. */
   const kosong=jalankan('attitudeBlock',{attitudes:[]});
   assert.doesNotMatch(kosong,/<ul/,'tidak ada daftar berbutir yang kosong');

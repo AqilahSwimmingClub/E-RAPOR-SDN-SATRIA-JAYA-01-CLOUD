@@ -52,17 +52,25 @@ const susun=(opsi)=>generateCocurricularDescription({classId:'5B',...opsi});
 
 /* ------------------------------------------------ §3 INDIKATOR: DIMENSI PROFIL PELAJAR */
 
-test('1. Enam Dimensi Profil Pelajar Pancasila tersedia sebagai indikator',()=>{
-  assert.equal(DIMENSI_PROFIL_PELAJAR_PANCASILA.length,6);
-  const label=DIMENSI_PROFIL_PELAJAR_PANCASILA.map(item=>item.label);
-  for(const nama of ['Berkebinekaan Global','Gotong Royong','Mandiri','Bernalar Kritis','Kreatif'])
-    assert.ok(label.includes(nama),`${nama} termasuk dimensi`);
-  assert.match(DIMENSI_PROFIL_PELAJAR_PANCASILA[0].penuh,/Beriman, Bertakwa kepada Tuhan Yang Maha Esa/);
+/* v1.4.93: enam Dimensi Profil Pelajar Pancasila diganti DELAPAN Dimensi Profil Lulusan,
+   urut sesuai daftar resmi. ID lama tetap, sehingga catatan tersimpan langsung terbaca. */
+test('1. Delapan Dimensi Profil Lulusan tersedia sebagai indikator, urut sesuai daftar resmi',()=>{
+  assert.equal(DIMENSI_PROFIL_PELAJAR_PANCASILA.length,8);
+  assert.deepEqual(DIMENSI_PROFIL_PELAJAR_PANCASILA.map(item=>item.label),
+    ['Keimanan dan Ketakwaan terhadap Tuhan YME','Kewargaan','Penalaran Kritis','Kreativitas',
+      'Kolaborasi','Kemandirian','Kesehatan','Komunikasi']);
+  assert.match(DIMENSI_PROFIL_PELAJAR_PANCASILA[0].penuh,/Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa/);
+  for(const item of DIMENSI_PROFIL_PELAJAR_PANCASILA)
+    assert.ok(item.fokus.length>20,`${item.label} punya kalimat fokus untuk deskripsi`);
 });
 
 test('2. Dimensi dikenali dari id maupun namanya',()=>{
-  assert.equal(findDimensiProfil('gotong-royong').label,'Gotong Royong');
-  assert.equal(findDimensiProfil('Gotong Royong').id,'gotong-royong');
+  assert.equal(findDimensiProfil('gotong-royong').label,'Kolaborasi');
+  assert.equal(findDimensiProfil('Kolaborasi').id,'gotong-royong');
+  /* Label versi lama tetap dikenali dan terbaca sebagai dimensi barunya. */
+  assert.equal(findDimensiProfil('Gotong Royong').label,'Kolaborasi');
+  assert.equal(findDimensiProfil('Mandiri').label,'Kemandirian');
+  assert.equal(findDimensiProfil('Bernalar Kritis').label,'Penalaran Kritis');
   assert.equal(findDimensiProfil('Dimensi Karangan'),null,'yang tidak ada tetap null');
   assert.equal(findDimensiProfil(''),null);
 });
@@ -148,7 +156,7 @@ test('8. Kalimat menyebut nama, kategori capaian, dimensi, dan kegiatannya',()=>
     predicate:'Sangat Baik',dimension:'gotong-royong'});
   assert.match(teks,/^Ananda Andi /,'dimulai dengan nama siswa');
   assert.match(teks,/Sangat Berkembang/,'memakai kategori capaian panduan');
-  assert.match(teks,/dalam dimensi Gotong Royong/,'menyebut dimensi yang dinilai');
+  assert.match(teks,/dalam dimensi Kolaborasi/,'menyebut dimensi yang dinilai');
   assert.match(teks,/Projek Penguatan Profil Pelajar Pancasila \(P5\)/,'menyebut kegiatannya');
   assert.match(teks,/kokurikuler/i);
 });
@@ -164,7 +172,7 @@ test('10. Capaian di bawah tertinggi menyebut aspek pengembangan secara konstruk
   for(const predikat of ['Baik','Cukup','Perlu Bimbingan']){
     const teks=susun({studentName:'Siti',activity:'Tugas Observasi Lapangan',
       predicate:predikat,dimension:'bernalar-kritis'});
-    assert.match(teks,/Capaian dimensi Bernalar Kritis Ananda Siti/,
+    assert.match(teks,/Capaian dimensi Penalaran Kritis Ananda Siti/,
       `${predikat} menyebut aspek pengembangan pada dimensi yang dinilai`);
     assert.equal(/tidak mampu|gagal|lemah|buruk/i.test(teks),false,
       `${predikat} tetap berbahasa positif`);
@@ -176,7 +184,7 @@ test('11. Aspek pengembangan tidak menuduh dimensi yang tidak pernah dinilai',()
     predicate:'Cukup',dimension:'mandiri'});
   const disebut=DIMENSI_PROFIL_PELAJAR_PANCASILA
     .filter(item=>teks.includes(item.label)).map(item=>item.label);
-  assert.deepEqual(disebut,['Mandiri'],
+  assert.deepEqual(disebut,['Kemandirian'],
     'hanya dimensi yang memang dipilih guru yang muncul di dalam kalimat');
 });
 
@@ -244,7 +252,7 @@ test('18. Isi Otomatis membawa dimensi ke setiap baris dan ke kalimatnya',()=>{
   assert.equal(hasil.dimension,'kreatif');
   for(const row of hasil.rows){
     assert.equal(row.dimension,'kreatif');
-    assert.match(row.description,/dalam dimensi Kreatif/);
+    assert.match(row.description,/dalam dimensi Kreativitas/);
     assert.ok(row.description.includes('Pentas Seni dan Kreativitas'));
   }
 });
@@ -275,7 +283,7 @@ test('21. Dimensi karangan ditolak layanan',()=>{
   const hasil=saveAllCocurricular(sesi,{activity:'Bakti Sosial',rows:[{studentId:siswa[0].id,
     name:siswa[0].name,predicate:'Baik',dimension:'Dimensi Karangan',description:'Coba.'}]});
   assert.equal(hasil.tersimpan,0);
-  assert.match(hasil.gagal[0].alasan,/Dimensi Profil Pelajar Pancasila tidak valid/);
+  assert.match(hasil.gagal[0].alasan,/Dimensi Profil Lulusan tidak valid/);
 });
 
 test('22. Rapor membaca kokurikuler beserta dimensinya',()=>{
@@ -288,7 +296,7 @@ test('22. Rapor membaca kokurikuler beserta dimensinya',()=>{
   const koku=Array.isArray(doc.cocurricular)?doc.cocurricular[0]:doc.cocurricular;
   assert.equal(koku.activity,'Kewirausahaan (Market Day)');
   assert.equal(koku.dimension,'mandiri');
-  assert.match(koku.description,/Sangat Berkembang dalam dimensi Mandiri/);
+  assert.match(koku.description,/Sangat Berkembang dalam dimensi Kemandirian/);
 });
 
 test('23. Hapus Semua tetap membersihkan satu kegiatan saja',()=>{
