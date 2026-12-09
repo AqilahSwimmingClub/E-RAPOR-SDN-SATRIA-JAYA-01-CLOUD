@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.99 uses versionCode 138 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.99');
-  assert.equal(VERSION_CODE,138);
+test('release v1.5.0 uses versionCode 139 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.0');
+  assert.equal(VERSION_CODE,139);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.0: Dapodik - token cukup sekali, semester otomatis, dua pilihan data guru (nama saja / ke rombel).
      Rilis 1.4.99: kartu Panel Miring utuh di layar laptop, tidak terpotong di bawah (hanya CSS).
      Rilis 1.4.98: gaya halaman Masuk kelima "Panel Miring" (hanya CSS, preferensi per perangkat).
      Rilis 1.4.97: enam kotak bobot penilaian disusun rapi 3 x 2 (hanya tampilan).
@@ -366,10 +367,10 @@ test('release v1.4.99 uses versionCode 138 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.99-MIRING-UTUH');
-  /* Rilis sebelumnya bergeser ke 1.4.98 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.5.0-DAPODIK-DUA-OPSI');
+  /* Rilis sebelumnya bergeser ke 1.4.99 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.98',versionCode:137});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.99',versionCode:138});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

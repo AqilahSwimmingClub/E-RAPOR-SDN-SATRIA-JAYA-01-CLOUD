@@ -22,8 +22,9 @@ function normalizePublicConfig(input){
   if(!baseUrl)throw new Error('Alamat Web Service Dapodik wajib diisi.');
   const npsn=digits(input&&input.npsn);
   if(!npsn)throw new Error('NPSN Dapodik wajib diisi.');
-  const semesterId=clean(input&&input.semesterId,20);
-  if(!semesterId)throw new Error('Semester Dapodik wajib diisi.');
+  /* Semester boleh kosong: artinya otomatis mengikuti semester aktif Dapodik, sehingga
+     pergantian semester dan tahun pelajaran tidak memerlukan pengaturan ulang. */
+  const semesterId=digits(input&&input.semesterId,5);
   return {baseUrl,npsn,semesterId};
 }
 
@@ -75,17 +76,22 @@ function createDapodikConfigStore({safeStorage,fs,path,userDataPath}){
     if(!safeStorage.isEncryptionAvailable())throw new Error('Penyimpanan aman Windows tidak tersedia. Jalankan aplikasi pada akun Windows yang sama seperti saat dipasang.');
     const publicConfig=normalizePublicConfig(input);
     const token=clean(input&&input.token,500);
-    if(!token)throw new Error('Token Dapodik wajib diisi.');
-    let encrypted;
-    try{encrypted=safeStorage.encryptString(token);}
-    catch{throw redact('dienkripsi');}
+    /* Token cukup diisi sekali. Kolom token yang dikosongkan saat menyimpan ulang berarti
+       "pakai token yang sudah tersimpan", bukan menghapusnya. */
+    const pakaiTokenLama=!token&&tokenConfigured();
+    if(!token&&!pakaiTokenLama)throw new Error('Token Dapodik wajib diisi.');
+    let encrypted=null;
+    if(!pakaiTokenLama){
+      try{encrypted=safeStorage.encryptString(token);}
+      catch{throw redact('dienkripsi');}
+    }
     const record={...publicConfig,updatedAt:new Date().toISOString()};
     try{
       fs.mkdirSync(userDataPath,{recursive:true});
       fs.writeFileSync(configPath,JSON.stringify(record),{mode:0o600});
-      fs.writeFileSync(tokenPath,encrypted,{mode:0o600});
+      if(encrypted)fs.writeFileSync(tokenPath,encrypted,{mode:0o600});
     }catch{throw redact('disimpan');}
-    return {...record,tokenConfigured:encrypted.length>0};
+    return {...record,tokenConfigured:encrypted?encrypted.length>0:tokenConfigured()};
   }
 
   function clear(){

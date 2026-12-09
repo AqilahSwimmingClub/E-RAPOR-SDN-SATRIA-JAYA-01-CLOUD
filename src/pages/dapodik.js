@@ -1,6 +1,6 @@
-import { normalizeDapodikDataset } from '../services/dapodik-adapter.js';
+import { namaSemesterDapodik, normalizeDapodikDataset, semesterDapodikDariSesi } from '../services/dapodik-adapter.js';
 import { clearDapodikConfig, dapodikPlatform, getDapodikPublicConfig, pullDapodikData, pushDapodikValues, saveDapodikConfig, testDapodikConnection } from '../services/dapodik-bridge.js';
-import { applyDapodikPreview, buildDapodikPreview, buildDapodikScoreQueue, listDapodikSyncLogs, recordDapodikPushResult, retryableDapodikScores } from '../services/dapodik-sync.js';
+import { MODE_GURU, applyDapodikPreview, buildDapodikPreview, buildDapodikScoreQueue, listDapodikSyncLogs, recordDapodikPushResult, retryableDapodikScores } from '../services/dapodik-sync.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -40,8 +40,27 @@ export function renderDapodik(session,mode='service'){
   let config=null;
   let preview=null;
   let accepted=new Set();
+  let modeGuru='nama';
+  const semesterSesi=semesterDapodikDariSesi(session);
 
+  /* Semester otomatis: semester aktif Dapodik dibandingkan dengan periode e-Rapor yang sedang
+     dibuka, supaya data semester lain tidak masuk ke periode yang salah. */
+  function cocokkanSemester(uji){
+    const dapodik=String(uji?.school?.semesterId||'').trim();
+    if(config?.semesterId)return {cocok:true,keterangan:`semester ${namaSemesterDapodik(config.semesterId)} cocok`};
+    if(!dapodik)return {cocok:true,keterangan:'semester otomatis mengikuti Dapodik'};
+    if(!semesterSesi||dapodik===semesterSesi)return {cocok:true,keterangan:`semester otomatis: ${namaSemesterDapodik(dapodik)}`};
+    return {cocok:false,keterangan:`Terhubung, tetapi Dapodik sedang di ${namaSemesterDapodik(dapodik)}, sedangkan e-Rapor dibuka pada ${namaSemesterDapodik(semesterSesi)}. Keluar lalu masuk ke e-Rapor pada semester yang sama dengan Dapodik.`};
+  }
+  function konteksHarapan(){
+    return config?.semesterId
+      ?{npsn:config?.npsn,semesterId:config.semesterId}
+      :{npsn:config?.npsn,semesterId:semesterSesi,otomatis:true};
+  }
+
+  let alasanTerkunci='';
   function lockedNotice(){
+    if(alasanTerkunci)return `<section class="card empty-state dapodik-locked"><div class="placeholder-icon">${icon('shield',26)}</div><h3>Belum terhubung ke Dapodik</h3><p data-alasan-terkunci>${escapeHtml(alasanTerkunci)}</p></section>`;
     return `<section class="card empty-state dapodik-locked"><div class="placeholder-icon">${icon('shield',26)}</div><h3>Jalankan Tes Koneksi terlebih dahulu</h3><p>Buka Web Service Dapodik, isi alamat dan token, lalu tekan Tes Koneksi. NPSN dan semester harus cocok sebelum Ambil Data atau Kirim Nilai dapat dijalankan.</p></section>`;
   }
 
@@ -54,11 +73,11 @@ export function renderDapodik(session,mode='service'){
   function drawService(){
     const isi=config||{baseUrl:'',npsn:'',semesterId:'',tokenConfigured:false};
     actions.innerHTML='';
-    view.innerHTML=`<form class="card dapodik-form" data-config><div class="section-head"><div><h3>Profil Koneksi Dapodik</h3><p>Token disimpan terenkripsi pada aplikasi Windows dan tidak pernah dikirim kembali ke halaman ini.</p></div><span class="badge ${isi.tokenConfigured?'badge-active':'badge-inactive'}">${isi.tokenConfigured?'Token tersimpan':'Token belum diisi'}</span></div><div class="form-grid"><div class="field form-span-2"><label>Alamat Web Service Dapodik</label><input class="input" name="baseUrl" value="${escapeHtml(isi.baseUrl||'')}" placeholder="http://localhost:5774" required/></div><div class="field"><label>NPSN</label><input class="input" name="npsn" value="${escapeHtml(isi.npsn||'')}" required/></div><div class="field"><label>Semester Dapodik</label><input class="input" name="semesterId" value="${escapeHtml(isi.semesterId||'')}" placeholder="20262" required/></div><div class="field form-span-2"><label>Token Dapodik</label><input class="input" type="password" name="token" placeholder="${isi.tokenConfigured?'Terisi. Ketik ulang hanya bila ingin mengganti.':'Tempel token Dapodik'}" autocomplete="off"/></div></div><div class="dapodik-result" data-result></div><div class="actions"><button class="btn btn-light" type="button" data-reset>Reset Form Data</button><button class="btn btn-light" type="button" data-test>${icon('shuffle',16)} Tes Koneksi</button><button class="btn btn-primary" type="submit">${icon('save',16)} Simpan Konfigurasi</button></div></form>`;
+    view.innerHTML=`<form class="card dapodik-form" data-config><div class="section-head"><div><h3>Profil Koneksi Dapodik</h3><p>Token disimpan terenkripsi pada aplikasi Windows dan tidak pernah dikirim kembali ke halaman ini.</p></div><span class="badge ${isi.tokenConfigured?'badge-active':'badge-inactive'}">${isi.tokenConfigured?'Token tersimpan':'Token belum diisi'}</span></div><div class="form-grid"><div class="field form-span-2"><label>Alamat Web Service Dapodik</label><input class="input" name="baseUrl" value="${escapeHtml(isi.baseUrl||'')}" placeholder="http://localhost:5774" required/></div><div class="field"><label>NPSN</label><input class="input" name="npsn" value="${escapeHtml(isi.npsn||'')}" required/></div><div class="field"><label>Semester Dapodik</label><input class="input" name="semesterId" value="${escapeHtml(isi.semesterId||'')}" placeholder="Kosongkan = otomatis" inputmode="numeric" data-semester/><small class="muted">Kosongkan supaya otomatis ikut semester aktif Dapodik setiap ganti semester dan tahun pelajaran. Token tidak perlu diisi ulang.</small></div><div class="field form-span-2"><label>Token Dapodik</label><input class="input" type="password" name="token" placeholder="${isi.tokenConfigured?'Terisi. Ketik ulang hanya bila ingin mengganti.':'Tempel token Dapodik'}" autocomplete="off"/></div></div><div class="dapodik-result" data-result></div><div class="actions"><button class="btn btn-light" type="button" data-reset>Reset Form Data</button><button class="btn btn-light" type="button" data-test>${icon('shuffle',16)} Tes Koneksi</button><button class="btn btn-primary" type="submit">${icon('save',16)} Simpan Konfigurasi</button></div></form>`;
     const form=view.querySelector('[data-config]'),hasil=view.querySelector('[data-result]');
     form.onsubmit=async event=>{
       event.preventDefault();const fields=event.currentTarget.elements;
-      const input={baseUrl:fields.baseUrl.value,npsn:fields.npsn.value,semesterId:fields.semesterId.value,token:fields.token.value};
+      const input={baseUrl:fields.baseUrl.value,npsn:fields.npsn.value,semesterId:fields.semesterId.value.replace(/\D/g,''),token:fields.token.value};
       if(!input.token&&isi.tokenConfigured)delete input.token;
       try{config=await saveDapodikConfig(input);connectionMatches=false;drawService();toast('Konfigurasi Dapodik tersimpan.');}
       catch(error){toast(error.message,'error');}
@@ -67,10 +86,13 @@ export function renderDapodik(session,mode='service'){
       hasil.innerHTML='<div class="source-banner">Menguji koneksi ke Dapodik...</div>';
       try{
         const uji=await testDapodikConnection();
-        connectionMatches=uji.matches===true;
+        const cek=cocokkanSemester(uji);
+        connectionMatches=uji.matches===true&&cek.cocok;
         hasil.innerHTML=connectionMatches
-          ?`<div class="source-banner">Terhubung ke ${escapeHtml(uji.school?.name||'sekolah Dapodik')} · NPSN ${escapeHtml(uji.school?.npsn||'')} · semester cocok. Ambil Data dan Kirim Nilai kini aktif.</div>`
-          :`<div class="source-banner warning-banner">Terhubung, tetapi NPSN atau semester berbeda dari pengaturan (NPSN ${escapeHtml(uji.school?.npsn||'kosong')}, semester ${escapeHtml(uji.school?.semesterId||'kosong')}). Perbaiki dahulu sebelum menarik atau mengirim data.</div>`;
+          ?`<div class="source-banner">Terhubung ke ${escapeHtml(uji.school?.name||'sekolah Dapodik')} · NPSN ${escapeHtml(uji.school?.npsn||'')} · ${escapeHtml(cek.keterangan)}. Ambil Data dan Kirim Nilai kini aktif.</div>`
+          :uji.matches===true
+            ?`<div class="source-banner warning-banner">${escapeHtml(cek.keterangan)}</div>`
+            :`<div class="source-banner warning-banner">Terhubung, tetapi NPSN atau semester berbeda dari pengaturan (NPSN ${escapeHtml(uji.school?.npsn||'kosong')}, semester ${escapeHtml(uji.school?.semesterId||'kosong')}). Perbaiki dahulu sebelum menarik atau mengirim data.${config?.semesterId?' Kosongkan kolom Semester supaya otomatis ikut Dapodik.':''}</div>`;
       }catch(error){connectionMatches=false;hasil.innerHTML=`<div class="source-banner warning-banner">${escapeHtml(error.message)}</div>`;}
     };
     view.querySelector('[data-reset]').onclick=async()=>{
@@ -89,21 +111,47 @@ export function renderDapodik(session,mode='service'){
     }).join('');
   }
 
+  function pilihanModeGuru(){
+    const label={nama:['Nama guru saja','Daftar nama guru disimpan sebagai pilihan di Data Guru. Wali kelas tiap rombel tidak diubah.'],
+      rombel:['Guru langsung ke rombel','Wali kelas diisi dari Dapodik. Guru yang tercatat di 2 rombel ditandai dan bisa tidak dicentang, lalu rombelnya diisi guru lain di Data Guru.']};
+    return `<section class="card dapodik-mode" data-dapodik-mode><div class="section-head"><div><h3>Data yang diambil</h3><p>Hanya data yang dipakai e-Rapor: <strong>data siswa</strong> dan <strong>data guru</strong>. Data lain di Dapodik dibiarkan, dan ekstrakurikuler, kokurikuler, serta nilai di e-Rapor tidak disentuh.</p></div></div><div class="dapodik-mode-pilihan">${MODE_GURU.map(mode=>`<label class="dapodik-mode-opsi${modeGuru===mode?' aktif':''}"><input type="radio" name="modeGuru" value="${mode}" data-mode-guru ${modeGuru===mode?'checked':''}/><span><strong>${escapeHtml(label[mode][0])}</strong><small>${escapeHtml(label[mode][1])}</small></span></label>`).join('')}</div></section>`;
+  }
+
+  function previewGuru(){
+    const daftar=preview.daftarGuru||[];
+    const wali=preview.waliRombel||[];
+    const bagianDaftar=`<section class="card dapodik-group" data-preview-guru><div class="section-head"><div><h3>Daftar Nama Guru</h3><p>Disimpan sebagai pilihan nama di Data Guru. Tidak membuat akun dan tidak mengubah penugasan.</p></div><span class="badge badge-a">${daftar.length} guru</span></div>${daftar.length?`<div class="table-scroll"><table class="data-table"><thead><tr><th>Nama</th><th>NIP</th></tr></thead><tbody>${daftar.map(item=>`<tr><td><strong>${escapeHtml(item.name)}</strong></td><td>${escapeHtml(item.nip||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Dapodik tidak mengirim data guru.</p>'}</section>`;
+    if(preview.modeGuru!=='rombel')return bagianDaftar;
+    const bagianWali=`<section class="card dapodik-group" data-preview-wali><div class="section-head"><div><h3>Wali Kelas dari Dapodik</h3><p>Hanya baris yang dicentang yang mengisi wali kelas. Rombel yang tidak dicentang tetap seperti sekarang dan bisa diisi guru lain di Data Guru.</p></div><span class="badge badge-a">${wali.length} rombel</span></div>${wali.length?`<div class="table-scroll"><table class="data-table"><thead><tr><th>Terapkan</th><th>Rombel</th><th>Guru Dapodik</th><th>Sekarang di e-Rapor</th><th>Catatan</th></tr></thead><tbody>${wali.map(item=>`<tr${item.ganda.length?' class="dapodik-ganda"':''}><td>${item.action==='set'?`<input type="checkbox" data-action-id="${escapeHtml(item.id)}" ${accepted.has(item.id)?'checked':''}/>`:'—'}</td><td><strong>${escapeHtml(item.classId)}</strong></td><td>${escapeHtml(item.name)}${item.nip?`<span>NIP ${escapeHtml(item.nip)}</span>`:''}</td><td>${escapeHtml(item.localName||'(belum diisi)')}</td><td>${item.ganda.length?`<span class="badge badge-inactive">${item.ganda.length+1} rombel</span> `:''}${escapeHtml(item.action==='unchanged'?'Sudah sama.':item.reason||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Tidak ada rombel Dapodik yang wali kelasnya tercatat.</p>'}</section>`;
+    return bagianWali+bagianDaftar;
+  }
+
   function drawPull(){
     actions.innerHTML=`<button class="btn btn-primary" data-pull ${connectionMatches?'':'disabled'}>${icon('download',16)} Ambil Data Dapodik</button>`;
-    view.innerHTML=connectionMatches
-      ?(preview?`<section class="card dapodik-summary"><div class="section-head"><div><h3>Pratinjau Perubahan</h3><p>Tidak ada data yang berubah sampai Anda menekan Terapkan Data.</p></div><span class="badge badge-a">${preview.students.length} baris</span></div><div class="assessment-summary">${ACTION_GROUPS.map(([action,judul])=>`<article class="stat-card"><div class="stat-label">${escapeHtml(judul)}</div><div class="stat-value">${preview.counts[action]}</div></article>`).join('')}</div><div class="actions"><button class="btn btn-primary" data-apply>${icon('save',16)} Terapkan Data</button></div></section>${previewGroups()}`
-        :'<section class="card empty-state"><h3>Belum ada pratinjau</h3><p>Tekan Ambil Data Dapodik untuk menarik data terbaru menjadi pratinjau.</p></section>')
-      :lockedNotice();
+    view.innerHTML=(connectionMatches?pilihanModeGuru():'')+(connectionMatches
+      ?(preview?`<section class="card dapodik-summary"><div class="section-head"><div><h3>Pratinjau Perubahan</h3><p>Tidak ada data yang berubah sampai Anda menekan Terapkan Data.</p></div><span class="badge badge-a">${preview.students.length} baris</span></div><div class="assessment-summary">${ACTION_GROUPS.map(([action,judul])=>`<article class="stat-card"><div class="stat-label">${escapeHtml(judul)}</div><div class="stat-value">${preview.counts[action]}</div></article>`).join('')}</div><div class="actions"><button class="btn btn-primary" data-apply>${icon('save',16)} Terapkan Data</button></div></section>${previewGroups()}${previewGuru()}`
+        :'<section class="card empty-state"><h3>Belum ada pratinjau</h3><p>Tekan Ambil Data Dapodik untuk menarik data terbaru menjadi pratinjau. Bila ada siswa baru (kelas 1 atau pindahan), cukup tekan lagi kapan saja.</p></section>')
+      :lockedNotice());
+    view.querySelectorAll('[data-mode-guru]').forEach(radio=>radio.onchange=()=>{
+      if(!radio.checked)return;
+      modeGuru=radio.value;
+      /* Pratinjau lama dibuat dengan pilihan lain; Admin menarik ulang supaya isinya sesuai. */
+      if(preview){preview=null;accepted=new Set();}
+      drawPull();
+    });
     const tarik=actions.querySelector('[data-pull]');
     if(tarik)tarik.onclick=async()=>{
       view.innerHTML='<section class="card empty-state"><h3>Mengambil data dari Dapodik...</h3></section>';
       try{
         const mentah=await pullDapodikData();
         const dataset=normalizeDapodikDataset(mentah);
-        preview=buildDapodikPreview(session,dataset,{npsn:config?.npsn,semesterId:config?.semesterId});
-        /* Konflik sengaja tidak dicentang otomatis: Admin harus memutuskannya sendiri. */
-        accepted=new Set(preview.students.filter(item=>item.action!=='conflict'&&item.action!=='unchanged').map(item=>item.id));
+        preview=buildDapodikPreview(session,dataset,konteksHarapan(),{modeGuru});
+        /* Konflik sengaja tidak dicentang otomatis: Admin harus memutuskannya sendiri. Wali kelas
+           yang namanya sudah diketik Admin juga tidak dicentang otomatis. */
+        accepted=new Set([
+          ...preview.students.filter(item=>item.action!=='conflict'&&item.action!=='unchanged').map(item=>item.id),
+          ...preview.waliRombel.filter(item=>item.defaultAccepted).map(item=>item.id)
+        ]);
         drawPull();
         toast(`Pratinjau siap: ${preview.counts.create} baru, ${preview.counts.update} berubah, ${preview.counts.conflict} perlu diperiksa.`);
       }catch(error){preview=null;drawPull();toast(error.message,'error');}
@@ -114,12 +162,15 @@ export function renderDapodik(session,mode='service'){
     const terapkan=view.querySelector('[data-apply]');
     if(terapkan)terapkan.onclick=async()=>{
       const dipilih=[...accepted];
-      if(!dipilih.length){toast('Belum ada baris yang dipilih untuk diterapkan.','error');return;}
-      if(!await confirmDialog({title:'Terapkan Data Dapodik',message:`Terapkan ${dipilih.length} perubahan ke Data Siswa? Snapshot pemulihan dibuat otomatis dan siswa manual tidak akan terhapus.`,confirmText:'Terapkan'}))return;
+      const adaGuru=(preview.daftarGuru||[]).length>0;
+      if(!dipilih.length&&!adaGuru){toast('Belum ada baris yang dipilih untuk diterapkan.','error');return;}
+      const jumlahWali=(preview.waliRombel||[]).filter(item=>accepted.has(item.id)).length;
+      const jumlahSiswa=dipilih.length-jumlahWali;
+      if(!await confirmDialog({title:'Terapkan Data Dapodik',message:`Terapkan ${jumlahSiswa} perubahan Data Siswa${adaGuru?`, simpan ${preview.daftarGuru.length} nama guru`:''}${jumlahWali?`, dan isi ${jumlahWali} wali kelas`:''}? Data lama dipulihkan otomatis bila gagal, dan siswa manual tidak akan terhapus.`,confirmText:'Terapkan'}))return;
       try{
         const hasil=applyDapodikPreview(session,preview,{acceptedActionIds:dipilih});
         preview=null;accepted=new Set();drawPull();
-        toast(`Diterapkan: ${hasil.created.students} baru, ${hasil.updated.students} diperbarui, ${hasil.archived.students} dinonaktifkan.`);
+        toast(`Diterapkan: ${hasil.created.students} siswa baru, ${hasil.updated.students} diperbarui, ${hasil.archived.students} dinonaktifkan, ${hasil.teachers?.listed??0} nama guru${hasil.teachers?.assigned?`, ${hasil.teachers.assigned} wali kelas`:''}.`);
       }catch(error){toast(error.message,'error');}
     };
   }
@@ -158,7 +209,22 @@ export function renderDapodik(session,mode='service'){
     if(tombolUlang)tombolUlang.onclick=()=>kirim(gagal,'Coba Ulang Data Gagal');
   }
 
-  muatConfig().then(()=>{
+  /* Halaman Ambil Data dan Kirim Nilai menguji koneksi sendiri saat dibuka memakai token yang
+     sudah tersimpan, sehingga Admin cukup menekan Ambil Data setiap ingin menyegarkan data
+     (mis. ada siswa kelas 1 atau siswa pindahan baru) tanpa mengulang Tes Koneksi. */
+  async function ujiOtomatis(){
+    if(!config?.baseUrl||!config?.tokenConfigured){alasanTerkunci='';return;}
+    view.innerHTML='<section class="card empty-state"><h3>Menghubungkan ke Dapodik...</h3></section>';
+    try{
+      const uji=await testDapodikConnection();
+      const cek=cocokkanSemester(uji);
+      connectionMatches=uji.matches===true&&cek.cocok;
+      alasanTerkunci=connectionMatches?'':(uji.matches===true?cek.keterangan:`NPSN atau semester Dapodik berbeda dari pengaturan (NPSN ${uji.school?.npsn||'kosong'}, semester ${uji.school?.semesterId||'kosong'}). Periksa Web Service Dapodik.`);
+    }catch(error){connectionMatches=false;alasanTerkunci=`${error.message} Pastikan aplikasi Dapodik sedang berjalan, lalu buka halaman ini lagi.`;}
+  }
+
+  muatConfig().then(async()=>{
+    if(bagian!=='service')await ujiOtomatis();
     if(bagian==='service')drawService();
     else if(bagian==='pull')drawPull();
     else drawPush();

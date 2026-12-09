@@ -121,3 +121,22 @@ test('Push mengembalikan status per item walau sebagian atau seluruhnya gagal',a
   assert.deepEqual(hasilMatev.items.map(item=>item.status),['failed','failed']);
   assert.equal(hasilMatev.items[0].reasonCode,'AUTH');
 });
+
+test('v1.5.0: setiap permintaan baca membawa ?npsn= dan getSekolah berbentuk objek tetap terbaca',async()=>{
+  const urls=[];
+  const client=createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl:async url=>{
+    urls.push(String(url));
+    return jsonResponse({results:1,rows:{npsn:'20218098',nama:'SDN CONTOH',semester_id:'20261'}});
+  }});
+  const otomatis=await client.test({...config,semesterId:''});
+  assert.equal(otomatis.school.npsn,'20218098');
+  assert.equal(otomatis.school.semesterId,'20261');
+  assert.equal(otomatis.semesterOtomatis,true);
+  assert.equal(otomatis.matches,true,'semester kosong = otomatis, cukup NPSN yang cocok');
+  assert.match(urls[0],/\/WebService\/getSekolah\?npsn=20218098$/);
+  const manual=await client.test(config);
+  assert.equal(manual.matches,false,'semester yang diketik manual tetap dicocokkan ketat');
+  await client.pull(config);
+  assert.ok(urls.slice(2).every(url=>/\?npsn=20218098$/.test(url)),'semua endpoint tarik data membawa NPSN');
+  assert.ok(urls.every(url=>!/SECRET/.test(url)),'token tidak pernah masuk URL');
+});

@@ -13,6 +13,11 @@ export function normalizeDapodikEnvelope(payload){
     for(const key of ['rows','data','results']){
       if(Array.isArray(payload[key]))return payload[key];
     }
+    /* Beberapa endpoint Dapodik (mis. getSekolah) mengirim satu record sebagai objek, bukan
+       daftar. Objek itu dibungkus menjadi daftar satu baris. */
+    for(const key of ['rows','data']){
+      if(isObject(payload[key]))return [payload[key]];
+    }
     if(payload.result!==undefined)return normalizeDapodikEnvelope(payload.result);
   }
   throw new Error('Format respons Dapodik tidak didukung.');
@@ -119,13 +124,37 @@ export function normalizeDapodikDataset(payload){
   };
 }
 
+/* Kode semester Dapodik: tahun awal tahun pelajaran + 1 (Ganjil) atau 2 (Genap).
+   Contoh: Ganjil 2026/2027 = 20261, Genap 2026/2027 = 20262. */
+export function semesterDapodikDariSesi(session){
+  const tahun=String(session?.academicYear||'').match(/^(\d{4})/)?.[1]
+    ||String(session?.semester||'').match(/(\d{4})\s*\/\s*\d{4}/)?.[1]||'';
+  const jenis=/genap/i.test(String(session?.semester||''))?'2':/ganjil/i.test(String(session?.semester||''))?'1':'';
+  return tahun&&jenis?`${tahun}${jenis}`:'';
+}
+
+export function namaSemesterDapodik(kode){
+  const m=String(kode||'').match(/^(\d{4})([12])$/);
+  if(!m)return kode?`semester ${kode}`:'semester (kosong)';
+  const awal=Number(m[1]);
+  return `${m[2]==='1'?'Ganjil':'Genap'} ${awal}/${awal+1}`;
+}
+
 /* Dipanggil sebelum preview dibuat. NPSN atau semester yang berbeda berarti operator sedang
-   terhubung ke sekolah atau periode lain, sehingga proses dihentikan sebelum ada mutasi lokal. */
+   terhubung ke sekolah atau periode lain, sehingga proses dihentikan sebelum ada mutasi lokal.
+   Mode otomatis (otomatis:true): semester tidak diketik operator, melainkan semester periode
+   e-Rapor yang sedang dibuka. Bila Dapodik tidak melaporkan semesternya, hanya NPSN yang
+   dicocokkan, karena data Dapodik selalu milik semester aktifnya sendiri. */
 export function validateSchoolContext(school,expected){
   const npsn=digits(school?.npsn,10),harapan=digits(expected?.npsn,10);
   if(!harapan)throw new Error('NPSN sekolah pada pengaturan Dapodik belum diisi.');
   if(npsn!==harapan)throw new Error(`NPSN Dapodik berbeda dari NPSN sekolah (${npsn||'kosong'}).`);
   const semester=clean(school?.semesterId,20),semesterHarapan=clean(expected?.semesterId,20);
+  if(expected?.otomatis){
+    if(!semester||!semesterHarapan)return true;
+    if(semester!==semesterHarapan)throw new Error(`Semester Dapodik berbeda: Dapodik sedang di ${namaSemesterDapodik(semester)}, sedangkan e-Rapor dibuka pada ${namaSemesterDapodik(semesterHarapan)}. Masuk ke e-Rapor pada semester yang sama dengan Dapodik.`);
+    return true;
+  }
   if(!semesterHarapan)throw new Error('Semester Dapodik pada pengaturan belum diisi.');
   if(semester!==semesterHarapan)throw new Error(`Semester Dapodik berbeda dari semester aktif (${semester||'kosong'}).`);
   return true;

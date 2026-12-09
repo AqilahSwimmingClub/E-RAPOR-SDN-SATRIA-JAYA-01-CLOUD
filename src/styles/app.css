@@ -1838,3 +1838,15 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 .weight-item label{min-height:0}
 .weight-item .weight-opsional{margin-top:6px}
 @media(max-width:767px){.weight-grid{grid-template-columns:1fr 1fr}}
+
+/* v1.5.0: pilihan cara memakai data guru Dapodik dan penanda guru di dua rombel. */
+.dapodik-mode-pilihan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dapodik-mode-opsi{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--card,rgba(255,255,255,.9))}
+.dapodik-mode-opsi.aktif{border-color:var(--maroon);box-shadow:0 0 0 2px rgba(128,24,40,.12)}
+.dapodik-mode-opsi input{margin-top:3px;flex:none}
+.dapodik-mode-opsi strong{display:block}
+.dapodik-mode-opsi small{display:block;margin-top:3px;color:var(--muted);line-height:1.45}
+.dapodik-ganda td{background:rgba(255,196,0,.08)}
+[data-guru-ganda]{display:inline-block;margin-left:6px}
+[data-petunjuk-dapodik]{display:block;margin-top:4px}
+@media (max-width:720px){.dapodik-mode-pilihan{grid-template-columns:1fr}}

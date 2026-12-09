@@ -19,12 +19,21 @@ data guru yang sudah tersimpan tidak pernah hilang.
 1. Buat **Backup & Restore → Backup Data** sebelum sinkronisasi pertama. Simpan berkasnya di
    luar komputer ini.
 2. Buka aplikasi Windows e-Rapor pada komputer yang menjalankan atau dapat menjangkau Dapodik.
-3. Isi URL lokal, NPSN, semester, dan token pada **Dapodik → Web Service Dapodik**, lalu
-   Simpan Konfigurasi.
+3. Isi URL lokal, NPSN, dan token pada **Dapodik → Web Service Dapodik**, lalu Simpan
+   Konfigurasi. **Kosongkan kolom Semester** supaya otomatis mengikuti semester aktif Dapodik
+   setiap ganti semester dan tahun pelajaran. Token cukup diisi sekali; saat menyimpan ulang,
+   kolom token boleh dikosongkan dan token lama tetap dipakai.
 4. Pilih **Tes Koneksi**. Lanjutkan hanya bila nama sekolah, NPSN, dan semester sesuai. Selama
    tes belum cocok, tombol Ambil Data dan Kirim Nilai tetap terkunci.
-5. Pilih **Ambil Data Dapodik**. Hasilnya adalah pratinjau; belum ada satu pun data yang
-   berubah. Periksa seluruh baris pada kelompok **Perlu Diperiksa** terlebih dahulu, baru
+5. Pilih cara memakai data guru, lalu **Ambil Data Dapodik**. Yang diambil hanya data siswa
+   dan data guru; ekstrakurikuler, kokurikuler, dan nilai di e-Rapor tidak disentuh.
+   - **Nama guru saja**: daftar nama guru disimpan sebagai pilihan nama di Data Guru. Wali
+     kelas tiap rombel tidak diubah.
+   - **Guru langsung ke rombel**: wali kelas diisi dari Dapodik. Guru yang tercatat di dua
+     rombel ditandai; hapus centangnya, atau nanti tekan **Kosongkan** di Data Guru lalu isi
+     rombel itu dengan guru lain (boleh guru yang belum ada di Dapodik).
+   Hasilnya adalah pratinjau; belum ada satu pun data yang berubah. Untuk siswa baru
+   (kelas 1 atau pindahan), cukup buka Ambil Data dan tekan tombolnya lagi kapan saja. Periksa seluruh baris pada kelompok **Perlu Diperiksa** terlebih dahulu, baru
    pilih **Terapkan Data**.
 6. Periksa satu kelas dan satu siswa sebelum mengirim nilai.
 7. Kirim satu batch terkontrol lewat **Kirim Nilai ke Dapodik**. Pastikan jumlah berhasil dan

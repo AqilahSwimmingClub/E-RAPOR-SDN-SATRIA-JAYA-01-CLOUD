@@ -62,8 +62,25 @@ test('Konfigurasi divalidasi sebelum disimpan',()=>{
   const {store}=buatStore();
   assert.throws(()=>store.save({...isian,baseUrl:''}),/Alamat/);
   assert.throws(()=>store.save({...isian,npsn:''}),/NPSN/);
-  assert.throws(()=>store.save({...isian,semesterId:''}),/Semester/);
   assert.throws(()=>store.save({...isian,token:'   '}),/Token/);
+});
+
+test('Semester boleh kosong: otomatis mengikuti semester aktif Dapodik (v1.5.0)',()=>{
+  const {store}=buatStore();
+  const hasil=store.save({...isian,semesterId:''});
+  assert.equal(hasil.semesterId,'');
+  assert.equal(store.loadPublic().semesterId,'');
+  assert.equal(store.loadWithToken().token,'SECRET');
+});
+
+test('Token cukup sekali: simpan ulang tanpa token memakai token yang sudah tersimpan (v1.5.0)',()=>{
+  const {store}=buatStore();
+  store.save(isian);
+  const ulang=store.save({baseUrl:'http://localhost:5774',npsn:'20218098',semesterId:''});
+  assert.equal(ulang.tokenConfigured,true);
+  assert.equal(store.loadWithToken().token,'SECRET','token lama tetap terpakai');
+  store.save({...isian,token:'BARU'});
+  assert.equal(store.loadWithToken().token,'BARU','token baru menggantikan bila diketik');
 });
 
 test('Membaca sebelum ada konfigurasi memberi bentuk kosong yang aman',()=>{
