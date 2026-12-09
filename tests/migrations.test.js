@@ -34,11 +34,15 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.93 uses versionCode 132 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.93');
-  assert.equal(VERSION_CODE,132);
+test('release v1.4.94 uses versionCode 133 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.94');
+  assert.equal(VERSION_CODE,133);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.4.94: Kokurikuler boleh beberapa dimensi (maks 3) dengan deskripsi satu paragraf,
+     Formatif menjadi penilaian harian bertanggal per TP (jumlah bebas, rata-rata semua TP), dan
+     Katrol Nilai Rapor 4 cara per mapel (bawaan tidak dikatrol, nilai murni tetap tersimpan).
+     Bentuk database tidak berubah sehingga skema tetap 5.
      Rilis 1.4.93: Kokurikuler memakai 8 Dimensi Profil Lulusan dan guru dapat mengetik sendiri
      nama kegiatannya; menu Penilaian Sikap menjadi Profil Lulusan dengan 8 dimensi yang sama.
      Database TIDAK berubah: id dimensi lama dipertahankan (hanya labelnya yang berganti), dua
@@ -353,10 +357,10 @@ test('release v1.4.93 uses versionCode 132 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.93-PROFIL-LULUSAN');
-  /* Rilis sebelumnya bergeser ke 1.4.92 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.94-FORMATIF-KATROL');
+  /* Rilis sebelumnya bergeser ke 1.4.93 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.92',versionCode:131});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.93',versionCode:132});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

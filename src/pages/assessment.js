@@ -1,4 +1,4 @@
-import { ASSESSMENT_TYPES, PESAN_TANPA_BUTIR_AKTIF_NILAI, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSheet, saveAssessmentScores, scopeSummativeAverage } from '../services/assessment.js';
+import { ASSESSMENT_TYPES, FORMATIVE_TYPE, MAKS_PENILAIAN_HARIAN, PESAN_TANPA_BUTIR_AKTIF_NILAI, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSheet, saveAssessmentScores, saveFormativeHarian, scopeSummativeAverage } from '../services/assessment.js';
 import { listCpButirForSemester } from '../services/cp-butir.js';
 import { fillAllAssessmentScores } from '../services/assessment-bulk.js';
 import { assessmentTemplateFilename, assessmentTemplateWorkbook, commitAssessmentImport, previewAssessmentImport } from '../services/assessment-import.js';
@@ -106,6 +106,32 @@ export function renderAssessment(session){
      sedang dibuka. Layanan memeriksa ulang hal yang sama saat menyimpan, sehingga daftar ini
      adalah kemudahan bagi guru - bukan satu-satunya penjaga. */
   let cpButirId='';
+  /* FORMATIF = PENILAIAN HARIAN DI KELAS (v1.4.94). Satu TP boleh dinilai berkali-kali -
+     jumlahnya TIDAK dikunci. Kolom penilaian (tanggal) dan angka yang belum disimpan dipegang
+     di sini per mapel|TP, sehingga menambah kolom tidak menghapus angka yang sedang diketik. */
+  const modeHarian=()=>assessmentType===FORMATIVE_TYPE&&Boolean(cpButirId);
+  let kunciHarian='';let kolomHarian=[];const drafHarian=new Map();
+  const hariIni=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+  const idKolomBaru=()=>`h${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`;
+  function siapkanKolomHarian(sheet){
+    const kunci=`${subjectId}|${cpButirId}`;
+    if(kunci===kunciHarian)return;
+    kunciHarian=kunci;drafHarian.clear();
+    const kolom=new Map();
+    for(const row of sheet.rows)for(const item of row.harian||[])if(!kolom.has(item.id))kolom.set(item.id,{id:item.id,date:item.date||''});
+    kolomHarian=[...kolom.values()].sort((a,b)=>(a.id==='awal'?-1:b.id==='awal'?1:0)||String(a.date).localeCompare(String(b.date)));
+    if(!kolomHarian.length)kolomHarian=[{id:idKolomBaru(),date:hariIni()}];
+  }
+  function nilaiHarian(row,kolomId){
+    const draf=drafHarian.get(row.studentId);
+    if(draf&&Object.hasOwn(draf,kolomId))return draf[kolomId];
+    const item=(row.harian||[]).find(entry=>entry.id===kolomId);
+    return item?String(item.score):'';
+  }
+  function rataHarian(nilai){
+    const angka=nilai.map(v=>String(v??'').trim()).filter(Boolean).map(Number).filter(v=>Number.isFinite(v));
+    return angka.length?Number((angka.reduce((a,b)=>a+b,0)/angka.length).toFixed(2)):null;
+  }
   function butirTersedia(){
     if(!subjectId)return [];
     try{return listCpButirForSemester(session,subjectId);}catch{return [];}
@@ -178,6 +204,20 @@ export function renderAssessment(session){
       listHost.innerHTML=`<section class="card source-banner">Isi nilai tiap Lingkup Materi (bab). Rata-rata lingkup yang terisi menjadi nilai Sumatif Lingkup Materi, lalu digabung dengan empat komponen lain memakai Bobot Penilaian. Lingkup yang dikosongkan tidak dihitung.</section><section class="card assessment-table-card"><div class="table-scroll"><table class="data-table assessment-table lm-table"><thead><tr><th>No.</th><th>Siswa</th>${kolom}<th>Rata-rata</th><th>Status</th></tr></thead><tbody>${barisLingkup}</tbody></table></div></section><div class="assessment-card-list">${kartuLingkup}</div>`;
       bindInputs();return;
     }
+    if(modeHarian()){
+      siapkanKolomHarian(sheet);
+      const komponen=getAssessmentSheet(session,subjectId,FORMATIVE_TYPE);
+      const formatifById=new Map(komponen.rows.map(row=>[row.studentId,row.score]));
+      const kepala=kolomHarian.map((kolom,index)=>`<th class="harian-kolom"><div>Penilaian ke-${index+1}</div><input class="input harian-tanggal" type="date" data-kolom-tanggal="${escapeHtml(kolom.id)}" value="${escapeHtml(kolom.date||'')}" aria-label="Tanggal penilaian ke-${index+1}"/><button class="btn btn-light btn-small" type="button" data-hapus-kolom="${escapeHtml(kolom.id)}" title="Hapus penilaian ke-${index+1}">✕</button></th>`).join('');
+      const barisHarian=tampil.map((row,index)=>{
+        const nilai=kolomHarian.map(kolom=>nilaiHarian(row,kolom.id));
+        const rata=rataHarian(nilai);
+        const formatif=formatifById.get(row.studentId);
+        return `<tr><td>${index+1}</td><td><strong>${escapeHtml(row.name)}</strong><span>${escapeHtml(row.nis)}</span></td>${kolomHarian.map((kolom,k)=>`<td><input class="input score-input harian-input" type="number" min="0" max="100" step="0.01" data-harian data-kolom="${escapeHtml(kolom.id)}" data-id="${escapeHtml(row.studentId)}" value="${escapeHtml(nilai[k])}" aria-label="Penilaian ke-${k+1} ${escapeHtml(row.name)}"/></td>`).join('')}<td><strong data-harian-rata data-id="${escapeHtml(row.studentId)}">${rata===null?'—':rata}</strong></td><td><strong>${formatif===null||formatif===undefined?'—':formatif}</strong></td></tr>`;
+      }).join('');
+      listHost.innerHTML=`<section class="card source-banner">Penilaian harian di kelas untuk TP yang dipilih. Jumlah penilaian <strong>bebas</strong> - tekan <em>Tambah Penilaian</em> setiap kali menilai lagi. Rata-rata penilaian menjadi nilai TP ini, lalu <strong>rata-rata semua TP</strong> menjadi nilai Formatif yang dipakai rapor. Kotak kosong tidak dihitung.</section><section class="card formatif-harian-card"><div class="actions" style="padding:12px 12px 0"><button class="btn btn-light" type="button" data-tambah-kolom>${icon('calendar',16)} Tambah Penilaian</button><span class="muted">${kolomHarian.length} kali penilaian pada TP ini</span></div><div class="table-scroll"><table class="data-table assessment-table formatif-harian-table"><thead><tr><th>No.</th><th>Siswa</th>${kepala}<th>Rata-rata TP ini</th><th>Nilai Formatif (rata-rata semua TP)</th></tr></thead><tbody>${barisHarian}</tbody></table></div></section>`;
+      bindHarian();return;
+    }
     const nilaiKehadiran=row=>{
       const angka=kehadiranById.get(row.studentId);
       return angka===null||angka===undefined?'—':angka;
@@ -213,6 +253,32 @@ export function renderAssessment(session){
   }
   function drawSummary(average,pending,filled,total,attendanceMode=false){
     summaryHost.innerHTML=`${attendanceMode?'<div class="source-banner"><strong>Nilai Harian sedang diambil dari Kehadiran.</strong> Angka pada kolom <em>Nilai Harian Dipakai</em> itulah yang mengisi slot Penilaian Harian pada Nilai Akhir, dan ia mengikuti data Absensi terbaru. Nilai manual di sebelahnya tetap dapat diisi dan tersimpan, tetapi tidak sedang dipakai; ia langsung dipakai kembali begitu Nilai Kehadiran dimatikan.</div>':''}<div class="assessment-summary"><article class="stat-card"><div class="stat-label">Rata-rata Kelas</div><div class="stat-value" data-average>${formatAverage(average)}</div><div class="stat-foot">Nilai kosong tidak dihitung</div></article><article class="stat-card"><div class="stat-label">Sudah Dinilai</div><div class="stat-value" data-filled>${filled}</div><div class="stat-foot">dari ${total} siswa</div></article><article class="stat-card"><div class="stat-label">Belum Dinilai</div><div class="stat-value" data-pending>${pending}</div><div class="stat-foot">nilai masih kosong</div></article></div>`;
+  }
+  function bindHarian(){
+    listHost.querySelectorAll('[data-harian]').forEach(input=>input.oninput=()=>{
+      const id=input.dataset.id;
+      const draf=drafHarian.get(id)||{};draf[input.dataset.kolom]=input.value;drafHarian.set(id,draf);
+      const nilai=[...listHost.querySelectorAll(`[data-harian][data-id="${CSS.escape(id)}"]`)].map(item=>item.value);
+      const rata=rataHarian(nilai);
+      listHost.querySelectorAll(`[data-harian-rata][data-id="${CSS.escape(id)}"]`).forEach(cell=>{cell.textContent=rata===null?'—':rata;});
+    });
+    listHost.querySelectorAll('[data-kolom-tanggal]').forEach(input=>input.onchange=()=>{
+      const kolom=kolomHarian.find(item=>item.id===input.dataset.kolomTanggal);if(kolom)kolom.date=input.value;
+    });
+    listHost.querySelector('[data-tambah-kolom]').onclick=()=>{
+      if(kolomHarian.length>=MAKS_PENILAIAN_HARIAN){toast(`Paling banyak ${MAKS_PENILAIAN_HARIAN} kali penilaian untuk satu TP.`,'warning');return;}
+      kolomHarian.push({id:idKolomBaru(),date:hariIni()});draw();
+      toast(`Kolom Penilaian ke-${kolomHarian.length} ditambahkan. Isi nilainya lalu tekan Simpan Nilai.`);
+    };
+    listHost.querySelectorAll('[data-hapus-kolom]').forEach(button=>button.onclick=async()=>{
+      const index=kolomHarian.findIndex(item=>item.id===button.dataset.hapusKolom);
+      if(index<0)return;
+      if(!await confirmDialog({title:`Hapus Penilaian ke-${index+1}?`,message:'Nilai seluruh siswa pada penilaian ini tidak dihitung lagi setelah Anda menekan Simpan Nilai.',confirmText:'Hapus',danger:true}))return;
+      kolomHarian.splice(index,1);
+      for(const draf of drafHarian.values())delete draf[button.dataset.hapusKolom];
+      if(!kolomHarian.length)kolomHarian.push({id:idKolomBaru(),date:hariIni()});
+      draw();toast('Penilaian dihapus dari tabel. Tekan Simpan Nilai untuk menyimpan perubahan.','warning');
+    });
   }
   function allInputs(){return [...listHost.querySelectorAll('.assessment-table-card [data-score]')];}
   function idsTampil(){return [...new Set([...listHost.querySelectorAll('.assessment-table-card [data-part]')].map(input=>input.dataset.id))];}
@@ -251,6 +317,16 @@ root.querySelector('[data-fill-target]').onchange=()=>draw();
      menemukan angka yang sudah tersimpan untuk masing-masing butir. */
   root.querySelector('[data-butir]').onchange=event=>{cpButirId=event.target.value;draw();};
   saveButton.onclick=()=>{
+    if(modeHarian()){
+      try{
+        const sheet=getAssessmentSheet(session,subjectId,FORMATIVE_TYPE,{cpButirId});
+        const nilai=Object.fromEntries(sheet.rows.map(row=>[row.studentId,Object.fromEntries(kolomHarian.map(kolom=>[kolom.id,nilaiHarian(row,kolom.id)]))]));
+        saveFormativeHarian(session,subjectId,cpButirId,{kolom:kolomHarian,nilai});
+        kunciHarian='';draw();
+        toast('Penilaian harian tersimpan. Nilai Formatif = rata-rata semua TP yang sudah dinilai.');
+      }catch(error){toast(error.message,'error');}
+      return;
+    }
     const values=modeLingkup()
       ? Object.fromEntries(idsTampil().map(id=>{
           const parts={};

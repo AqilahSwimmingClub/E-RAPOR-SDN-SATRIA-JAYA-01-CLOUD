@@ -1,4 +1,4 @@
-import { DIMENSI_PROFIL_PELAJAR_PANCASILA, dimensiKokurikuler,
+import { DIMENSI_PROFIL_PELAJAR_PANCASILA, MAKS_DIMENSI_KOKURIKULER, daftarDimensiProfil, dimensiKokurikuler,
   generateCocurricularDescription } from '../data/cocurricular.js';
 import { COCURRICULAR_PREDICATES, DEFAULT_COCURRICULAR_PREDICATE, getStudentCocurricular,
   hapusSemuaCocurricular, listCocurricularActivities, listKegiatanKokurikulerManual, predikatKokurikuler, previewAllCocurricular,
@@ -37,10 +37,19 @@ function predicateOptions(selected){
 }
 /* Indikator penilaian kokurikuler adalah Dimensi Profil Lulusan (8 dimensi). Daftarnya tetap dan
    diambil dari data aplikasi, sehingga rapor tidak pernah menyebut dimensi yang diketik bebas. */
+/* Sejak v1.4.94 guru boleh mencentang lebih dari satu dimensi (paling banyak
+   MAKS_DIMENSI_KOKURIKULER). Kotak yang belum dicentang dikunci ketika batasnya tercapai. */
 function dimensiOptions(selected){
-  return DIMENSI_PROFIL_PELAJAR_PANCASILA.map(item=>
-    `<option value="${escapeHtml(item.id)}" ${item.id===selected?'selected':''}>${escapeHtml(item.label)}</option>`).join('');
+  const dipilih=new Set(selected);
+  const penuh=dipilih.size>=MAKS_DIMENSI_KOKURIKULER;
+  return DIMENSI_PROFIL_PELAJAR_PANCASILA.map(item=>{
+    const on=dipilih.has(item.id);
+    return `<label class="dimensi-cek${on?' aktif':''}"><input type="checkbox" data-dimension-item value="${escapeHtml(item.id)}" ${on?'checked':''} ${!on&&penuh?'disabled':''}/> ${escapeHtml(item.label)}</label>`;
+  }).join('');
 }
+/* Dimensi tersimpan/draf dalam bentuk apa pun (teks lama, daftar) menjadi daftar id. */
+function idDimensi(value){return daftarDimensiProfil(value).dimensi.map(item=>item.id).slice(0,MAKS_DIMENSI_KOKURIKULER);}
+function dimensiCatatan(record){return record?idDimensi(record.dimensions?.length?record.dimensions:record.dimension):[];}
 
 /* Pilihan khusus di ujung daftar kegiatan: guru mengetik sendiri nama kegiatannya. Nilainya
    sengaja tidak mungkin sama dengan nama kegiatan mana pun. */
@@ -55,7 +64,7 @@ export function renderCocurricularInput(session){
   let ketikSendiri=false;
   let namaKetikan='';
   let predicate=DEFAULT_COCURRICULAR_PREDICATE;
-  let dimensi='';
+  let dimensi=[];
   /* Dimensi yang DIPILIH SENDIRI oleh guru, disimpan per kegiatan.
 
      Tanpa ini, menggambar ulang layar akan mengembalikan dimensi ke nilai yang sudah tersimpan
@@ -92,16 +101,18 @@ export function renderCocurricularInput(session){
     else if(!choices.includes(kegiatan))kegiatan=kegiatanTersimpan||choices[0]||'';
 
     /* Dimensi utama kegiatan dipakai sebagai pilihan awal, lalu guru bebas menggantinya. */
-    const bawaanDimensi=dimensiKokurikuler(kegiatan,'')?.id||DIMENSI_PROFIL_PELAJAR_PANCASILA[0].id;
+    const bawaanDimensi=[dimensiKokurikuler(kegiatan,'')?.id||DIMENSI_PROFIL_PELAJAR_PANCASILA[0].id];
     const isian=draf();
     const barisSiswa=isian.get(selectedStudentId);
     /* Kotak deskripsi HANYA menampilkan isi yang memang milik kegiatan yang sedang dipilih. */
     const cocokTersimpan=kegiatanTersimpan===kegiatan?tersimpan:null;
     if(barisSiswa)predicate=barisSiswa.predicate;
     else if(cocokTersimpan?.predicate)predicate=cocokTersimpan.predicate;
-    dimensi=dimensiPilihan.get(kegiatan)
-      ||barisSiswa?.dimension||cocokTersimpan?.dimension||bawaanDimensi;
-    if(!DIMENSI_PROFIL_PELAJAR_PANCASILA.some(item=>item.id===dimensi))dimensi=bawaanDimensi;
+    const pilihanKegiatan=dimensiPilihan.get(kegiatan);
+    dimensi=pilihanKegiatan?.length?[...pilihanKegiatan]
+      :idDimensi(barisSiswa?.dimension).length?idDimensi(barisSiswa.dimension)
+      :dimensiCatatan(cocokTersimpan).length?dimensiCatatan(cocokTersimpan):bawaanDimensi;
+    if(!dimensi.length)dimensi=bawaanDimensi;
     const isiDeskripsi=barisSiswa?barisSiswa.description:(cocokTersimpan?.description||'');
 
     const baris=students.map((item,index)=>{
@@ -120,7 +131,7 @@ export function renderCocurricularInput(session){
       <div class="form-grid"><div class="field form-span-2"><label>Kegiatan Kokurikuler *</label><select class="input" data-activity>${choices.map(nama=>`<option value="${escapeHtml(nama)}" ${!ketikSendiri&&nama===kegiatan?'selected':''}>${escapeHtml(nama)}</option>`).join('')}<option value="${KETIK_SENDIRI}" ${ketikSendiri?'selected':''}>✍️ Ketik kegiatan sendiri…</option></select></div>
       ${ketikSendiri?`<div class="field form-span-2"><label>Nama Kegiatan (ketik sendiri) *</label><input data-activity-manual class="input" maxlength="150" value="${escapeHtml(namaKetikan)}" placeholder="Contoh: Gerakan 7 Kebiasaan Anak Indonesia Hebat"/><p class="muted">Kegiatan yang diketik tersimpan dan muncul lagi di daftar pilihan untuk siswa lain di kelas ini.</p></div>`:''}
       <div class="field"><label>Predikat *</label><select class="input" data-predicate>${predicateOptions(predicate)}</select></div>
-      <div class="field"><label>Dimensi Profil Lulusan *</label><select class="input" data-dimension>${dimensiOptions(dimensi)}</select><p class="muted">Indikator penilaian kokurikuler. Dimensi ini yang disebut pada deskripsi rapor.</p></div>
+      <div class="field form-span-2"><label>Dimensi Profil Lulusan * <span class="muted">(boleh pilih lebih dari satu, paling banyak ${MAKS_DIMENSI_KOKURIKULER})</span></label><div class="dimensi-cek-daftar" data-dimension>${dimensiOptions(dimensi)}</div><p class="muted">Indikator penilaian kokurikuler. Semua dimensi yang dicentang disebut dalam satu paragraf deskripsi rapor.</p></div>
       <div class="field form-span-2"><label>Deskripsi *</label><textarea class="input" rows="4" data-description placeholder="Tekan Isi Otomatis Semua Siswa atau tuliskan sendiri...">${escapeHtml(isiDeskripsi)}</textarea><div class="actions" style="margin-top:8px"><button class="btn btn-light" type="button" data-generate-description>${icon('activity',16)} Generate Deskripsi Otomatis</button></div></div></div>
       <div class="actions"><button class="btn btn-light" type="button" data-fill-all>${icon('activity',16)} Isi Otomatis Semua Siswa</button><button class="btn btn-primary" type="button" data-save-all ${isian.size?'':'disabled'}>${icon('save',16)} Simpan Semua</button><button class="btn btn-danger" type="button" data-clear-all>${icon('trash',16)} Hapus Semua</button></div></section>
       <section class="card"><div class="section-head"><div><h3>Hasil Semua Siswa</h3><p>${isian.size?`${isian.size} siswa berstatus draf pada kegiatan ${escapeHtml(kegiatan)} dan belum tersimpan.`:`Belum ada hasil baru untuk kegiatan ${escapeHtml(kegiatan)}.`}</p></div></div><div class="table-scroll"><table class="data-table" data-preview><thead><tr><th>No</th><th>Siswa</th><th>Predikat</th><th>Status</th><th>Deskripsi</th></tr></thead><tbody>${baris}</tbody></table></div></section>`;
@@ -164,7 +175,7 @@ export function renderCocurricularInput(session){
          relevan, dan membawanya diam-diam akan membuat rapor menyebut indikator yang salah.
          Pilihan guru untuk kegiatan LAIN tetap disimpan, jadi kembali ke kegiatan itu
          menemukan dimensinya lagi. */
-      dimensi='';
+      dimensi=[];
       draw();
     };
     /* PREDIKAT/DIMENSI BERUBAH, DESKRIPSI IKUT BERUBAH (v1.4.15). Dulu deskripsi lama tetap
@@ -179,9 +190,14 @@ export function renderCocurricularInput(session){
       else{catatDraf(teks);toast('Pilihan diubah. Deskripsi yang Anda tulis sendiri tidak diubah — sesuaikan atau tekan Generate Deskripsi Otomatis.','warning');}
     };
     view.querySelector('[data-dimension]').onchange=event=>{
-      const dimensiLama=dimensi;
-      dimensi=event.target.value;
-      dimensiPilihan.set(kegiatan,dimensi);
+      const kotak=event.target.closest('[data-dimension-item]');
+      if(!kotak)return;
+      const dimensiLama=[...dimensi];
+      const baru=[...view.querySelectorAll('[data-dimension-item]:checked')].map(item=>item.value);
+      if(!baru.length){kotak.checked=true;toast('Pilih minimal satu Dimensi Profil Lulusan.','warning');return;}
+      if(baru.length>MAKS_DIMENSI_KOKURIKULER){kotak.checked=false;toast(`Paling banyak ${MAKS_DIMENSI_KOKURIKULER} dimensi.`,'warning');return;}
+      dimensi=idDimensi(baru);
+      dimensiPilihan.set(kegiatan,[...dimensi]);
       ikutiPilihan(predicate,dimensiLama);
       draw();
     };

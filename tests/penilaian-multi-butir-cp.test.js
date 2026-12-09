@@ -434,9 +434,13 @@ test('31. Beberapa bukti pada komponen yang sama tidak membuat Bobot dihitung be
   /* Komponen, angka komponen, dan Bobot yang sama persis - hanya saja setiap komponen kini
      juga menyimpan bukti untuk dua Butir CP tambahan. */
   const banyak=panggung();
+  /* Formatif sengaja dikecualikan: sejak v1.4.94 nilai komponennya adalah RATA-RATA semua TP
+     (permintaan pemilik), bukan bukti terakhir. Aturan itu diuji di bagian bawah test ini. */
   for(const [jenis,nilai] of Object.entries(angka)){
-    simpan(banyak.sesi,banyak.mapel,jenis,banyak.B.id,banyak.siswa.id,55);
-    simpan(banyak.sesi,banyak.mapel,jenis,banyak.C.id,banyak.siswa.id,99);
+    if(jenis!=='formative'){
+      simpan(banyak.sesi,banyak.mapel,jenis,banyak.B.id,banyak.siswa.id,55);
+      simpan(banyak.sesi,banyak.mapel,jenis,banyak.C.id,banyak.siswa.id,99);
+    }
     simpan(banyak.sesi,banyak.mapel,jenis,banyak.A.id,banyak.siswa.id,nilai);
   }
   const sesudah=calculateReportScore(banyak.sesi,banyak.mapel,banyak.siswa.id);

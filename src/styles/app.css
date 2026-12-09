@@ -1777,3 +1777,35 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 .sandi-cocok.sama{color:#2f8a4f}
 .sandi-cocok.beda{color:#c0392b}
 @media(max-width:340px){.sandi-syarat{grid-template-columns:1fr}}
+
+/* Kokurikuler: centang beberapa Dimensi Profil Lulusan (v1.4.94) */
+.dimensi-cek-daftar{display:flex;flex-wrap:wrap;gap:8px}
+.dimensi-cek{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line,#cbd5e1);border-radius:10px;padding:7px 11px;font-size:13px;cursor:pointer;background:var(--surface,#fff)}
+.dimensi-cek.aktif{border-color:var(--primary,#2563eb);font-weight:600}
+.dimensi-cek input:disabled+*{opacity:.5}
+.dimensi-cek:has(input:disabled){opacity:.55;cursor:not-allowed}
+
+/* Formatif: penilaian harian bertanggal per TP (v1.4.94) */
+.formatif-harian-card{padding:0}
+.formatif-harian-table{min-width:0}
+.formatif-harian-table th.harian-kolom{min-width:150px;vertical-align:top}
+.formatif-harian-table th.harian-kolom>div{font-weight:700;margin-bottom:4px}
+.formatif-harian-table .harian-tanggal{padding:5px 6px;font-size:12px;max-width:140px;display:inline-block}
+.formatif-harian-table th.harian-kolom .btn-small{padding:3px 8px;margin-left:4px}
+.formatif-harian-table .harian-input{max-width:90px}
+.formatif-harian-table th:nth-child(3),.formatif-harian-table td:nth-child(3){width:auto}
+.formatif-harian-table th:last-child,.formatif-harian-table td:last-child{width:150px}
+
+/* Katrol Nilai Rapor (v1.4.94) */
+.katrol-card{margin-top:16px}
+.katrol-pilihan{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:6px 0 12px}
+.katrol-opsi{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line,#e2e8f0);border-radius:12px;padding:11px 12px;cursor:pointer;background:var(--surface,#fff)}
+.katrol-opsi.aktif{border-color:var(--primary,#0f766e);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary,#0f766e) 18%,transparent)}
+.katrol-opsi input{margin-top:3px}
+.katrol-opsi b{display:block;font-size:13.5px}
+.katrol-opsi small{display:block;color:var(--muted,#64748b);font-size:12px;margin-top:3px;line-height:1.4}
+.katrol-angka{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;font-size:13px}
+.katrol-angka label{display:flex;gap:8px;align-items:center;font-weight:600}
+.katrol-angka .score-input{width:90px}
+.katrol-angka [hidden]{display:none}
+.katrol-pratinjau{margin-top:12px}
