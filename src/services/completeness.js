@@ -1,6 +1,6 @@
 import { COCURRICULAR_ACTIVITY_PRESETS, DEFAULT_PREDIKAT_KOKURIKULER, PREDIKAT_KOKURIKULER,
   PREDIKAT_KOKURIKULER_LABEL, cocurricularActivityNames, findCocurricularPreset,
-  findDimensiProfil, predikatKokurikuler } from '../data/cocurricular.js';
+  MAKS_DIMENSI_KOKURIKULER, daftarDimensiProfil, findDimensiProfil, predikatKokurikuler } from '../data/cocurricular.js';
 import { listStudents } from './students.js';
 import { loadDb, scopeKey, updateDb, satuTulis } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
@@ -150,12 +150,16 @@ function normalizeCocurricular(input){
      Sengaja OPSIONAL. Catatan kokurikuler yang dibuat sebelum dimensi ada tetap sah dan tidak
      ditolak; yang tidak sah hanyalah dimensi yang diisi tetapi tidak dikenal, sebab itu berarti
      rapor akan menyebut indikator yang tidak ada di dalam daftar mana pun. */
-  const dimensi=clean(input?.dimension,80);
-  if(dimensi){
-    const dikenal=findDimensiProfil(dimensi);
-    if(!dikenal)throw new Error('Dimensi Profil Lulusan tidak valid.');
-    record.dimension=dikenal.id;
-  }
+  /* Sejak v1.4.94 boleh lebih dari satu dimensi (paling banyak MAKS_DIMENSI_KOKURIKULER).
+     `dimension` tetap berisi dimensi PERTAMA, jadi pembaca lama tetap menemukan satu dimensi;
+     `dimensions` hanya ditulis bila dimensinya memang lebih dari satu. */
+  const masukan=Array.isArray(input?.dimensions)&&input.dimensions.length?input.dimensions
+    :Array.isArray(input?.dimension)?input.dimension:clean(input?.dimension,300);
+  const {dimensi,tidakDikenal}=daftarDimensiProfil(masukan);
+  if(tidakDikenal.length)throw new Error('Dimensi Profil Lulusan tidak valid.');
+  if(dimensi.length>MAKS_DIMENSI_KOKURIKULER)throw new Error(`Pilih paling banyak ${MAKS_DIMENSI_KOKURIKULER} Dimensi Profil Lulusan.`);
+  if(dimensi.length)record.dimension=dimensi[0].id;
+  if(dimensi.length>1)record.dimensions=dimensi.map(item=>item.id);
   return record;
 }
 
@@ -228,7 +232,7 @@ export function previewAllCocurricular(session,{activity,predicate=DEFAULT_COCUR
     /* Dimensi ikut dibawa ke penyusun kalimat DAN ke baris hasilnya, sehingga dimensi yang
        dilihat guru pada layar adalah dimensi yang benar-benar tersimpan. */
     return {studentId:student.id,name:student.name,activity:kegiatan,predicate:predikat,
-      ...(dimension?{dimension}:{}),
+      ...(Array.isArray(dimension)?(dimension.length?{dimension}:{}):dimension?{dimension}:{}),
       description:clean(describe({student,activity:kegiatan,predicate:predikat,dimension}),1200)};
   });
   return {activity:kegiatan,predicate:bawaan.label,dimension,total:students.length,rows};

@@ -1,7 +1,8 @@
-import { ASSESSMENT_TYPES, getAssessmentSettings, resetAssessmentSettings, saveAllAssessmentSettings, saveAssessmentSettings } from '../services/assessment.js';
+import { ASSESSMENT_TYPES, getAssessmentSettings, resetAssessmentSettings, saveAllAssessmentSettings, saveAssessmentSettings, saveKatrolAllSubjects, saveKatrolSettings } from '../services/assessment.js';
+import { KATROL_METHODS, bacaKatrol, labelKatrol, normalizeKatrol, terapkanKatrol } from '../services/katrol.js';
 import { defaultReportRubric, NILAI_MAKSIMUM, NILAI_MINIMUM, normalizeReportRubric,
   REPORT_CATEGORIES, rubricConsistency, suggestReportRubricForKktp } from '../services/report-rubric.js';
-import { ATTENDANCE_CONVERSION_DEFAULT, getAttendanceConversion, getDailyAttendanceMode, resetAttendanceConversion, saveAttendanceConversion, saveDailyAttendanceMode } from '../services/report.js';
+import { ATTENDANCE_CONVERSION_DEFAULT, calculateReportSheet, getAttendanceConversion, getDailyAttendanceMode, resetAttendanceConversion, saveAttendanceConversion, saveDailyAttendanceMode } from '../services/report.js';
 import { listActiveSubjects } from '../services/subjects.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -11,7 +12,7 @@ export function renderWeights(session){
   const root=el(`<div>
     <div class="page-head"><div><h1>Bobot Penilaian & KKTP</h1><p>Atur bobot, KKTP, dan rubrik kategori Deskripsi Rapor per mata pelajaran untuk Kelas ${escapeHtml(session.classId)} · ${escapeHtml(session.semester)}.</p></div><div class="actions"><button class="btn btn-light" data-reset>${icon('rotate',17)} Reset Default</button><button class="btn btn-primary" data-save>${icon('save',17)} Simpan Bobot</button></div></div>
     <div class="report-tabs weights-tabs"><button class="tab active" data-wtab="single">Per Mata Pelajaran</button><button class="tab" data-wtab="all">Semua Mapel Sekaligus</button></div><div data-single-view><section class="card module-filter"><div class="field compact-field"><label for="weightSubject">Mata Pelajaran Aktif</label><select class="input" id="weightSubject" data-subject>${subjects.map(subject=>`<option value="${escapeHtml(subject.id)}">${escapeHtml(subject.name)}</option>`).join('')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section>
-    <div data-editor></div></div><div data-all-view class="hidden"></div>
+    <div data-editor></div><div data-katrol></div></div><div data-all-view class="hidden"></div>
   </div>`);
   const editor=root.querySelector('[data-editor]');const saveButton=root.querySelector('[data-save]');const resetButton=root.querySelector('[data-reset]');
   if(!subjects.length){
@@ -43,6 +44,7 @@ export function renderWeights(session){
     if(semua)drawAll();
   });
 function draw(){
+    drawKatrol();
     const settings=getAssessmentSettings(session,subjectId);const conversion=getAttendanceConversion(session);const dailyMode=getDailyAttendanceMode(session,subjectId);
     editor.innerHTML=`<section class="card weights-card"><div class="section-head"><div><h3>${escapeHtml(subjects.find(subject=>subject.id===subjectId)?.name||'')}</h3><p>Seluruh bobot harus berjumlah tepat 100%.</p></div><div class="weight-total" data-total><span>Total Bobot</span><strong>100%</strong></div></div><div class="daily-source-panel"><div><h3>Gunakan Bobot Penilaian</h3><p>ON menggunakan persentase bobot untuk menghitung Nilai Akhir. OFF menggunakan rata-rata komponen penilaian.</p></div><label class="switch"><input type="checkbox" data-use-weights ${settings.useWeights?'checked':''}/> ${settings.useWeights?'ON':'OFF'}</label></div><div class="weight-grid">${ASSESSMENT_TYPES.map(type=>`<div class="weight-item"><label for="weight-${type.id}">${escapeHtml(type.label)}</label><div class="number-suffix"><input class="input" type="number" min="0" max="100" step="0.01" id="weight-${type.id}" data-weight="${type.id}" value="${settings[type.id]}"/><span>%</span></div></div>`).join('')}</div><div class="kktp-panel"><div><h3>KKTP Mata Pelajaran</h3><p>Kriteria Ketercapaian Tujuan Pembelajaran untuk mapel terpilih.</p></div><div class="number-suffix kktp-input"><input class="input" type="number" min="0" max="100" step="0.01" data-kktp value="${settings.kktp}"/><span>nilai</span></div></div><div class="rubric-panel"><div class="section-head"><div><h3>Rubrik Kategori Deskripsi Rapor</h3><p>Rentang nilai yang menentukan kategori pada kalimat Deskripsi Rapor mata pelajaran ini. Nilai bawaan aplikasi, bukan ketentuan resmi - silakan sesuaikan. KKTP di atas tidak terpengaruh.</p></div><div class="row-actions"><button class="btn btn-light btn-small" type="button" data-align-rubric>${icon('target',15)} Sesuaikan dengan KKTP</button><button class="btn btn-light btn-small" type="button" data-reset-rubric>${icon('rotate',15)} Reset Rubrik</button></div></div><div class="rubric-grid">${settings.rubric.map(item=>`<div class="rubric-row" data-rubric="${escapeHtml(item.category)}"><span class="rubric-name">${escapeHtml(item.category)}</span><div class="number-suffix"><input class="input" type="number" min="${NILAI_MINIMUM}" max="${NILAI_MAKSIMUM}" step="1" data-rubric-min value="${Number(item.min)}"/><span>s.d.</span></div><div class="number-suffix"><input class="input" type="number" min="${NILAI_MINIMUM}" max="${NILAI_MAKSIMUM}" step="1" data-rubric-max value="${Number(item.max)}"/><span>nilai</span></div></div>`).join('')}</div><div class="rubric-status" data-rubric-status></div></div><div class="daily-source-panel"><div><h3>Penilaian Harian dari Absensi</h3><p>ON menggunakan hasil konversi kehadiran. Nilai manual dan data absensi asli tidak diubah.</p></div><label class="switch"><input type="checkbox" data-daily-mode ${dailyMode?'checked':''}/> ${dailyMode?'ON':'OFF'}</label></div><div class="attendance-conversion"><div class="section-head"><div><h3>Konversi Kehadiran Terpusat</h3><p>Berlaku untuk semua mapel yang mengaktifkan opsi di atas pada scope ini.</p></div><button class="btn btn-light btn-small" data-reset-conversion>${icon('rotate',15)} Reset Konversi</button></div><div class="conversion-grid">${Object.keys(ATTENDANCE_CONVERSION_DEFAULT).map(status=>`<div class="weight-item"><label>${status}</label><div class="number-suffix"><input class="input" type="number" min="0" max="100" step="0.01" data-conversion="${status}" value="${conversion[status]}"/><span>nilai</span></div></div>`).join('')}</div></div><div class="login-error hidden" data-error></div></section>`;
     editor.querySelectorAll('[data-weight]').forEach(input=>input.oninput=updateTotal);updateTotal();
@@ -126,6 +128,53 @@ function draw(){
     totalNode.className=`weight-total ${valid?'weight-valid':'weight-invalid'}`;totalNode.querySelector('strong').textContent=`${Number(total.toFixed(2))}%`;
     /* Simpan hanya terbuka bila bobot DAN rubrik keduanya sah. */
     saveButton.disabled=!valid||!updateRubricStatus();
+  }
+  /* KATROL NILAI RAPOR (v1.4.94). Panel tersendiri dengan tombol simpan sendiri, supaya
+     memilih cara katrol tidak ikut menyimpan bobot yang sedang disunting, dan sebaliknya.
+     Pratinjau di bawahnya memakai nilai murni kelas ini dan rumus yang sama persis dengan
+     perhitungan rapor (terapkanKatrol), jadi angka pratinjau = angka rapor. */
+  const katrolHost=root.querySelector('[data-katrol]');
+  function drawKatrol(){
+    if(!subjectId){katrolHost.innerHTML='';return;}
+    const settings=getAssessmentSettings(session,subjectId);
+    const katrol=bacaKatrol(settings.katrol);
+    katrolHost.innerHTML=`<section class="card katrol-card"><div class="section-head"><div><h3>Katrol Nilai Rapor</h3><p>Menaikkan nilai rapor mata pelajaran ini. Nilai harian, formatif, praktik, sumatif, dan nilai murni tidak diubah, dan katrol tidak pernah menurunkan nilai. Pilih <b>Tidak dikatrol</b> untuk kembali ke nilai murni.</p></div><span class="badge ${katrol.method==='none'?'badge-inactive':'badge-active'}" data-katrol-aktif>${escapeHtml(labelKatrol(katrol.method))}</span></div>
+      <div class="katrol-pilihan">${KATROL_METHODS.map(item=>`<label class="katrol-opsi${item.id===katrol.method?' aktif':''}"><input type="radio" name="katrol-cara" value="${item.id}" data-katrol-cara ${item.id===katrol.method?'checked':''}/><span><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.keterangan)}</small></span></label>`).join('')}</div>
+      <div class="katrol-angka"><label data-katrol-untuk="minmax">Nilai terendah jadi <input class="input score-input" type="number" min="0" max="100" data-katrol-min value="${katrol.min}"/></label><label data-katrol-untuk="minmax">Nilai tertinggi jadi <input class="input score-input" type="number" min="0" max="100" data-katrol-max value="${katrol.max}"/></label><label data-katrol-untuk="points">Tambahan poin <input class="input score-input" type="number" min="1" max="100" data-katrol-poin value="${katrol.points}"/></label><span class="muted" data-katrol-untuk="kktp">KKTP mapel ini: <b>${escapeHtml(String(settings.kktp))}</b></span></div>
+      <div class="actions"><button class="btn btn-primary" type="button" data-katrol-simpan>${icon('save',16)} Simpan Katrol</button><button class="btn btn-light" type="button" data-katrol-semua>Terapkan ke semua mapel</button></div>
+      <div class="table-scroll"><table class="data-table katrol-pratinjau"><thead><tr><th>No</th><th>Siswa</th><th>Nilai murni</th><th>Nilai rapor</th><th>Ketuntasan</th></tr></thead><tbody data-katrol-pratinjau></tbody></table></div></section>`;
+    const bacaForm=()=>({method:katrolHost.querySelector('[data-katrol-cara]:checked')?.value||'none',
+      min:katrolHost.querySelector('[data-katrol-min]').value,max:katrolHost.querySelector('[data-katrol-max]').value,
+      points:katrolHost.querySelector('[data-katrol-poin]').value});
+    const pratinjau=()=>{
+      const form=bacaForm();
+      katrolHost.querySelectorAll('[data-katrol-untuk]').forEach(node=>{node.hidden=node.dataset.katrolUntuk!==form.method;});
+      katrolHost.querySelectorAll('.katrol-opsi').forEach(node=>node.classList.toggle('aktif',node.querySelector('input').checked));
+      let cara;try{cara=normalizeKatrol(form);}catch(error){katrolHost.querySelector('[data-katrol-pratinjau]').innerHTML=`<tr><td colspan="5" class="status-error">${escapeHtml(error.message)}</td></tr>`;return;}
+      let baris=[];try{baris=calculateReportSheet(session,subjectId);}catch{baris=[];}
+      const murni=baris.map(row=>row.roundedScore).filter(v=>v!==null);
+      const kelas=murni.length?{terendah:Math.min(...murni),tertinggi:Math.max(...murni)}:null;
+      const kktp=Number(settings.kktp);
+      katrolHost.querySelector('[data-katrol-pratinjau]').innerHTML=baris.length?baris.map((row,index)=>{
+        const rapor=terapkanKatrol(row.roundedScore,cara,{kktp,kelas});
+        const naik=rapor!==null&&rapor!==row.roundedScore;
+        return `<tr><td>${index+1}</td><td>${escapeHtml(row.studentName)}</td><td>${row.roundedScore??'—'}</td><td><strong>${rapor??'—'}</strong>${naik?` <span class="status-ok">naik ${rapor-row.roundedScore}</span>`:''}</td><td>${rapor===null?'—':rapor>=kktp?'<span class="status-ok">TUNTAS</span>':'<span class="status-error">BELUM TUNTAS</span>'}</td></tr>`;
+      }).join(''):'<tr><td colspan="5" class="muted">Belum ada siswa.</td></tr>';
+    };
+    katrolHost.querySelectorAll('[data-katrol-cara],[data-katrol-min],[data-katrol-max],[data-katrol-poin]').forEach(input=>{input.oninput=pratinjau;input.onchange=pratinjau;});
+    katrolHost.querySelector('[data-katrol-simpan]').onclick=()=>{
+      try{const hasil=saveKatrolSettings(session,subjectId,bacaForm());drawKatrol();
+        toast(hasil.katrol.method==='none'?'Katrol dimatikan. Rapor memakai nilai murni.':`Katrol "${labelKatrol(hasil.katrol.method)}" tersimpan untuk mapel ini. Rapor dan Leger memakai nilai setelah katrol.`);}
+      catch(error){toast(error.message,'error');}
+    };
+    katrolHost.querySelector('[data-katrol-semua]').onclick=async()=>{
+      const form=bacaForm();
+      try{normalizeKatrol(form);}catch(error){toast(error.message,'error');return;}
+      if(!await confirmDialog({title:'Terapkan katrol ke semua mapel?',message:`Cara "${labelKatrol(form.method)}" akan dipakai untuk ${subjects.length} mata pelajaran aktif di kelas ini. Nilai murni tidak diubah.`,confirmText:'Terapkan'}))return;
+      try{const hasil=saveKatrolAllSubjects(session,subjects.map(item=>item.id),form);drawKatrol();toast(`Katrol "${labelKatrol(hasil.katrol.method)}" diterapkan ke ${hasil.jumlah} mata pelajaran.`);}
+      catch(error){toast(error.message,'error');}
+    };
+    pratinjau();
   }
   root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};
   saveButton.onclick=()=>{

@@ -318,7 +318,7 @@ test('24. Halaman Kokurikuler menyediakan pemilih dimensi',()=>{
   const halaman=readFileSync(new URL('../src/pages/cocurricular-input.js',import.meta.url),'utf8');
   assert.match(halaman,/data-dimension/,'ada pemilih dimensi pada layar');
   assert.match(halaman,/DIMENSI_PROFIL_PELAJAR_PANCASILA/,'daftarnya dari data aplikasi');
-  assert.match(halaman,/dimensi=''/,'berganti kegiatan mengembalikan dimensi ke bawaan kegiatan baru');
+  assert.match(halaman,/dimensi=\[\]/,'berganti kegiatan mengembalikan dimensi ke bawaan kegiatan baru');
 });
 
 /* Ditemukan lewat verifikasi browser: sesudah Simpan Semua, mengganti dimensi tidak berpengaruh
@@ -329,9 +329,9 @@ test('26. Pilihan dimensi guru menang atas dimensi yang sudah tersimpan',()=>{
   const halaman=readFileSync(new URL('../src/pages/cocurricular-input.js',import.meta.url),'utf8');
   assert.match(halaman,/const dimensiPilihan=new Map\(\)/,
     'pilihan guru dicatat per kegiatan');
-  assert.match(halaman,/dimensiPilihan\.set\(kegiatan,dimensi\)/,
+  assert.match(halaman,/dimensiPilihan\.set\(kegiatan,\[\.\.\.dimensi\]\)/,
     'mengganti dimensi mencatat pilihannya');
-  assert.match(halaman,/dimensi=dimensiPilihan\.get\(kegiatan\)\s*\|\|/,
+  assert.match(halaman,/const pilihanKegiatan=dimensiPilihan\.get\(kegiatan\);\s*dimensi=pilihanKegiatan\?\.length\?/,
     'dan pilihan itu dibaca lebih dulu daripada catatan tersimpan');
 });
 

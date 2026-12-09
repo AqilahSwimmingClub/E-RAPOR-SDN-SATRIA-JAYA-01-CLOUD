@@ -1,6 +1,7 @@
 import { religionMatches, religionOfSubject, SUBJECTS_DEFAULT } from '../data/constants.js';
 import { ASSESSMENT_TYPES, getAssessmentSettings, getAssessmentSheet } from './assessment.js';
 import { semesterAttendanceRecap } from './attendance.js';
+import { bacaKatrol, terapkanKatrol } from './katrol.js';
 import { listStudents } from './students.js';
 import { getSubjectMapping, loadDb, scopeKey, updateDb } from './storage.js';
 import { listActiveSubjects, listSubjectsForStudent, requireActiveSubject } from './subjects.js';
@@ -137,8 +138,30 @@ function composeScore(components,useWeights=true){
   return {rawScore,filledCount:filled.length,weightTotal,weightValid:true};
 }
 
+/* Nilai murni (dibulatkan) seluruh siswa satu mapel - dipakai katrol "Atur terendah &
+   tertinggi", yang butuh nilai terendah dan tertinggi di kelas. Dihitung sekali per konteks. */
+function rentangMurniKelas(session,subjectId,ctx){
+  if(ctx.rentangMurni)return ctx.rentangMurni;
+  const murni=[...ctx.studentById.keys()].map(id=>hitungMurni(session,subjectId,id,ctx).roundedScore).filter(v=>v!==null);
+  ctx.rentangMurni=murni.length?{terendah:Math.min(...murni),tertinggi:Math.max(...murni)}:null;
+  return ctx.rentangMurni;
+}
+
 export function calculateReportScore(session,subjectId,studentId,context=null){
   const ctx=context||reportContext(session,subjectId);
+  const hasil=hitungMurni(session,subjectId,studentId,ctx);
+  /* KATROL (v1.4.94): finalScore mengikuti cara katrol mapel ini; rawScore dan roundedScore
+     tetap nilai murni. Tanpa katrol keduanya sama persis seperti sebelumnya. */
+  const katrol=bacaKatrol(ctx.settings.katrol);
+  if(katrol.method==='none'||hasil.roundedScore===null)return hasil;
+  const kelas=katrol.method==='minmax'?rentangMurniKelas(session,subjectId,ctx):null;
+  const finalScore=terapkanKatrol(hasil.roundedScore,katrol,{kktp:ctx.settings.kktp,kelas});
+  return {...hasil,finalScore,katrolMethod:katrol.method,katrolApplied:finalScore!==hasil.roundedScore,
+    scoreBeforeKatrol:hasil.roundedScore,
+    masteryStatus:finalScore>=ctx.settings.kktp?'TUNTAS':'BELUM TUNTAS'};
+}
+
+function hitungMurni(session,subjectId,studentId,ctx){
   const student=ctx.studentById.get(studentId);
   if(!student)throw new Error('Siswa tidak ditemukan pada scope rombel aktif.');
   const components=ASSESSMENT_TYPES.map(type=>{
@@ -316,7 +339,7 @@ export function saveManualReportScore(session,subjectId,studentId,value,{source=
   requireActiveSubject(session,subjectId);const manualScore=scoreValue(value,'Nilai rapor manual');const automatic=calculateReportScore(session,subjectId,studentId);let saved;
   updateDb(db=>{
     const key=reportKey(session,subjectId,studentId);const previous=db.reportScores[key];const now=new Date().toISOString();const roundedScore=Math.round(manualScore);
-    saved={...automatic,rawScore:manualScore,roundedScore,finalScore:roundedScore,completionStatus:'COMPLETE',completionLabel:'LENGKAP',masteryStatus:roundedScore>=automatic.kktp?'TUNTAS':'BELUM TUNTAS',isManualOverride:true,previousScoreReference:referenceFrom(previous)||referenceFrom(automatic),automaticReference:{rawScore:automatic.rawScore,roundedScore:automatic.roundedScore,completionStatus:automatic.completionStatus,components:automatic.components},calculationMethod:source,createdAt:previous?.createdAt||now,updatedAt:now};
+    saved={...automatic,rawScore:manualScore,roundedScore,finalScore:roundedScore,completionStatus:'COMPLETE',completionLabel:'LENGKAP',masteryStatus:roundedScore>=automatic.kktp?'TUNTAS':'BELUM TUNTAS',isManualOverride:true,katrolApplied:false,previousScoreReference:referenceFrom(previous)||referenceFrom(automatic),automaticReference:{rawScore:automatic.rawScore,roundedScore:automatic.roundedScore,completionStatus:automatic.completionStatus,components:automatic.components},calculationMethod:source,createdAt:previous?.createdAt||now,updatedAt:now};
     db.reportScores[key]=saved;return db;
   });return clone(saved);
 }
@@ -347,7 +370,7 @@ export function saveManualReportScoresBulk(session,entries,{source='MANUAL'}={})
       const previous=db.reportScores[key];
       const roundedScore=Math.round(manualScore);
       const saved={...automatic,rawScore:manualScore,roundedScore,finalScore:roundedScore,completionStatus:'COMPLETE',completionLabel:'LENGKAP',
-        masteryStatus:roundedScore>=automatic.kktp?'TUNTAS':'BELUM TUNTAS',isManualOverride:true,
+        masteryStatus:roundedScore>=automatic.kktp?'TUNTAS':'BELUM TUNTAS',isManualOverride:true,katrolApplied:false,
         previousScoreReference:referenceFrom(previous)||referenceFrom(automatic),
         automaticReference:{rawScore:automatic.rawScore,roundedScore:automatic.roundedScore,completionStatus:automatic.completionStatus,components:automatic.components},
         calculationMethod:source,createdAt:previous?.createdAt||now,updatedAt:now};

@@ -154,7 +154,7 @@ export function cpEvidenceLain(db,session,subjectId,assessmentType,studentId,kec
 /* Tulis atau perbarui satu bukti. Dipanggil DI DALAM updateDb, jadi ia mengubah draft database
    dan tidak menyimpan apa pun sendiri. Kombinasi yang sama selalu menemui kunci yang sama,
    sehingga Simpan berulang memperbarui - tidak pernah menambah salinan. */
-export function tulisCpEvidence(db,session,{subjectId,studentId,assessmentType,cpButirId,score,parts=null,now}){
+export function tulisCpEvidence(db,session,{subjectId,studentId,assessmentType,cpButirId,score,parts=null,harian=null,now}){
   const kunci=cpEvidenceKey(session,subjectId,studentId,assessmentType,cpButirId);
   const lama=db.cpEvidenceScores?.[kunci]||null;
   if(!db.cpEvidenceScores)db.cpEvidenceScores={};
@@ -162,6 +162,9 @@ export function tulisCpEvidence(db,session,{subjectId,studentId,assessmentType,c
     academicYear:session.academicYear,semester:session.semester,classId:session.classId,
     subjectId,studentId,assessmentType,cpButirId,score,
     ...(parts&&Object.keys(parts).length?{parts}:{}),
+    /* Penilaian harian bertanggal (Formatif, v1.4.94). Tanpa `harian`, angka `score` adalah
+       satu-satunya nilai butir ini - rincian harian lama dibuang supaya tidak bertentangan. */
+    ...(Array.isArray(harian)&&harian.length?{harian}:{}),
     createdAt:lama?.createdAt||now,updatedAt:now,
   };
   return db.cpEvidenceScores[kunci];
@@ -209,3 +212,15 @@ export function pindahkanEvidenceLama(db,session,subjectId){
 
 /* Pembacaan untuk pemanggil di luar updateDb. */
 export function daftarCpEvidence(session,subjectId){return evidenceMapel(loadDb(),session,subjectId);}
+
+/* RATA-RATA SEMUA TP pada satu komponen untuk satu siswa (Formatif, v1.4.94): setiap Butir CP/TP
+   punya satu nilai bukti (rata-rata penilaian hariannya), lalu nilai-nilai itu dirata-rata.
+   Mengembalikan null bila siswa belum punya bukti pada komponen tersebut. */
+export function rataBuktiKomponen(db,session,subjectId,assessmentType,studentId){
+  const nilai=evidenceMapel(db,session,subjectId)
+    .filter(record=>record?.studentId===studentId&&record?.assessmentType===assessmentType)
+    .filter(record=>String(record?.cpButirId||'').trim())
+    .map(record=>angka(record?.score)).filter(item=>item!==null);
+  if(!nilai.length)return null;
+  return Number((nilai.reduce((sum,item)=>sum+item,0)/nilai.length).toFixed(2));
+}

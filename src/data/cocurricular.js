@@ -51,6 +51,28 @@ export function findDimensiProfil(value){
     ||item.lama.some(nama=>nama.toLowerCase()===teks))||null;
 }
 
+/* BEBERAPA DIMENSI SEKALIGUS (v1.4.94).
+
+   Satu kegiatan kokurikuler boleh menilai sampai MAKS_DIMENSI_KOKURIKULER dimensi. Masukan
+   boleh satu teks (bentuk lama), daftar, atau teks dipisah koma. Hasilnya daftar dimensi yang
+   dikenal, tanpa duplikat, urut menurut daftar resmi 8 dimensi - sehingga urutan centang guru
+   tidak mengubah kalimat rapor. `tidakDikenal` dikembalikan supaya penyimpanan dapat menolak
+   dimensi yang tidak ada di daftar mana pun. */
+export const MAKS_DIMENSI_KOKURIKULER=3;
+export function daftarDimensiProfil(value){
+  const mentah=Array.isArray(value)?value:String(value??'').split(',');
+  const teks=mentah.map(item=>String(item??'').trim()).filter(Boolean);
+  const dikenal=new Set();const tidakDikenal=[];
+  for(const item of teks){const d=findDimensiProfil(item);if(d)dikenal.add(d.id);else tidakDikenal.push(item);}
+  const dimensi=DIMENSI_PROFIL_LULUSAN.filter(item=>dikenal.has(item.id));
+  return {dimensi,tidakDikenal};
+}
+function gabungDaftar(kata){
+  if(kata.length<=1)return kata[0]||'';
+  if(kata.length===2)return `${kata[0]} dan ${kata[1]}`;
+  return `${kata.slice(0,-1).join(', ')}, dan ${kata[kata.length-1]}`;
+}
+
 /* PREDIKAT KOKURIKULER — DOMAIN SENDIRI, TERPISAH DARI MENU LAIN.
 
    Panduan kegiatan kokurikuler menilai PERKEMBANGAN karakter, bukan penguasaan materi, dan
@@ -492,14 +514,19 @@ export function generateCocurricularDescription({studentName='',activity,predica
      disimpan ulang tetap menghasilkan kalimat yang benar - bukan kalimat cadangan. */
   const kategori=predikatKokurikuler(predicate)||predikatKokurikuler(DEFAULT_PREDIKAT_KOKURIKULER);
   const nada=pilihNada(NADA_KOKURIKULER[kategori.kode],`${nama}|${kegiatan}|${kategori.kode}`);
-  const dimensi=dimensiKokurikuler(activity,dimension);
+  /* Dua dimensi atau lebih: SATU PARAGRAF UTUH (permintaan pemilik v1.4.94) - semua dimensi
+     disebut bersama, fokus tiap dimensi tetap masuk. Satu dimensi memakai kalimat yang sama
+     persis seperti sebelumnya, jadi deskripsi lama tidak berubah sedikit pun. */
+  const banyak=daftarDimensiProfil(dimension).dimensi.slice(0,MAKS_DIMENSI_KOKURIKULER);
+  const dimensi=banyak.length>1?null:dimensiKokurikuler(activity,banyak[0]?.id||'');
   /* KALIMATNYA TERIKAT PADA KEGIATAN YANG SEDANG DIPILIH. Nama kegiatan selalu ikut, sehingga
      deskripsi yang lahir untuk satu kegiatan tidak pernah dapat dibaca sebagai deskripsi
      kegiatan lain. */
   /* Kategori capaian dan dimensi berdiri di depan, lalu keterlibatan nyatanya menyusul setelah
      koma - susunan yang sama dengan contoh pada panduan. */
-  const capaian=dimensi
-    ? `${kategori.label} dalam dimensi ${dimensi.label}, ${nada}`
+  const namaDimensi=banyak.length>1?gabungDaftar(banyak.map(item=>item.label)):dimensi?.label||'';
+  const capaian=namaDimensi
+    ? `${kategori.label} dalam dimensi ${namaDimensi}, ${nada}`
     : `${kategori.label}, ${nada}`;
   const inti=`Ananda ${nama} ${capaian} pada kegiatan kokurikuler ${kegiatan}.`;
   /* Keterangan preset menerangkan KEGIATANNYA, bukan capaian anak. Ia disebut sebagai fokus
@@ -511,6 +538,15 @@ export function generateCocurricularDescription({studentName='',activity,predica
      pada kegiatan yang diketik sendiri dan tidak punya preset. */
   const indikator=dimensi?.fokus?` Penilaian dimensi ${dimensi.label} berfokus pada kemampuan ${dimensi.fokus}.`:'';
   const rekomendasi=rekomendasiKokurikuler(kategori.kode,activity);
+  if(banyak.length>1){
+    const fokusSemua=banyak.map(item=>item.fokus).filter(Boolean);
+    const fokusTeks=fokusSemua.length>1
+      ? `${fokusSemua.slice(0,-1).join(', ')}, juga kemampuan ${fokusSemua[fokusSemua.length-1]}`
+      : fokusSemua[0]||'';
+    const indikatorBanyak=fokusTeks?` Penilaian berfokus pada kemampuan ${fokusTeks}.`:'';
+    if(!rekomendasi)return `${badan}${indikatorBanyak}`;
+    return `${badan}${indikatorBanyak} Capaian dimensi ${namaDimensi} Ananda ${nama} ${rekomendasi}.`;
+  }
   if(!rekomendasi||!dimensi)return `${badan}${indikator}`;
   return `${badan}${indikator} Capaian dimensi ${dimensi.label} Ananda ${nama} ${rekomendasi}.`;
 }

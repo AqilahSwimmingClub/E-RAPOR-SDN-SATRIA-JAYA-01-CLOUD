@@ -3,8 +3,9 @@ import { listStudents } from './students.js';
 import { bacaDenganWarisanGenap, kunciGanjilPasangan, loadDb, scopeKey, updateDb } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
 import { listCpButirForSemester } from './cp-butir.js';
-import { cpEvidenceKomponen, cpEvidenceLain, hapusCpEvidence, pindahkanEvidenceLama,
-  tulisCpEvidence } from './cp-evidence.js';
+import { cpEvidenceKey, cpEvidenceKomponen, cpEvidenceLain, hapusCpEvidence, pindahkanEvidenceLama,
+  rataBuktiKomponen, tulisCpEvidence } from './cp-evidence.js';
+import { bacaKatrol, normalizeKatrol } from './katrol.js';
 import { defaultReportRubric, normalizeReportRubric, readReportRubric, rubricConsistency,
   suggestReportRubricForKktp } from './report-rubric.js';
 
@@ -26,6 +27,15 @@ export const SCOPE_SUMMATIVE_TYPE='scopeSummative';
 export const SCOPE_SUMMATIVE_PARTS=Object.freeze([
   {id:'lm1',label:'LM1'},{id:'lm2',label:'LM2'},{id:'lm3',label:'LM3'},{id:'lm4',label:'LM4'},{id:'lm5',label:'LM5'},
 ]);
+
+/* FORMATIF = PENILAIAN HARIAN DI KELAS (v1.4.94).
+
+   Untuk setiap Butir CP/TP guru boleh menilai berkali-kali - jumlahnya bebas, tidak dikunci.
+   Setiap penilaian punya tanggal dan nilai. Rata-rata penilaian satu TP menjadi nilai bukti TP
+   itu, lalu RATA-RATA SEMUA TP yang sudah dinilai menjadi nilai komponen Formatif yang dipakai
+   Bobot Penilaian. Nilai Formatif lama (satu angka per TP) dibaca sebagai penilaian ke-1. */
+export const FORMATIVE_TYPE='formative';
+export const MAKS_PENILAIAN_HARIAN=60;
 
 const DEFAULT_KKTP=75;
 const EPSILON=0.000001;
@@ -100,7 +110,7 @@ function rubrikBawaan(kktp){
   return suggestReportRubricForKktp(defaultReportRubric(),kktp)||defaultReportRubric();
 }
 export function defaultAssessmentSettings(){
-  return {...ASSESSMENT_DEFAULT,kktp:DEFAULT_KKTP,useWeights:true,rubric:rubrikBawaan(DEFAULT_KKTP)};
+  return {...ASSESSMENT_DEFAULT,kktp:DEFAULT_KKTP,useWeights:true,rubric:rubrikBawaan(DEFAULT_KKTP),katrol:bacaKatrol(null)};
 }
 
 /* Rubrik yang dipakai satu catatan pengaturan. Catatan lama yang belum punya kolom ini dibaca
@@ -138,7 +148,7 @@ export function getAssessmentSettings(session,subjectId){
   requireActiveSubject(session,subjectId);
   const record=bacaDenganWarisanGenap(loadDb().assessmentSettings,settingsKey(session,subjectId));
   if(!record)return defaultAssessmentSettings();
-  return {...clone(record),useWeights:bacaPemakaianBobot(record),rubric:rubrikCatatan(record)};
+  return {...clone(record),useWeights:bacaPemakaianBobot(record),rubric:rubrikCatatan(record),katrol:bacaKatrol(record.katrol)};
 }
 
 export function saveAssessmentSettings(session,subjectId,input){
@@ -160,7 +170,8 @@ export function saveAssessmentSettings(session,subjectId,input){
     const useWeights=input?.useWeights===undefined||input?.useWeights===null
       ? bacaPemakaianBobot(sebelum)
       : Boolean(input.useWeights);
-    saved={...weights,kktp,useWeights,rubric,subjectId,classId:session.classId,semester:session.semester,
+    /* Pilihan katrol yang sudah tersimpan ikut dipertahankan (v1.4.94). */
+    saved={...weights,kktp,useWeights,rubric,...(sebelum?.katrol?{katrol:sebelum.katrol}:{}),subjectId,classId:session.classId,semester:session.semester,
       academicYear:session.academicYear,updatedAt:new Date().toISOString()};
     db.assessmentSettings[key]=saved;
     return db;
@@ -191,12 +202,48 @@ export function saveAllAssessmentSettings(session,entries){
       const lama=bacaDenganWarisanGenap(db.assessmentSettings,key);
       const rubric=item.rubric||rubrikCatatan(lama);
       const useWeights=item.useWeights===null?bacaPemakaianBobot(lama):item.useWeights;
-      const record={...item.weights,kktp:item.kktp,useWeights,rubric,subjectId:item.subjectId,classId:session.classId,semester:session.semester,academicYear:session.academicYear,updatedAt:now};
+      const record={...item.weights,kktp:item.kktp,useWeights,rubric,...(lama?.katrol?{katrol:lama.katrol}:{}),subjectId:item.subjectId,classId:session.classId,semester:session.semester,academicYear:session.academicYear,updatedAt:now};
       db.assessmentSettings[key]=record;saved.push(record);
     });
     return db;
   });
   return clone(saved);
+}
+
+/* KATROL NILAI RAPOR per mata pelajaran (v1.4.94). Disimpan pada catatan pengaturan yang
+   sama dengan Bobot dan KKTP; bobot, KKTP, dan rubrik yang tersimpan tidak tersentuh. */
+export function saveKatrolSettings(session,subjectId,input){
+  requireActiveSubject(session,subjectId);
+  const katrol=normalizeKatrol(input);
+  let saved;
+  updateDb(db=>{
+    const key=settingsKey(session,subjectId);
+    const sebelum=bacaDenganWarisanGenap(db.assessmentSettings,key);
+    const dasar=sebelum?clone(sebelum):{...defaultAssessmentSettings(),subjectId,classId:session.classId,
+      semester:session.semester,academicYear:session.academicYear};
+    saved={...dasar,katrol,updatedAt:new Date().toISOString()};
+    db.assessmentSettings[key]=saved;
+    return db;
+  });
+  return clone(saved);
+}
+/* Satu cara katrol untuk SEMUA mata pelajaran aktif sekaligus. */
+export function saveKatrolAllSubjects(session,subjectIds,input){
+  const katrol=normalizeKatrol(input);
+  const daftar=(Array.isArray(subjectIds)?subjectIds:[]).map(id=>requireActiveSubject(session,id).id);
+  if(!daftar.length)throw new Error('Tidak ada mata pelajaran aktif.');
+  const now=new Date().toISOString();
+  updateDb(db=>{
+    for(const subjectId of daftar){
+      const key=settingsKey(session,subjectId);
+      const sebelum=bacaDenganWarisanGenap(db.assessmentSettings,key);
+      const dasar=sebelum?clone(sebelum):{...defaultAssessmentSettings(),subjectId,classId:session.classId,
+        semester:session.semester,academicYear:session.academicYear};
+      db.assessmentSettings[key]={...dasar,katrol,updatedAt:now};
+    }
+    return db;
+  });
+  return {katrol,jumlah:daftar.length};
 }
 
 export function resetAssessmentSettings(session,subjectId){
@@ -242,7 +289,12 @@ export function getAssessmentSheet(session,subjectId,assessmentType,{cpButirId=n
   const rows=students.map(student=>{
     const record=byStudent.get(student.id);
     const parts=assessmentType===SCOPE_SUMMATIVE_TYPE?clone(record?.parts||{}):null;
-    return {studentId:student.id,nis:student.nis,nisn:student.nisn,name:student.name,score:record?.score??null,parts,saved:Boolean(record)};
+    const harian=butirId&&assessmentType===FORMATIVE_TYPE
+      ? (Array.isArray(record?.harian)&&record.harian.length?clone(record.harian)
+        :record&&record.score!==null&&record.score!==undefined?[{id:'awal',date:'',score:record.score}]:[])
+      : undefined;
+    return {studentId:student.id,nis:student.nis,nisn:student.nisn,name:student.name,score:record?.score??null,parts,
+      ...(harian?{harian}:{}),saved:Boolean(record)};
   });
   const filled=rows.filter(row=>row.score!==null);
   return {
@@ -328,6 +380,8 @@ export function saveAssessmentScores(session,subjectId,assessmentType,values,{cp
       if(butir){
         if(score===null)hapusCpEvidence(db,session,{subjectId,studentId,assessmentType,cpButirId:butir.id});
         else tulisCpEvidence(db,session,{subjectId,studentId,assessmentType,cpButirId:butir.id,score,parts:rincian,now});
+        /* Formatif: nilai komponen = rata-rata semua TP yang sudah dinilai (v1.4.94). */
+        if(assessmentType===FORMATIVE_TYPE){tulisKomponenFormatif(db,session,subjectId,studentId,butir.id,now);return;}
       }
       /* NILAI KOMPONEN - satu angka per siswa, sumber tunggal Nilai Akhir. Bentuk catatannya,
          cara menulisnya, dan cara Bobot membacanya sama persis seperti sebelum koleksi bukti
@@ -370,4 +424,76 @@ export function saveAssessmentScores(session,subjectId,assessmentType,values,{cp
     return db;
   });
   return getAssessmentSheet(session,subjectId,assessmentType,{cpButirId:butir?butir.id:null});
+}
+
+/* Nilai komponen Formatif satu siswa = rata-rata semua bukti TP-nya. Dipanggil DI DALAM
+   updateDb. Bila tidak ada lagi bukti, catatan komponennya dihapus seperti biasa. */
+function tulisKomponenFormatif(db,session,subjectId,studentId,cpButirId,now){
+  const key=scoreKey(session,subjectId,FORMATIVE_TYPE,studentId);
+  const rata=rataBuktiKomponen(db,session,subjectId,FORMATIVE_TYPE,studentId);
+  if(rata===null){delete db.assessmentScores[key];return;}
+  /* Keterangan butir pada nilai komponen harus butir yang MEMANG masih punya bukti, supaya
+     pembaca bukti lama (catatan komponen ber-butir) tidak pernah melihat rata-rata ini sebagai
+     nilai satu butir. Butir yang sedang disimpan dipakai bila buktinya ada; kalau tidak, butir
+     lain yang terbaru. */
+  const masihAda=db.cpEvidenceScores?.[cpEvidenceKey(session,subjectId,studentId,FORMATIVE_TYPE,cpButirId)];
+  const butirKomponen=masihAda?cpButirId:cpEvidenceLain(db,session,subjectId,FORMATIVE_TYPE,studentId,cpButirId)[0]?.cpButirId;
+  const sebelum=db.assessmentScores[key];
+  db.assessmentScores[key]={
+    studentId,classId:session.classId,subjectId,semester:session.semester,academicYear:session.academicYear,
+    assessmentType:FORMATIVE_TYPE,score:rata,createdAt:sebelum?.createdAt||now,updatedAt:now,
+    ...(butirKomponen?{cpButirId:butirKomponen}:{}),
+  };
+}
+
+function tanggalHarian(value){
+  const teks=String(value??'').trim();
+  if(!teks)return '';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(teks)||Number.isNaN(Date.parse(`${teks}T00:00:00Z`)))throw new Error('Tanggal penilaian tidak valid.');
+  return teks;
+}
+
+/* SIMPAN PENILAIAN HARIAN FORMATIF satu Butir CP/TP untuk seluruh kelas.
+
+     kolom: [{id,date}]                    daftar penilaian (ke-1, ke-2, ...), jumlahnya bebas
+     nilai: {studentId:{kolomId:angka}}     nilai tiap siswa pada tiap penilaian
+
+   Untuk setiap siswa yang dikirim: penilaian yang kosong tidak dihitung dan tidak dianggap nol;
+   rata-ratanya menjadi nilai bukti TP ini, lalu nilai komponen Formatif dihitung ulang dari
+   rata-rata semua TP. Siswa yang seluruh penilaiannya dikosongkan kehilangan bukti TP ini saja;
+   bukti TP lain tidak tersentuh. */
+export function saveFormativeHarian(session,subjectId,cpButirId,{kolom=[],nilai={}}={}){
+  requireActiveSubject(session,subjectId);
+  const butir=assertCpButirDinilai(session,subjectId,cpButirId);
+  if(!Array.isArray(kolom))throw new Error('Daftar penilaian harian tidak valid.');
+  if(kolom.length>MAKS_PENILAIAN_HARIAN)throw new Error(`Paling banyak ${MAKS_PENILAIAN_HARIAN} kali penilaian untuk satu TP.`);
+  const daftar=kolom.map((item,index)=>({id:String(item?.id||`h${index+1}`).trim().slice(0,40),date:tanggalHarian(item?.date)}));
+  if(new Set(daftar.map(item=>item.id)).size!==daftar.length)throw new Error('Daftar penilaian harian tidak valid.');
+  if(!nilai||typeof nilai!=='object'||Array.isArray(nilai))throw new Error('Data nilai tidak valid.');
+  const students=listStudents(session,{classId:session.classId});
+  const ids=new Set(students.map(student=>student.id));
+  if(Object.keys(nilai).some(id=>!ids.has(id)))throw new Error('Data nilai memuat siswa di luar scope rombel aktif.');
+  const siap=Object.entries(nilai).map(([studentId,perKolom])=>{
+    const harian=daftar.map(item=>({...item,score:parseScore(perKolom?.[item.id])})).filter(item=>item.score!==null);
+    return [studentId,harian];
+  });
+  const now=new Date().toISOString();
+  updateDb(db=>{
+    pindahkanEvidenceLama(db,session,subjectId);
+    for(const [studentId,harian] of siap){
+      if(!harian.length)hapusCpEvidence(db,session,{subjectId,studentId,assessmentType:FORMATIVE_TYPE,cpButirId:butir.id});
+      else{
+        const score=Number((harian.reduce((sum,item)=>sum+item.score,0)/harian.length).toFixed(2));
+        tulisCpEvidence(db,session,{subjectId,studentId,assessmentType:FORMATIVE_TYPE,cpButirId:butir.id,score,harian,now});
+      }
+      tulisKomponenFormatif(db,session,subjectId,studentId,butir.id,now);
+    }
+    return db;
+  });
+  return getAssessmentSheet(session,subjectId,FORMATIVE_TYPE,{cpButirId:butir.id});
+}
+
+/* Nilai komponen Formatif yang sedang dipakai rapor untuk seluruh siswa (rata-rata semua TP). */
+export function formativeComponentScores(session,subjectId){
+  return new Map(getAssessmentSheet(session,subjectId,FORMATIVE_TYPE).rows.map(row=>[row.studentId,row.score]));
 }
