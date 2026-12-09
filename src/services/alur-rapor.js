@@ -33,7 +33,7 @@ export function langkahGuru({report,mapelTanpaCp=[],genap=false}){
     {id:'cp',judul:'Capaian Pembelajaran',ket:mapelTanpaCp.length?`Belum ada Butir CP aktif: ${mapelTanpaCp.slice(0,3).join(', ')}${mapelTanpaCp.length>3?`, dan ${mapelTanpaCp.length-3} lainnya`:''}.`:'Butir CP aktif tersedia untuk semua mapel.',route:'objectives',status:mapelTanpaCp.length?'belum':'selesai'},
     {id:'kktp',judul:'KKTP & Bobot Nilai',ket:'Bawaan KKTP 75. Ubah hanya bila sekolah memakai angka lain.',route:'weights',status:'info'},
     {id:'penilaian',judul:'Penilaian',ket:'Isi nilai formatif dan sumatif setiap mata pelajaran.',route:'assessment',status:'info'},
-    {id:'sikap',judul:'Penilaian Sikap',ket:'Dimensi Profil Pelajar Pancasila, bila sekolah memakainya.',route:'attitudes',status:'opsional'},
+    {id:'sikap',judul:'Profil Lulusan',ket:'Delapan dimensi profil lulusan, bila sekolah memakainya.',route:'attitudes',status:'opsional'},
     {id:'kegiatan',judul:'Kegiatan (Intra, Ko, Ekstrakurikuler)',ket:'Isi bila siswa mengikuti kegiatan. Tidak menahan cetak rapor.',route:'intracurricular-input',status:'opsional'},
     {id:'absensi',judul:'Absensi Siswa',ket:'Rekap sakit, izin, dan alpa semester ini.',route:'attendance',...statusDariPersen(kategori('attendance'),n>0)},
     {id:'nilai-rapor',judul:'Input Nilai Rapor & Deskripsi',ket:'Hitung nilai rapor dari penilaian, atau impor nilai manual.',route:'report-input',...statusDariPersen(nilai,n>0)},

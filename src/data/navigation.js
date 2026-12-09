@@ -99,7 +99,7 @@ export const NAVIGATION=Object.freeze({
       item('objectives','Capaian Pembelajaran','target','objectives'),
       item('weights','KKTP','sliders','weights'),
       item('assessment','Penilaian','edit','assessment'),
-      item('attitudes','Penilaian Sikap','activity','attitudes')
+      item('attitudes','Profil Lulusan','activity','attitudes')
     ]),
     group('teacher-activities','3. KEGIATAN','activity',[
       item('intracurricular-input','Intrakurikuler','activity','intracurricular-input'),

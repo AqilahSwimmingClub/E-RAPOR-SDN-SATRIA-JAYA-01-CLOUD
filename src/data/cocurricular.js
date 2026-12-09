@@ -1,27 +1,54 @@
 
-/* DIMENSI PROFIL PELAJAR PANCASILA — INDIKATOR PENILAIAN KOKURIKULER.
+/* DIMENSI PROFIL LULUSAN — INDIKATOR PENILAIAN KOKURIKULER (v1.4.93).
 
-   Panduan kegiatan kokurikuler menetapkan bahwa indikator penilaiannya mengacu pada Dimensi
-   Profil Pelajar Pancasila, bukan pada penguasaan materi seperti mata pelajaran. Keenamnya
-   dicatat di sini sebagai daftar tetap supaya kalimat rapor menyebut dimensi yang memang ada,
-   bukan istilah yang diketik bebas dan bisa berbeda-beda antar guru.
+   Panduan terbaru mengganti enam Dimensi Profil Pelajar Pancasila dengan DELAPAN Dimensi
+   Profil Lulusan. Urutannya mengikuti daftar resmi yang diberikan pemilik aplikasi.
+
+   ID LAMA SENGAJA DIPERTAHANKAN. Enam dimensi lama memiliki padanan langsung pada daftar baru
+   (Gotong Royong -> Kolaborasi, Mandiri -> Kemandirian, dan seterusnya), jadi id-nya tetap dan
+   hanya labelnya yang berganti. Catatan kokurikuler yang sudah tersimpan dengan id lama
+   otomatis terbaca sebagai dimensi baru tanpa migrasi dan tanpa mengubah isi database.
+   Kesehatan dan Komunikasi adalah dimensi yang benar-benar baru.
+
+   `lama` menyimpan label versi sebelumnya supaya teks lama ("Gotong Royong") tetap dikenali.
+   `fokus` adalah kalimat indikator yang dipakai deskripsi rapor, sehingga kalimatnya selalu
+   sesuai dengan dimensi yang dipilih guru - juga untuk kegiatan yang diketik sendiri.
 
    Dimensi bersifat OPSIONAL pada penyimpanan: catatan kokurikuler yang dibuat sebelum daftar
    ini ada tetap sah dan tetap terbaca apa adanya. */
-export const DIMENSI_PROFIL_PELAJAR_PANCASILA=Object.freeze([
-  Object.freeze({id:'beriman',label:'Beriman dan Berakhlak Mulia',
-    penuh:'Beriman, Bertakwa kepada Tuhan Yang Maha Esa, dan Berakhlak Mulia'}),
-  Object.freeze({id:'berkebinekaan-global',label:'Berkebinekaan Global',penuh:'Berkebinekaan Global'}),
-  Object.freeze({id:'gotong-royong',label:'Gotong Royong',penuh:'Gotong Royong'}),
-  Object.freeze({id:'mandiri',label:'Mandiri',penuh:'Mandiri'}),
-  Object.freeze({id:'bernalar-kritis',label:'Bernalar Kritis',penuh:'Bernalar Kritis'}),
-  Object.freeze({id:'kreatif',label:'Kreatif',penuh:'Kreatif'}),
+export const DIMENSI_PROFIL_LULUSAN=Object.freeze([
+  Object.freeze({id:'beriman',label:'Keimanan dan Ketakwaan terhadap Tuhan YME',
+    penuh:'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa',
+    lama:Object.freeze(['Beriman dan Berakhlak Mulia','Beriman, Bertakwa kepada Tuhan Yang Maha Esa, dan Berakhlak Mulia']),
+    fokus:'membiasakan sikap jujur, santun, dan taat beribadah dalam kegiatan sehari-hari'}),
+  Object.freeze({id:'berkebinekaan-global',label:'Kewargaan',penuh:'Kewargaan',
+    lama:Object.freeze(['Berkebinekaan Global']),
+    fokus:'menaati aturan bersama serta peduli pada lingkungan dan sesama'}),
+  Object.freeze({id:'bernalar-kritis',label:'Penalaran Kritis',penuh:'Penalaran Kritis',
+    lama:Object.freeze(['Bernalar Kritis']),
+    fokus:'mengamati, bertanya, dan menyampaikan alasan atas pendapatnya'}),
+  Object.freeze({id:'kreatif',label:'Kreativitas',penuh:'Kreativitas',
+    lama:Object.freeze(['Kreatif']),
+    fokus:'memunculkan gagasan baru dan mewujudkannya menjadi karya'}),
+  Object.freeze({id:'gotong-royong',label:'Kolaborasi',penuh:'Kolaborasi',
+    lama:Object.freeze(['Gotong Royong']),
+    fokus:'bekerja sama, berbagi peran, dan membantu teman dalam kelompok'}),
+  Object.freeze({id:'mandiri',label:'Kemandirian',penuh:'Kemandirian',
+    lama:Object.freeze(['Mandiri']),
+    fokus:'menyelesaikan tugas dengan inisiatif dan tanggung jawab sendiri'}),
+  Object.freeze({id:'kesehatan',label:'Kesehatan',penuh:'Kesehatan',lama:Object.freeze([]),
+    fokus:'menjaga kebersihan diri, pola hidup sehat, dan keselamatan selama kegiatan'}),
+  Object.freeze({id:'komunikasi',label:'Komunikasi',penuh:'Komunikasi',lama:Object.freeze([]),
+    fokus:'menyampaikan gagasan dengan jelas dan santun serta mau mendengarkan orang lain'}),
 ]);
+/* Nama lama tetap diekspor supaya pemanggil yang sudah ada tetap berjalan. */
+export const DIMENSI_PROFIL_PELAJAR_PANCASILA=DIMENSI_PROFIL_LULUSAN;
 export function findDimensiProfil(value){
   const teks=String(value||'').trim().toLowerCase();
   if(!teks)return null;
-  return DIMENSI_PROFIL_PELAJAR_PANCASILA.find(item=>
-    item.id===teks||item.label.toLowerCase()===teks||item.penuh.toLowerCase()===teks)||null;
+  return DIMENSI_PROFIL_LULUSAN.find(item=>
+    item.id===teks||item.label.toLowerCase()===teks||item.penuh.toLowerCase()===teks
+    ||item.lama.some(nama=>nama.toLowerCase()===teks))||null;
 }
 
 /* PREDIKAT KOKURIKULER — DOMAIN SENDIRI, TERPISAH DARI MENU LAIN.
@@ -479,7 +506,11 @@ export function generateCocurricularDescription({studentName='',activity,predica
      kegiatan - bukan sebagai prestasi yang tidak pernah dinilai guru. */
   const fokus=tanpaTitik(daftar[0]||'');
   const badan=fokus?`${inti} Kegiatan ini mencakup ${hurufKecilAwal(fokus)}.`:inti;
+  /* KALIMAT FOKUS DIMENSI (v1.4.93). Menerangkan INDIKATOR yang dinilai - bukan prestasi yang
+     dikarang - sehingga deskripsi selalu sejalan dengan dimensi yang dipilih guru, termasuk
+     pada kegiatan yang diketik sendiri dan tidak punya preset. */
+  const indikator=dimensi?.fokus?` Penilaian dimensi ${dimensi.label} berfokus pada kemampuan ${dimensi.fokus}.`:'';
   const rekomendasi=rekomendasiKokurikuler(kategori.kode,activity);
-  if(!rekomendasi||!dimensi)return badan;
-  return `${badan} Capaian dimensi ${dimensi.label} Ananda ${nama} ${rekomendasi}.`;
+  if(!rekomendasi||!dimensi)return `${badan}${indikator}`;
+  return `${badan}${indikator} Capaian dimensi ${dimensi.label} Ananda ${nama} ${rekomendasi}.`;
 }

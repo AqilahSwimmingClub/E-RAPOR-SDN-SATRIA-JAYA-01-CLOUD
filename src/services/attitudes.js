@@ -1,13 +1,25 @@
 import { listStudents } from './students.js';
 import { loadDb, scopeKey, updateDb, satuTulis } from './storage.js';
 
+/* DELAPAN DIMENSI PROFIL LULUSAN (v1.4.93).
+
+   Menu ini dulu bernama Penilaian Sikap dengan enam Dimensi Profil Pelajar Pancasila. Atas
+   permintaan pemilik, namanya kini Profil Lulusan dan isinya mengikuti delapan dimensi resmi.
+
+   ID LAMA DIPERTAHANKAN. Keenam dimensi lama punya padanan langsung, jadi id-nya tetap dan
+   hanya labelnya yang berganti (Gotong Royong -> Kolaborasi, Mandiri -> Kemandirian, dst.).
+   Catatan yang sudah tersimpan dengan kunci id lama tetap ditemukan tanpa migrasi, dan bukti
+   perilakunya tetap sah. Kesehatan dan Komunikasi adalah dimensi yang benar-benar baru.
+   Urutan mengikuti daftar resmi. */
 export const ATTITUDE_DIMENSIONS=[
-  {id:'faith',label:'Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia'},
-  {id:'global-diversity',label:'Berkebinekaan Global'},
-  {id:'mutual-cooperation',label:'Gotong Royong'},
-  {id:'independent',label:'Mandiri'},
-  {id:'critical-reasoning',label:'Bernalar Kritis'},
-  {id:'creative',label:'Kreatif'},
+  {id:'faith',label:'Keimanan dan Ketakwaan terhadap Tuhan YME'},
+  {id:'global-diversity',label:'Kewargaan'},
+  {id:'critical-reasoning',label:'Penalaran Kritis'},
+  {id:'creative',label:'Kreativitas'},
+  {id:'mutual-cooperation',label:'Kolaborasi'},
+  {id:'independent',label:'Kemandirian'},
+  {id:'health',label:'Kesehatan'},
+  {id:'communication',label:'Komunikasi'},
 ];
 
 /* EMPAT TINGKAT PERKEMBANGAN, DITULIS LENGKAP.
@@ -83,6 +95,20 @@ export const ATTITUDE_EVIDENCE_BANK=Object.freeze({
     'minatnya yang besar untuk mempelajari ragam budaya daerah lain melalui materi pelajaran',
     'kemampuannya menyelesaikan perselisihan dengan teman secara damai dan toleran',
     'sikapnya menghargai keragaman latar belakang teman saat bergaul tanpa membeda-bedakan',
+    'ketaatannya pada aturan kelas serta kepeduliannya terhadap lingkungan sekolah dan sesama',
+  ]),
+  /* Dua dimensi baru profil lulusan (v1.4.93). */
+  'health':Object.freeze([
+    'kebiasaannya menjaga kebersihan diri, mencuci tangan, dan merapikan tempat belajarnya',
+    'kesadarannya memilih bekal makanan sehat dan rutin berolahraga dalam kegiatan sekolah',
+    'kepeduliannya menjaga keselamatan diri dan teman saat bermain maupun berkegiatan',
+    'kemampuannya mengenali rasa lelah atau sakit dan menyampaikannya kepada guru',
+  ]),
+  'communication':Object.freeze([
+    'keberaniannya menyampaikan pendapat dengan jelas dan santun di depan kelas',
+    'kesediaannya mendengarkan pendapat teman dengan baik sebelum menanggapi',
+    'kemampuannya menceritakan kembali pengalaman atau isi bacaan secara runtut',
+    'tutur katanya yang sopan dan jelas saat bertanya maupun berdiskusi kelompok',
   ]),
 });
 export function attitudeEvidenceOptions(dimensionId){return [...(ATTITUDE_EVIDENCE_BANK[String(dimensionId||'')]||[])];}
@@ -111,7 +137,10 @@ function key(session,studentId,dimensionId){return `${scopeKey(session)}|${stude
    bisa mencetaknya. */
 function hydrate(record){
   const level=String(record?.level||'');
-  return {...record,level,developmentLevel:level,
+  /* Label dimensi selalu label terkini (v1.4.93): catatan lama yang tersimpan sebagai "Gotong
+     Royong" tampil sebagai "Kolaborasi". Isi deskripsinya tetap apa adanya. */
+  const terkini=ATTITUDE_DIMENSIONS.find(item=>item.id===record?.dimensionId)?.label;
+  return {...record,...(terkini?{dimensionLabel:terkini}:{}),level,developmentLevel:level,
     levelCode:attitudeLevelCode(level),
     behaviorEvidence:normalizeEvidence(record?.behaviorEvidence)};
 }
@@ -220,7 +249,7 @@ function saveClassAttitudeBulkLangsung(session,dimensionIds,level,evidenceByDime
   assertTeacher(session);
   const daftar=[...new Set((Array.isArray(dimensionIds)?dimensionIds:[dimensionIds])
     .map(id=>String(id||'').trim()).filter(Boolean))];
-  if(!daftar.length)throw new Error('Pilih minimal satu dimensi sikap yang akan diisi.');
+  if(!daftar.length)throw new Error('Pilih minimal satu dimensi profil lulusan yang akan diisi.');
   const tidakDikenal=daftar.filter(id=>!ATTITUDE_DIMENSIONS.some(item=>item.id===id));
   if(tidakDikenal.length)throw new Error('Dimensi sikap tidak valid.');
   const bukti=new Map(daftar.map(id=>{

@@ -6,10 +6,10 @@ import { flattenNavigation } from '../src/data/navigation.js';
 const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
 
-test('menu guru menampilkan Penilaian Sikap',()=>{
+test('menu guru menampilkan Profil Lulusan (dulu Penilaian Sikap)',()=>{
   const item=flattenNavigation('teacher').find(entry=>entry.route==='attitudes');
   assert.ok(item,'route attitudes tersedia untuk guru');
-  assert.equal(item.label,'Penilaian Sikap');
+  assert.equal(item.label,'Profil Lulusan');
 });
 
 test('Input Nilai Intrakurikuler memakai renderer stabil dan master kegiatan sesuai scope guru',()=>{

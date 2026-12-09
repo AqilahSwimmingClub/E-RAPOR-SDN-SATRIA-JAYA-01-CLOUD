@@ -164,7 +164,7 @@ test('I. Sikap: kalimat sesuai tingkat perkembangan dan dimensinya',()=>{
     const bukti=attitudeEvidenceOptions('mutual-cooperation')[0];
     const simpan=saveStudentAttitude(s,murid[1].id,'mutual-cooperation',{level,behaviorEvidence:bukti});
     assert.equal(simpan.description,generateAttitudeDescription(murid[1].name,'mutual-cooperation',level,bukti));
-    assert.match(simpan.description,new RegExp(`${level.toLowerCase()} dalam dimensi Gotong Royong`));
+    assert.match(simpan.description,new RegExp(`${level.toLowerCase()} dalam dimensi Kolaborasi`));
   }
 });
 

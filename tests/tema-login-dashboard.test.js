@@ -472,7 +472,7 @@ test('24. Domain Kokurikuler dan Sikap versi 1.2.8 tetap utuh',()=>{
   assert.deepEqual(ACTIVITY_PREDICATES,['Sangat Baik','Baik','Cukup','Perlu Bimbingan'],
     'predikat Intrakurikuler dan Ekstrakurikuler tidak ikut berubah');
   assert.deepEqual(ATTITUDE_DEVELOPMENT_LEVELS.map(item=>item.code),['MB','SB','BSH','BSB']);
-  assert.equal(ATTITUDE_DIMENSIONS.length,6);
+  assert.equal(ATTITUDE_DIMENSIONS.length,8,'Profil Lulusan delapan dimensi (v1.4.93)');
   /* Rapor tetap satu daftar mapel bernomor terus, tanpa sekat Kelompok A/B. */
   const cetak=read('src/pages/print.js');
   assert.equal(/<tr class="subject-group-row">/.test(cetak),false);
