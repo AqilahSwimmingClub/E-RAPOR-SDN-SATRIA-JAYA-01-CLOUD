@@ -300,7 +300,7 @@ test('16. Rapor tidak punya nilai maupun pilihan Teori/Praktik',()=>{
     'data-jenis','teori_praktik'])
     assert.equal(halaman.includes(dilarang),false,`16. Rapor tidak memuat ${dilarang}`);
   /* Yang tetap ada adalah satu Nilai Akhir dari lima komponen penilaian. */
-  assert.match(halaman,/5 Komponen/,'lima komponen penilaian tetap menjadi dasar Nilai Akhir');
+  assert.match(halaman,/\$\{rows\[0\]\?\.componentCount\?\?5\} Komponen/,'komponen penilaian (5, atau 6 bila Sumatif Tengah Semester dipakai) tetap menjadi dasar Nilai Akhir');
 });
 
 test('17. Generator Rapor tidak lagi memakai TP sebagai basis',()=>{

@@ -74,6 +74,7 @@ export const ASSESSMENT_DEFAULT = {
   daily: 20,
   practice: 20,
   scopeSummative: 15,
+  midSummative: 0,
   semesterSummative: 15,
 };
 

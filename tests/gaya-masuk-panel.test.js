@@ -86,7 +86,8 @@ test('H. video di gaya Panel: bagian pilihan guru tampil utuh di tengah, sisa vi
 test('I. video Panel dipasang di dalam kartu, gaya lain tetap di panggung',()=>{
   const svc=read('src/services/theme.js');
   assert.match(svc,/const utuh=pref\.gayaMasuk==='panel';/);
-  assert.match(svc,/const diKartu=utuh\|\|pref\.gayaMasuk==='sapa';/);
+  /* v1.4.98: gaya Panel Miring juga memutar video di jendela gambar kartu. */
+  assert.match(svc,/const diKartu=utuh\|\|pref\.gayaMasuk==='sapa'\|\|pref\.gayaMasuk==='miring';/);
   assert.match(svc,/const tempat=diKartu&&panggung\.querySelector\('\.login-layout'\)\|\|panggung;/);
   assert.match(svc,/tempat\.prepend\(wadah\);/);
 });

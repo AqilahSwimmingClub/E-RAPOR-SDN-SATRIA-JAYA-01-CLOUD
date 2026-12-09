@@ -1809,3 +1809,32 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 .katrol-angka .score-input{width:90px}
 .katrol-angka [hidden]{display:none}
 .katrol-pratinjau{margin-top:12px}
+
+/* v1.4.95 - Tata letak tombol judul halaman lebih rapi (permintaan pemilik).
+   Bila tombol di kepala halaman lebih dari dua, tombol tidak lagi berdesakan di samping judul
+   (tombol utama dulu sering terlempar sendirian ke baris kedua). Tombol kini berjajar rapi di
+   satu baris alat di bawah judul, dengan tombol utama (Simpan) selalu di ujung kanan. */
+.page-head:has(>.actions>:nth-child(3)){flex-direction:column;align-items:stretch;gap:12px}
+.page-head:has(>.actions>:nth-child(3))>.actions{width:100%;align-items:center;padding-top:12px;border-top:1px dashed var(--line)}
+.page-head:has(>.actions>:nth-child(3))>.actions>.btn-primary:last-child{margin-left:auto}
+/* Papan "Cara pakai menu ini" */
+.panduan-menu{margin:-6px 0 16px;border:1px solid var(--line);border-left:4px solid var(--maroon);border-radius:12px;background:rgba(255,255,255,.92);color:var(--ink);font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.panduan-menu>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:700;user-select:none}
+.panduan-menu>summary::-webkit-details-marker{display:none}
+.panduan-menu>summary::after{content:'Tampilkan';margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.panduan-menu[open]>summary::after{content:'Sembunyikan'}
+.panduan-ikon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--maroon);color:#fff;font-size:13px;font-weight:800;flex:none}
+.panduan-menu ol{margin:0;padding:0 16px 12px 40px;display:grid;gap:4px;line-height:1.5}
+@media(max-width:767px){.page-head:has(>.actions>:nth-child(3))>.actions>.btn-primary:last-child{margin-left:0}.panduan-menu ol{padding-left:34px}}
+@media print{.panduan-menu{display:none!important}}
+
+/* v1.4.95 keterangan bobot Sumatif Tengah Semester (opsional) */
+.weight-opsional{display:block;margin-top:5px;font-size:11px;line-height:1.35;color:var(--muted)}
+/* v1.4.97 - Enam komponen bobot tersusun rapi 3 x 2 (permintaan pemilik). Sebelumnya grid 5 kolom
+   membuat komponen ke-6 (Sumatif Akhir Semester) jatuh sendirian di baris kedua. Kartu kini sama
+   tinggi: judul di atas, kotak isian sejajar tepat di bawah judul, keterangan opsional di bawah isian. */
+.weight-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.weight-item{display:flex;flex-direction:column}
+.weight-item label{min-height:0}
+.weight-item .weight-opsional{margin-top:6px}
+@media(max-width:767px){.weight-grid{grid-template-columns:1fr 1fr}}

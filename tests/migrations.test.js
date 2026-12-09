@@ -34,11 +34,20 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.4.94 uses versionCode 133 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.4.94');
-  assert.equal(VERSION_CODE,133);
+test('release v1.4.99 uses versionCode 138 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.4.99');
+  assert.equal(VERSION_CODE,138);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.4.99: kartu Panel Miring utuh di layar laptop, tidak terpotong di bawah (hanya CSS).
+     Rilis 1.4.98: gaya halaman Masuk kelima "Panel Miring" (hanya CSS, preferensi per perangkat).
+     Rilis 1.4.97: enam kotak bobot penilaian disusun rapi 3 x 2 (hanya tampilan).
+     Rilis 1.4.96: komponen opsional Sumatif Tengah Semester (bobot bawaan 0%, nilai sekolah yang
+     tidak memakainya tidak bergeser). Nilainya tersimpan di lembar penilaian yang sudah ada,
+     jadi bentuk database tidak berubah.
+     Rilis 1.4.95: Penilaian Harian berganti nama menjadi Penilaian Kehadiran, pilihan ketik
+     kegiatan kokurikuler sendiri dipindah ke paling atas, papan "Cara pakai menu ini" di setiap
+     menu guru, dan tombol judul halaman ditata ulang. Hanya tampilan: database tidak berubah.
      Rilis 1.4.94: Kokurikuler boleh beberapa dimensi (maks 3) dengan deskripsi satu paragraf,
      Formatif menjadi penilaian harian bertanggal per TP (jumlah bebas, rata-rata semua TP), dan
      Katrol Nilai Rapor 4 cara per mapel (bawaan tidak dikatrol, nilai murni tetap tersimpan).
@@ -357,10 +366,10 @@ test('release v1.4.94 uses versionCode 133 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.4.94-FORMATIF-KATROL');
-  /* Rilis sebelumnya bergeser ke 1.4.93 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.4.99-MIRING-UTUH');
+  /* Rilis sebelumnya bergeser ke 1.4.98 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.93',versionCode:132});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.4.98',versionCode:137});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

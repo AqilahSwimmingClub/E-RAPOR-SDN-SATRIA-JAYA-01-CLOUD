@@ -90,7 +90,7 @@ test('TEST 2. Import mengisi SELURUH siswa yang valid',()=>{
 test('TEST 3. Import mengisi SELURUH komponen yang ada kolomnya',()=>{
   const {scope,siswa}=awal();
   const isian=Object.fromEntries(siswa.map(s=>[s.id,
-    {Formatif:70,'Penilaian Harian':75,'Penilaian Praktik':80,'Sumatif Akhir Semester':85,'Sumatif LM1':90,'Sumatif LM2':60}]));
+    {Formatif:70,'Penilaian Kehadiran':75,'Penilaian Praktik':80,'Sumatif Akhir Semester':85,'Sumatif LM1':90,'Sumatif LM2':60}]));
   importkan(scope,siswa,isian);
   const butir=butirAktif(scope)[0].id;
   const harap={formative:70,daily:75,practice:80,semesterSummative:85,[SCOPE_SUMMATIVE_TYPE]:75};
@@ -159,7 +159,7 @@ test('TEST 5. Nilai milik Butir CP lain tetap tidak bocor ke butir yang sedang d
 
 /* ================================================ TEST 6-10: LIMA KOMPONEN TETAP BERFUNGSI */
 
-for(const [nomor,type,label] of [[6,'formative','Formatif'],[7,'daily','Penilaian Harian'],
+for(const [nomor,type,label] of [[6,'formative','Formatif'],[7,'daily','Penilaian Kehadiran'],
   [8,'practice','Penilaian Praktik'],[9,SCOPE_SUMMATIVE_TYPE,'Sumatif Lingkup Materi'],
   [10,'semesterSummative','Sumatif Akhir Semester']]){
   test(`TEST ${nomor}. Komponen ${label} tetap berfungsi: simpan manual, baca, dan ubah`,()=>{
@@ -182,7 +182,7 @@ for(const [nomor,type,label] of [[6,'formative','Formatif'],[7,'daily','Penilaia
 test('TEST 11. Rumus Nilai Akhir tidak berubah - tetap rata-rata berbobot komponen',()=>{
   const {scope,siswa}=awal();
   saveAssessmentSettings(scope,MAPEL,{formative:25,daily:25,practice:20,scopeSummative:15,semesterSummative:15,kktp:70});
-  const isian={Formatif:80,'Penilaian Harian':60,'Penilaian Praktik':90,'Sumatif Akhir Semester':70,'Sumatif LM1':50};
+  const isian={Formatif:80,'Penilaian Kehadiran':60,'Penilaian Praktik':90,'Sumatif Akhir Semester':70,'Sumatif LM1':50};
   importkan(scope,siswa,Object.fromEntries(siswa.map(s=>[s.id,isian])));
   const hitung=calculateReportScore(scope,MAPEL,siswa[0].id);
   const harap=80*0.25+60*0.25+90*0.20+50*0.15+70*0.15;
@@ -193,7 +193,7 @@ test('TEST 11. Rumus Nilai Akhir tidak berubah - tetap rata-rata berbobot kompon
 
 test('TEST 12. Bobot per komponen tetap dipatuhi - mengubah bobot mengubah Nilai Akhir',()=>{
   const {scope,siswa}=awal();
-  importkan(scope,siswa,Object.fromEntries(siswa.map(s=>[s.id,{Formatif:100,'Penilaian Harian':0}])));
+  importkan(scope,siswa,Object.fromEntries(siswa.map(s=>[s.id,{Formatif:100,'Penilaian Kehadiran':0}])));
   saveAssessmentSettings(scope,MAPEL,{formative:90,daily:10,practice:0,scopeSummative:0,semesterSummative:0,kktp:70});
   const beratFormatif=calculateReportScore(scope,MAPEL,siswa[0].id).rawScore;
   saveAssessmentSettings(scope,MAPEL,{formative:10,daily:90,practice:0,scopeSummative:0,semesterSummative:0,kktp:70});
@@ -309,7 +309,7 @@ test('TEST 21. Import satu tahun pelajaran tidak menyentuh tahun lain',()=>{
 
 test('TEST 22. Data hasil import tetap ada sesudah reload database',()=>{
   const {scope,siswa}=awal();
-  importkan(scope,siswa,Object.fromEntries(siswa.map(s=>[s.id,{Formatif:80,'Penilaian Harian':70}])));
+  importkan(scope,siswa,Object.fromEntries(siswa.map(s=>[s.id,{Formatif:80,'Penilaian Kehadiran':70}])));
   const tersimpan=globalThis.localStorage.getItem('erapor_satria_jaya_01_v1');
   /* Reload sungguhan: cache dibuang dan database dibaca ulang dari penyimpanan. */
   invalidateDbCache();
@@ -331,4 +331,17 @@ test('TEST 23. Sel kosong pada berkas berarti belum dinilai, bukan nol',()=>{
     assert.equal(sheet.rows.find(row=>row.studentId===student.id).score,null,'siswa tanpa isian tetap belum dinilai');
   /* Komponen yang kolomnya dikosongkan seluruhnya juga tidak menjadi nol. */
   assert.equal(getAssessmentSheet(scope,MAPEL,'practice',{cpButirId:butir}).filledCount,0);
+});
+
+/* v1.4.95: komponen "Penilaian Harian" berganti nama menjadi "Penilaian Kehadiran" (permintaan
+   pemilik). Template Nilai lama yang judul kolomnya masih "Penilaian Harian" WAJIB tetap dapat
+   diimpor ke komponen yang sama - guru tidak perlu mengunduh template baru. */
+test('Template lama berjudul "Penilaian Harian" tetap diimpor ke Penilaian Kehadiran',()=>{
+  const {scope,siswa}=awal();
+  const tabel=tabelImport(siswa,Object.fromEntries(siswa.map(s=>[s.id,{'Penilaian Kehadiran':81}])));
+  tabel[0]=tabel[0].map(judul=>judul==='Penilaian Kehadiran'?'Penilaian Harian':judul);
+  const preview=previewAssessmentImport(scope,MAPEL,tabel);
+  assert.equal(preview.invalidCount,0);
+  commitAssessmentImport(scope,preview);
+  assert.deepEqual(getAssessmentSheet(scope,MAPEL,'daily').rows.map(row=>row.score),[81,81,81]);
 });

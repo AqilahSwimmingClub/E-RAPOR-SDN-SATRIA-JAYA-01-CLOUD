@@ -46,7 +46,7 @@ test('Isi Semua Nilai mengisi lima komponen, termasuk Harian, juga saat Nilai Ke
   result=fillAllAssessmentScores(session,'agama',82);
   assert.equal(result.savedTypes.length,5,'kelima komponen tetap diisi');
   assert.ok(result.savedTypes.includes('daily'),'Penilaian Harian ikut diisi');
-  assert.deepEqual(result.skippedTypes,[],'tidak ada komponen yang dilewati');
+  assert.deepEqual(result.skippedTypes,['midSummative'],'tidak ada komponen wajib yang dilewati; hanya Sumatif Tengah Semester (opsional, 0%) yang tidak dipakai mapel ini');
   assert.equal(getAssessmentSheet(session,'agama','daily').rows[0].score,82,
     'Nilai Harian tetap tersimpan dan diperbarui');
   assert.equal(getAssessmentSheet(session,'agama','formative').rows.find(row=>row.studentId===student.id).score,82);

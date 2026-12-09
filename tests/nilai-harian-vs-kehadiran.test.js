@@ -89,7 +89,7 @@ test('1-2. Isi Semua tetap mengisi Nilai Harian ketika toggle ON, dan nilainya t
   const hasil=fillAllAssessmentScores(sesi,'mtk',77);
   assert.equal(hasil.savedTypes.length,5,'kelima komponen diisi');
   assert.ok(hasil.savedTypes.includes('daily'),'Penilaian Harian termasuk yang diisi');
-  assert.deepEqual(hasil.skippedTypes,[],'tidak ada komponen yang dilewati');
+  assert.deepEqual(hasil.skippedTypes,['midSummative'],'tidak ada komponen wajib yang dilewati; hanya Sumatif Tengah Semester (opsional, 0%) yang tidak dipakai mapel ini');
   assert.equal(hasil.dailyFromAttendance,true,'toggle memang sedang aktif');
 
   /* Datanya benar-benar ada di lembar Penilaian Harian, bukan sekadar dilaporkan tersimpan. */
@@ -229,13 +229,14 @@ test('D-G. Halaman Penilaian tetap menampilkan dan menerima Nilai Harian saat to
   assert.equal(/saveButton\.disabled=!sheet\.rows\.length\|\|attendanceMode/.test(halaman),false,
     'tombol Simpan Nilai tetap hidup');
   /* Nilai yang sedang dipakai berdiri sebagai kolom utama, bukan keterangan sampingan. */
-  assert.match(halaman,/Nilai Harian Dipakai \(dari Kehadiran\)/);
+  assert.match(halaman,/Nilai Kehadiran Dipakai \(dari Absensi\)/);
   assert.match(halaman,/Nilai manual tersimpan \(tidak dipakai\)/);
   assert.match(halaman,/tetap dapat diisi dan tersimpan/);
   /* Dan input manualnya memang masih dirender pada kedua keadaan toggle. */
   assert.match(halaman,/const inputNilai=row=>`<input class="input score-input"/);
 
   const layanan=read('src/services/assessment-bulk.js');
-  assert.equal(/skippedTypes\.push/.test(layanan),false,'tidak ada komponen yang dilewati lagi');
+  /* v1.4.95: yang boleh dilewati hanya Sumatif Tengah Semester yang tidak dipakai mapel itu. */
+  assert.match(layanan,/const skippedTypes=stsDipakai\?\[\]:\[MID_SUMMATIVE_TYPE\]/);
   assert.match(layanan,/SELALU mengisi kelima komponen/);
 });

@@ -249,10 +249,12 @@ test('15. Import nilai seluruh siswa sekaligus berhasil',()=>{
   rows.slice(2).forEach(row=>{row[KOL.formative]=80;row[KOL.daily]=81;row[KOL.practice]=82;row[KOL.lm1]=83;row[KOL.lm2]=85;row[KOL.semesterSummative]=84;});
   const preview=importRows(session,'mtk',rows);
   assert.equal(preview.rows.length,33);
-  assert.equal(preview.newScoreCount,33*ASSESSMENT_TYPES.length,'kelima komponen terisi, Sumatif Lingkup Materi dari rata-rata LM');
+  /* Template mapel tanpa Sumatif Tengah Semester (opsional) hanya memuat lima komponen wajib. */
+  const WAJIB=ASSESSMENT_TYPES.filter(type=>!type.opsional);
+  assert.equal(preview.newScoreCount,33*WAJIB.length,'kelima komponen terisi, Sumatif Lingkup Materi dari rata-rata LM');
   commitAssessmentImport(session,preview);
   const harapan={formative:80,daily:81,practice:82,scopeSummative:84,semesterSummative:84};
-  ASSESSMENT_TYPES.forEach(type=>{
+  WAJIB.forEach(type=>{
     const sheet=getAssessmentSheet(session,'mtk',type.id);
     assert.equal(sheet.filledCount,33,`seluruh siswa punya nilai ${type.label}`);
     assert.equal(sheet.rows[0].score,harapan[type.id],`${type.label} sesuai isian`);

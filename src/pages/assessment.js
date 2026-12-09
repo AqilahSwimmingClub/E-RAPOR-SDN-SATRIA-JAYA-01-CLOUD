@@ -1,4 +1,4 @@
-import { ASSESSMENT_TYPES, FORMATIVE_TYPE, MAKS_PENILAIAN_HARIAN, PESAN_TANPA_BUTIR_AKTIF_NILAI, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSheet, saveAssessmentScores, saveFormativeHarian, scopeSummativeAverage } from '../services/assessment.js';
+import { ASSESSMENT_TYPES, FORMATIVE_TYPE, MAKS_PENILAIAN_HARIAN, MID_SUMMATIVE_TYPE, getAssessmentSettings, sumatifTengahDipakai, PESAN_TANPA_BUTIR_AKTIF_NILAI, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSheet, saveAssessmentScores, saveFormativeHarian, scopeSummativeAverage } from '../services/assessment.js';
 import { listCpButirForSemester } from '../services/cp-butir.js';
 import { fillAllAssessmentScores } from '../services/assessment-bulk.js';
 import { assessmentTemplateFilename, assessmentTemplateWorkbook, commitAssessmentImport, previewAssessmentImport } from '../services/assessment-import.js';
@@ -215,7 +215,7 @@ export function renderAssessment(session){
         const formatif=formatifById.get(row.studentId);
         return `<tr><td>${index+1}</td><td><strong>${escapeHtml(row.name)}</strong><span>${escapeHtml(row.nis)}</span></td>${kolomHarian.map((kolom,k)=>`<td><input class="input score-input harian-input" type="number" min="0" max="100" step="0.01" data-harian data-kolom="${escapeHtml(kolom.id)}" data-id="${escapeHtml(row.studentId)}" value="${escapeHtml(nilai[k])}" aria-label="Penilaian ke-${k+1} ${escapeHtml(row.name)}"/></td>`).join('')}<td><strong data-harian-rata data-id="${escapeHtml(row.studentId)}">${rata===null?'—':rata}</strong></td><td><strong>${formatif===null||formatif===undefined?'—':formatif}</strong></td></tr>`;
       }).join('');
-      listHost.innerHTML=`<section class="card source-banner">Penilaian harian di kelas untuk TP yang dipilih. Jumlah penilaian <strong>bebas</strong> - tekan <em>Tambah Penilaian</em> setiap kali menilai lagi. Rata-rata penilaian menjadi nilai TP ini, lalu <strong>rata-rata semua TP</strong> menjadi nilai Formatif yang dipakai rapor. Kotak kosong tidak dihitung.</section><section class="card formatif-harian-card"><div class="actions" style="padding:12px 12px 0"><button class="btn btn-light" type="button" data-tambah-kolom>${icon('calendar',16)} Tambah Penilaian</button><span class="muted">${kolomHarian.length} kali penilaian pada TP ini</span></div><div class="table-scroll"><table class="data-table assessment-table formatif-harian-table"><thead><tr><th>No.</th><th>Siswa</th>${kepala}<th>Rata-rata TP ini</th><th>Nilai Formatif (rata-rata semua TP)</th></tr></thead><tbody>${barisHarian}</tbody></table></div></section>`;
+      listHost.innerHTML=`<section class="card source-banner">Penilaian formatif di kelas untuk TP yang dipilih. Jumlah penilaian <strong>bebas</strong> - tekan <em>Tambah Penilaian</em> setiap kali menilai lagi. Rata-rata penilaian menjadi nilai TP ini, lalu <strong>rata-rata semua TP</strong> menjadi nilai Formatif yang dipakai rapor. Kotak kosong tidak dihitung.</section><section class="card formatif-harian-card"><div class="actions" style="padding:12px 12px 0"><button class="btn btn-light" type="button" data-tambah-kolom>${icon('calendar',16)} Tambah Penilaian</button><span class="muted">${kolomHarian.length} kali penilaian pada TP ini</span></div><div class="table-scroll"><table class="data-table assessment-table formatif-harian-table"><thead><tr><th>No.</th><th>Siswa</th>${kepala}<th>Rata-rata TP ini</th><th>Nilai Formatif (rata-rata semua TP)</th></tr></thead><tbody>${barisHarian}</tbody></table></div></section>`;
       bindHarian();return;
     }
     const nilaiKehadiran=row=>{
@@ -235,7 +235,7 @@ export function renderAssessment(session){
       ? 'Nilai Butir CP (bukan sumber Nilai Akhir)'
       : 'Nilai manual tersimpan (tidak dipakai)';
     const kepalaNilai=attendanceMode
-      ? `<th>Nilai Harian Dipakai (dari Kehadiran)</th><th>${judulInput}</th>`
+      ? `<th>Nilai Kehadiran Dipakai (dari Absensi)</th><th>${judulInput}</th>`
       : '<th>Nilai 0–100</th>';
     const manualById=new Map(berlaku?berlaku.rows.map(row=>[row.studentId,row.manualScore]):[]);
     const catatanManual=row=>{
@@ -247,12 +247,15 @@ export function renderAssessment(session){
       : '';
     const inputNilai=row=>`<input class="input score-input" type="number" min="0" max="100" step="0.01" data-score data-id="${escapeHtml(row.studentId)}" value="${row.score??''}" aria-label="Nilai ${escapeHtml(row.name)}"/>`;
     const rows=tampil.map((row,index)=>`<tr><td>${index+1}</td><td><strong>${escapeHtml(row.name)}</strong><span>${escapeHtml(row.nis)} · ${escapeHtml(row.nisn)}</span></td>${selEfektif(row)}<td>${inputNilai(row)}</td><td><span class="score-state ${row.saved?'status-ok':'muted'}" data-state>${statusSel(row)}</span></td></tr>`).join('');
-    const cards=tampil.map((row,index)=>`<article class="card assessment-mobile-card"><div class="assessment-student"><span>${index+1}</span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.nis)} · ${escapeHtml(row.nisn)}</small></div></div><div class="score-mobile-input">${attendanceMode?`<label>Nilai Harian Dipakai (dari Kehadiran)</label><strong class="score-effective" data-attendance-score>${escapeHtml(String(nilaiKehadiran(row)))}</strong>${catatanManual(row)}<label class="muted">${escapeHtml(judulInput)}</label>`:'<label>Nilai 0–100</label>'}${inputNilai(row)}<span class="score-state ${row.saved?'status-ok':'muted'}" data-state>${statusSel(row)}</span></div></article>`).join('');
+    const cards=tampil.map((row,index)=>`<article class="card assessment-mobile-card"><div class="assessment-student"><span>${index+1}</span><div><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.nis)} · ${escapeHtml(row.nisn)}</small></div></div><div class="score-mobile-input">${attendanceMode?`<label>Nilai Kehadiran Dipakai (dari Absensi)</label><strong class="score-effective" data-attendance-score>${escapeHtml(String(nilaiKehadiran(row)))}</strong>${catatanManual(row)}<label class="muted">${escapeHtml(judulInput)}</label>`:'<label>Nilai 0–100</label>'}${inputNilai(row)}<span class="score-state ${row.saved?'status-ok':'muted'}" data-state>${statusSel(row)}</span></div></article>`).join('');
     listHost.innerHTML=`<section class="card assessment-table-card"><div class="table-scroll"><table class="data-table assessment-table"><thead><tr><th>No.</th><th>Siswa</th>${kepalaNilai}<th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></section><div class="assessment-card-list">${cards}</div>`;
     bindInputs();
   }
   function drawSummary(average,pending,filled,total,attendanceMode=false){
-    summaryHost.innerHTML=`${attendanceMode?'<div class="source-banner"><strong>Nilai Harian sedang diambil dari Kehadiran.</strong> Angka pada kolom <em>Nilai Harian Dipakai</em> itulah yang mengisi slot Penilaian Harian pada Nilai Akhir, dan ia mengikuti data Absensi terbaru. Nilai manual di sebelahnya tetap dapat diisi dan tersimpan, tetapi tidak sedang dipakai; ia langsung dipakai kembali begitu Nilai Kehadiran dimatikan.</div>':''}<div class="assessment-summary"><article class="stat-card"><div class="stat-label">Rata-rata Kelas</div><div class="stat-value" data-average>${formatAverage(average)}</div><div class="stat-foot">Nilai kosong tidak dihitung</div></article><article class="stat-card"><div class="stat-label">Sudah Dinilai</div><div class="stat-value" data-filled>${filled}</div><div class="stat-foot">dari ${total} siswa</div></article><article class="stat-card"><div class="stat-label">Belum Dinilai</div><div class="stat-value" data-pending>${pending}</div><div class="stat-foot">nilai masih kosong</div></article></div>`;
+    /* Sumatif Tengah Semester bersifat opsional: beri tahu guru bila nilainya belum ikut rapor. */
+    let stsBelumDipakai=false;
+    if(assessmentType===MID_SUMMATIVE_TYPE){try{stsBelumDipakai=!sumatifTengahDipakai(getAssessmentSettings(session,subjectId),filled>0);}catch{stsBelumDipakai=false;}}
+    summaryHost.innerHTML=`${stsBelumDipakai?'<div class="source-banner" data-sts-belum-dipakai><strong>Sumatif Tengah Semester belum ikut nilai rapor mapel ini.</strong> Bobotnya masih 0%. Bila sekolah Anda mengadakan Sumatif Tengah Semester, buka menu KKTP lalu isi bobot Sumatif Tengah Semester lebih dari 0% (total tetap 100%). Nilai yang Anda isi di sini tetap tersimpan.</div>':''}${attendanceMode?'<div class="source-banner"><strong>Penilaian Kehadiran sedang diambil dari Absensi.</strong> Angka pada kolom <em>Nilai Kehadiran Dipakai</em> itulah yang mengisi slot Penilaian Kehadiran pada Nilai Akhir, dan ia mengikuti data Absensi terbaru. Nilai manual di sebelahnya tetap dapat diisi dan tersimpan, tetapi tidak sedang dipakai; ia langsung dipakai kembali begitu Nilai Kehadiran dimatikan.</div>':''}<div class="assessment-summary"><article class="stat-card"><div class="stat-label">Rata-rata Kelas</div><div class="stat-value" data-average>${formatAverage(average)}</div><div class="stat-foot">Nilai kosong tidak dihitung</div></article><article class="stat-card"><div class="stat-label">Sudah Dinilai</div><div class="stat-value" data-filled>${filled}</div><div class="stat-foot">dari ${total} siswa</div></article><article class="stat-card"><div class="stat-label">Belum Dinilai</div><div class="stat-value" data-pending>${pending}</div><div class="stat-foot">nilai masih kosong</div></article></div>`;
   }
   function bindHarian(){
     listHost.querySelectorAll('[data-harian]').forEach(input=>input.oninput=()=>{
@@ -323,7 +326,7 @@ root.querySelector('[data-fill-target]').onchange=()=>draw();
         const nilai=Object.fromEntries(sheet.rows.map(row=>[row.studentId,Object.fromEntries(kolomHarian.map(kolom=>[kolom.id,nilaiHarian(row,kolom.id)]))]));
         saveFormativeHarian(session,subjectId,cpButirId,{kolom:kolomHarian,nilai});
         kunciHarian='';draw();
-        toast('Penilaian harian tersimpan. Nilai Formatif = rata-rata semua TP yang sudah dinilai.');
+        toast('Penilaian formatif tersimpan. Nilai Formatif = rata-rata semua TP yang sudah dinilai.');
       }catch(error){toast(error.message,'error');}
       return;
     }
@@ -354,7 +357,7 @@ root.querySelector('[data-fill-target]').onchange=()=>draw();
       const result=fillAllAssessmentScores(session,subjectId,value,{studentId,cpButirId:cpButirId||null});
       draw();
       const sasaran=studentId?`${namaSasaran} saja`:`${result.studentCount} siswa`;
-      toast(result.dailyFromAttendance?`Nilai massal disimpan ke lima jenis penilaian untuk ${sasaran}. Nilai Harian ikut tersimpan, tetapi selama Nilai Kehadiran aktif perhitungan memakai nilai kehadiran.`:`Nilai massal berhasil disimpan ke lima jenis penilaian untuk ${sasaran}.`);
+      toast(result.dailyFromAttendance?`Nilai massal disimpan ke lima jenis penilaian untuk ${sasaran}. Penilaian Kehadiran ikut tersimpan, tetapi selama Nilai Kehadiran aktif perhitungan memakai nilai kehadiran.`:`Nilai massal berhasil disimpan ke lima jenis penilaian untuk ${sasaran}.`);
     }catch(error){toast(error.message,'error');}
     finally{fillButton.disabled=false;fillButton.textContent=label;}
   };

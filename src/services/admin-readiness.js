@@ -125,7 +125,7 @@ export function getAdminReadiness(session){
     if(!aktif.length)return false;
     return aktif.every(item=>{
       const setting=pengaturan(`${prefix}${item.id}`);
-      const bobot=['formative','daily','practice','scopeSummative','semesterSummative']
+      const bobot=['formative','daily','practice','scopeSummative','midSummative','semesterSummative']
         .reduce((total,field)=>total+(Number(setting?.[field])||0),0);
       return bobot>0&&Number(setting?.kktp)>0;
     });
@@ -166,7 +166,7 @@ export function getAdminReadiness(session){
       if(wajibPunyaCp(classId,mapel.id)&&!punyaCapaian(konteks,mapel.id))
         rincianTP.push(`Butir CP ${namaMapel(mapel.id)} ${classId}`);
       const setting=pengaturan(`${prefix}${mapel.id}`);
-      const bobot=['formative','daily','practice','scopeSummative','semesterSummative']
+      const bobot=['formative','daily','practice','scopeSummative','midSummative','semesterSummative']
         .reduce((total,field)=>total+(Number(setting?.[field])||0),0);
       if(!(Number(setting?.kktp)>0))rincianKKTP.push(`KKTP ${namaMapel(mapel.id)} ${classId}`);
       if(!(bobot>0))rincianBobot.push(`Bobot ${namaMapel(mapel.id)} ${classId}`);

@@ -86,7 +86,7 @@ test('1. Nilai baru menyimpan hubungan ke Butir CP aktif yang sedang dinilai',()
   saveAssessmentScores(sesi,mapel,'daily',{[siswa.id]:85},{cpButirId:butir.id});
   const bukti=buktiButirSiswa(sesi,mapel,siswa.id);
   assert.deepEqual(bukti.get(butir.id),
-    [{assessmentType:'daily',assessmentLabel:'Penilaian Harian',score:85}]);
+    [{assessmentType:'daily',assessmentLabel:'Penilaian Kehadiran',score:85}]);
 });
 
 test('2. Butir CP nonaktif ditolak untuk penilaian baru',()=>{
@@ -231,7 +231,7 @@ test('13. Menyimpan ulang tanpa menyebut butir tidak memutus hubungan yang sudah
   assert.equal(getAssessmentSheet(sesi,mapel,'daily').rows.find(row=>row.studentId===siswa.id).score,90,
     'nilai komponen yang dipakai Nilai Akhir tetap mengikuti penyimpanan terakhir');
   const bukti=buktiButirSiswa(sesi,mapel,siswa.id).get(butir.id);
-  assert.deepEqual(bukti,[{assessmentType:'daily',assessmentLabel:'Penilaian Harian',score:85}],
+  assert.deepEqual(bukti,[{assessmentType:'daily',assessmentLabel:'Penilaian Kehadiran',score:85}],
     'bukti kompetensi tetap angka yang memang disimpan sebagai bukti kompetensi itu');
 });
 

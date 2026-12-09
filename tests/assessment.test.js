@@ -53,7 +53,8 @@ test('Weights and KKTP remain different between subjects and can reset independe
      bergeser sedikit pun. Bawaannya WAJIB ON supaya sekolah yang sudah berjalan menghitung
      nilainya persis seperti sebelum kolom ini ada. */
   assert.deepEqual(getAssessmentSettings(teacher5b,'agama'),{formative:30,daily:20,practice:20,
-    scopeSummative:15,semesterSummative:15,kktp:75,useWeights:true,
+    /* v1.4.95: Sumatif Tengah Semester opsional, bobot bawaan 0% sehingga nilai tidak bergeser. */
+    scopeSummative:15,midSummative:0,semesterSummative:15,kktp:75,useWeights:true,
     rubric:suggestReportRubricForKktp(DEFAULT_REPORT_RUBRIC,75),
     /* v1.4.94: pilihan Katrol Nilai Rapor. Bawaannya WAJIB "none" (tidak dikatrol) supaya
        nilai sekolah yang sudah berjalan tidak berubah sampai guru sendiri memilih katrol. */
