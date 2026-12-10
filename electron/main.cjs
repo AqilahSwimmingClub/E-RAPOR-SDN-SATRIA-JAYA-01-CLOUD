@@ -2,7 +2,9 @@
    launcher yang menjalankan server lokal lalu membuka browser bawaan pengguna. Tidak ada
    BrowserWindow untuk antarmuka, sehingga tidak ada jendela Electron, address bar Electron,
    maupun tampilan ganda. Seluruh UI berjalan di browser default lewat http://127.0.0.1. */
-const {app,BrowserWindow,Menu,Tray,nativeImage,shell}=require('electron');
+const {app,BrowserWindow,Menu,Tray,nativeImage,shell,dialog,clipboard}=require('electron');
+const {spawn}=require('node:child_process');
+const {bukaAlamat}=require('./buka-browser.cjs');
 const http=require('node:http');
 const net=require('node:net');
 const path=require('node:path');
@@ -654,8 +656,22 @@ const appUrl=()=>`http://${HOST}:${activePort}/`;
 function bukaBrowserDefault(){
   /* shell.openExternal memakai penangan default Windows, sehingga browser yang terbuka adalah
      browser bawaan pengguna: Chrome, Edge, Firefox, atau lainnya. Tidak ada browser yang
-     dipaksakan dari aplikasi. */
-  return shell.openExternal(appUrl());
+     dipaksakan dari aplikasi. Hanya bila penangan default GAGAL (pengaturan Default apps
+     rusak), buka-browser.cjs mencoba browser yang terpasang lalu menampilkan alamatnya.
+     Tidak pernah melempar: dulu kegagalan di sini membuat aplikasi menutup diri diam-diam. */
+  return bukaAlamat(appUrl(),{
+    bukaDefault:()=>shell.openExternal(appUrl()),
+    ada:berkas=>fs.existsSync(berkas),
+    jalankan:(exe,args,opsi)=>spawn(exe,args,opsi),
+    env:process.env,
+    tampilkanPesan:async url=>{
+      const {response}=await dialog.showMessageBox({type:'info',title:'e-Rapor',
+        message:'e-Rapor sudah berjalan, tetapi browser tidak dapat dibuka otomatis.',
+        detail:`Buka Chrome atau Edge, lalu ketik alamat ini:\n\n${url}\n\nAtur browser default Windows (Settings > Apps > Default apps) supaya lain kali terbuka sendiri.`,
+        buttons:['Salin Alamat','Tutup'],defaultId:0,cancelId:1,noLink:true});
+      if(response===0)clipboard.writeText(url);
+    },
+  });
 }
 
 /* --------------------------------------------------------------------------- Lifecycle */

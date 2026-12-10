@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.3 uses versionCode 142 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.3');
-  assert.equal(VERSION_CODE,142);
+test('release v1.5.4 uses versionCode 143 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.4');
+  assert.equal(VERSION_CODE,143);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.4: e-Rapor Windows tetap terbuka bila browser default rusak (cadangan Chrome/Edge/pesan alamat).
      Rilis 1.5.3: installer Windows membuka e-Rapor lewat .exe, bukan shortcut .lnk (hanya installer).
      Rilis 1.5.2: alur Admin terpandu - Langkah X dari Y, tombol Lanjut, dan panduan tiap menu Admin.
      Rilis 1.5.1: siswa ditampilkan per rombel di Data Siswa dan pratinjau Ambil Data Dapodik.
@@ -370,10 +371,10 @@ test('release v1.5.3 uses versionCode 142 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.3-INSTALLER-BUKA-EXE');
-  /* Rilis sebelumnya bergeser ke 1.5.2 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.5.4-BROWSER-CADANGAN');
+  /* Rilis sebelumnya bergeser ke 1.5.3 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.2',versionCode:141});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.3',versionCode:142});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
