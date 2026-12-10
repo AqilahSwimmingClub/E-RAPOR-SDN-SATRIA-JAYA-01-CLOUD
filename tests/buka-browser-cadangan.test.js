@@ -48,3 +48,26 @@ test('E. main.cjs memakai cadangan ini dan tetap membuka browser bawaan lebih du
   assert.match(main,/buttons:\['Salin Alamat','Tutup'\]/);
   assert.match(main,/clipboard\.writeText\(url\)/);
 });
+
+const cepat={jedaMs:1,batasMs:5,tidur:async()=>{}};
+
+test('F. Windows bilang berhasil tetapi tidak ada browser yang membuka halaman -> cadangan dijalankan',async()=>{
+  const dijalankan=[];
+  const chrome='C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+  const hasil=await bukaAlamat(ALAMAT,{...cepat,bukaDefault:async()=>{},sudahDibuka:()=>false,ada:f=>f===chrome,jalankan:(exe,args)=>{dijalankan.push([exe,args]);return {on(){},unref(){}};},env,tampilkanPesan:async()=>{}});
+  assert.deepEqual(hasil,{cara:'browser',exe:chrome});
+  assert.deepEqual(dijalankan,[[chrome,[ALAMAT]]]);
+});
+
+test('G. halaman benar-benar dibuka browser bawaan -> tidak ada browser tambahan',async()=>{
+  let n=0;const dijalankan=[];
+  const hasil=await bukaAlamat(ALAMAT,{...cepat,bukaDefault:async()=>{},sudahDibuka:()=>++n>=3,ada:()=>true,jalankan:(...a)=>{dijalankan.push(a);},env,tampilkanPesan:async()=>{}});
+  assert.deepEqual(hasil,{cara:'default'});assert.equal(dijalankan.length,0);
+});
+
+test('H. main.cjs mencatat permintaan halaman dari komputer ini dan memakainya sebagai bukti',()=>{
+  const main=readFileSync(new URL('../electron/main.cjs',import.meta.url),'utf8');
+  assert.match(main,/if\(path\.basename\(file\)==='index\.html'&&permintaanDariLoopback\(request\)\)halamanTerakhirDiminta=Date\.now\(\);/);
+  assert.match(main,/sudahDibuka:server\?\(\)=>halamanTerakhirDiminta>=mulai:null,/);
+  assert.match(readFileSync(new URL('../electron/buka-browser.cjs',import.meta.url),'utf8'),/batasMs=15000/);
+});

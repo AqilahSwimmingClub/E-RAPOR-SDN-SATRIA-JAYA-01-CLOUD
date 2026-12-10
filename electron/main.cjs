@@ -592,6 +592,7 @@ function handleRequest(request,response){
   fs.readFile(file,(error,data)=>{
     if(error)return kirim(response,404,'Berkas tidak ditemukan.');
     const type=MIME[path.extname(file).toLowerCase()]||'application/octet-stream';
+    if(path.basename(file)==='index.html'&&permintaanDariLoopback(request))halamanTerakhirDiminta=Date.now();
     if(path.basename(file)==='index.html'){
       /* APA YANG DISUNTIKKAN BERGANTUNG DARI MANA PERMINTAANNYA DATANG.
 
@@ -653,14 +654,20 @@ async function siapkanServer(){
 }
 
 const appUrl=()=>`http://${HOST}:${activePort}/`;
+/* Waktu terakhir browser di komputer ini meminta halaman e-Rapor. Dipakai buka-browser.cjs untuk
+   memastikan browser BENAR-BENAR terbuka, bukan sekadar dilaporkan terbuka oleh Windows. */
+let halamanTerakhirDiminta=0;
 function bukaBrowserDefault(){
   /* shell.openExternal memakai penangan default Windows, sehingga browser yang terbuka adalah
      browser bawaan pengguna: Chrome, Edge, Firefox, atau lainnya. Tidak ada browser yang
      dipaksakan dari aplikasi. Hanya bila penangan default GAGAL (pengaturan Default apps
      rusak), buka-browser.cjs mencoba browser yang terpasang lalu menampilkan alamatnya.
      Tidak pernah melempar: dulu kegagalan di sini membuat aplikasi menutup diri diam-diam. */
+  const mulai=Date.now();
   return bukaAlamat(appUrl(),{
     bukaDefault:()=>shell.openExternal(appUrl()),
+    /* Hanya bila server ini milik proses ini; server pinjaman proses lain tidak tercatat di sini. */
+    sudahDibuka:server?()=>halamanTerakhirDiminta>=mulai:null,
     ada:berkas=>fs.existsSync(berkas),
     jalankan:(exe,args,opsi)=>spawn(exe,args,opsi),
     env:process.env,

@@ -30,8 +30,30 @@ function kandidatBrowser(env={}){
   return [...new Set(daftar)];
 }
 
-async function bukaAlamat(url,{bukaDefault,ada,jalankan,env,tampilkanPesan}){
-  try{await bukaDefault();return {cara:'default'};}catch{/* lanjut ke cadangan */}
+/* Laporan pemilik v1.5.5: pada laptop yang sama, Windows MELAPORKAN berhasil membuka alamat
+   padahal tidak ada browser yang terbuka. Karena itu keberhasilan tidak lagi dipercaya dari
+   jawaban Windows, melainkan dari kenyataan: server lokal mencatat kapan halaman e-Rapor
+   benar-benar diminta browser. Bila dalam batas waktu tidak ada browser yang membukanya,
+   cadangan dijalankan. Batasnya longgar (15 detik) karena browser di laptop lama bisa lambat
+   terbuka pertama kali; paling buruk muncul satu tab tambahan, tidak pernah nol. */
+async function tungguHalaman(sudahDibuka,batasMs,jedaMs,tidur){
+  for(let lewat=0;lewat<batasMs;lewat+=jedaMs){
+    if(sudahDibuka())return true;
+    await tidur(jedaMs);
+  }
+  return sudahDibuka();
+}
+
+const tidurBawaan=ms=>new Promise(selesai=>setTimeout(selesai,ms));
+
+async function bukaAlamat(url,{bukaDefault,ada,jalankan,env,tampilkanPesan,sudahDibuka=null,batasMs=15000,jedaMs=500,tidur=tidurBawaan}){
+  let defaultBerhasil=false;
+  try{await bukaDefault();defaultBerhasil=true;}catch{/* lanjut ke cadangan */}
+  if(defaultBerhasil){
+    if(!sudahDibuka)return {cara:'default'};
+    try{if(await tungguHalaman(sudahDibuka,batasMs,jedaMs,tidur))return {cara:'default'};}
+    catch{return {cara:'default'};}
+  }
   for(const exe of kandidatBrowser(env)){
     try{
       if(!ada(exe))continue;
@@ -45,4 +67,4 @@ async function bukaAlamat(url,{bukaDefault,ada,jalankan,env,tampilkanPesan}){
   return {cara:'pesan'};
 }
 
-module.exports={bukaAlamat,kandidatBrowser};
+module.exports={bukaAlamat,kandidatBrowser,tungguHalaman};
