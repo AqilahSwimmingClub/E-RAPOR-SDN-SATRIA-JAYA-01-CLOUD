@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.5 uses versionCode 144 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.5');
-  assert.equal(VERSION_CODE,144);
+test('release v1.5.6 uses versionCode 145 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.6');
+  assert.equal(VERSION_CODE,145);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.6: Dapodik dapat dijangkau lewat Radmin VPN/Tailscale bila komputer ini tersambung VPN yang sama.
      Rilis 1.5.5: e-Rapor Windows memastikan halaman benar-benar terbuka; bila tidak dalam 15 detik, buka Chrome/Edge.
      Rilis 1.5.4: e-Rapor Windows tetap terbuka bila browser default rusak (cadangan Chrome/Edge/pesan alamat).
      Rilis 1.5.3: installer Windows membuka e-Rapor lewat .exe, bukan shortcut .lnk (hanya installer).
@@ -372,10 +373,10 @@ test('release v1.5.5 uses versionCode 144 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.5-BROWSER-TERBUKTI');
-  /* Rilis sebelumnya bergeser ke 1.5.4 supaya APK baru tetap dapat dipasang menimpanya
+  assert.equal(BUILD_TAG,'1.5.6-DAPODIK-VPN');
+  /* Rilis sebelumnya bergeser ke 1.5.5 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.4',versionCode:143});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.5',versionCode:144});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

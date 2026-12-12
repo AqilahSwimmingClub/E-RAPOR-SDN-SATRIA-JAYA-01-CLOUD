@@ -2,6 +2,7 @@
 
 const net=require('node:net');
 const dns=require('node:dns').promises;
+const os=require('node:os');
 
 /* Klien HTTP Dapodik untuk proses utama Electron.
    Dua penjagaan utama: (1) target dibatasi loopback atau alamat privat hasil resolusi DNS,
@@ -44,7 +45,45 @@ function isPrivateAddress(address){
   return false;
 }
 
-async function validateDapodikUrl(value,lookup=(host)=>dns.lookup(host,{all:true})){
+/* JARINGAN VPN SEKOLAH (v1.5.6, permintaan pemilik).
+
+   Sebagian sekolah menyambungkan komputer Dapodik lewat VPN, misalnya Radmin VPN yang memberi
+   alamat 26.x.x.x. Rentang itu secara resmi alamat internet umum, sehingga tidak lolos
+   isPrivateAddress. Agar token tidak pernah terkirim ke server sembarangan di internet,
+   alamat VPN HANYA diterima bila komputer ini sendiri sedang tersambung ke VPN yang sama,
+   dibuktikan dengan adaptor jaringan lokal yang beralamat dalam rentang yang sama.
+     - Radmin VPN : 26.0.0.0/8
+     - Tailscale  : 100.64.0.0/10 */
+const JARINGAN_VPN=[
+  {nama:'Radmin VPN',cocok:([a])=>a===26},
+  {nama:'Tailscale',cocok:([a,b])=>a===100&&b>=64&&b<=127},
+];
+
+function oktet(address){
+  const host=String(address==null?'':address).trim();
+  if(!net.isIPv4(host))return null;
+  return host.split('.').map(Number);
+}
+
+function jaringanVpn(address){
+  const bagian=oktet(address);
+  return bagian?JARINGAN_VPN.find(item=>item.cocok(bagian))||null:null;
+}
+
+function alamatAdaptorLokal(){
+  const hasil=[];
+  for(const daftar of Object.values(os.networkInterfaces()||{}))
+    for(const item of daftar||[])if(item&&(item.family==='IPv4'||item.family===4))hasil.push(item.address);
+  return hasil;
+}
+
+function alamatDiizinkan(address,adaptorLokal){
+  if(isPrivateAddress(address))return true;
+  const vpn=jaringanVpn(address);
+  return !!vpn&&adaptorLokal.some(lokal=>jaringanVpn(lokal)===vpn);
+}
+
+async function validateDapodikUrl(value,lookup=(host)=>dns.lookup(host,{all:true}),bacaAdaptor=alamatAdaptorLokal){
   let url;
   try{url=new URL(String(value==null?'':value));}
   catch{throw new Error('URL Dapodik tidak valid. Contoh: http://localhost:5774');}
@@ -59,7 +98,11 @@ async function validateDapodikUrl(value,lookup=(host)=>dns.lookup(host,{all:true
   const daftar=Array.isArray(addresses)?addresses:[addresses];
   /* Satu jawaban publik saja sudah cukup untuk menolak: nama host yang sama bisa
      me-resolve ke alamat berbeda pada permintaan berikutnya. */
-  if(!daftar.length||daftar.some(item=>!isPrivateAddress(item&&item.address))){
+  let adaptorLokal=[];
+  try{adaptorLokal=bacaAdaptor()||[];}catch{adaptorLokal=[];}
+  if(!daftar.length||daftar.some(item=>!alamatDiizinkan(item&&item.address,adaptorLokal))){
+    const vpn=daftar.map(item=>jaringanVpn(item&&item.address)).find(Boolean);
+    if(vpn)throw new Error(`Alamat ini milik jaringan ${vpn.nama}. Sambungkan komputer ini ke ${vpn.nama} sekolah terlebih dahulu, lalu coba lagi.`);
     throw new Error('URL Dapodik harus mengarah ke komputer lokal atau jaringan privat.');
   }
   url.search='';url.hash='';
@@ -73,11 +116,11 @@ function safeHttpError(status){
   return new Error(`Dapodik menolak permintaan (kode ${status}).`);
 }
 
-function createDapodikClient({fetchImpl=globalThis.fetch,lookup,timeoutMs=15000}={}){
+function createDapodikClient({fetchImpl=globalThis.fetch,lookup,bacaAdaptor,timeoutMs=15000}={}){
   if(typeof fetchImpl!=='function')throw new Error('Klien Dapodik memerlukan implementasi fetch.');
 
   async function request(config,endpoint,{method='GET',body=null}={}){
-    const base=await validateDapodikUrl(config&&config.baseUrl,lookup);
+    const base=await validateDapodikUrl(config&&config.baseUrl,lookup,bacaAdaptor);
     const basePath=base.pathname.replace(/\/+$/,'');
     const url=new URL(`${basePath}${endpoint}`,base.origin);
     /* Web Service Dapodik meminta NPSN sekolah pada setiap permintaan baca data. */
@@ -175,4 +218,4 @@ function createDapodikClient({fetchImpl=globalThis.fetch,lookup,timeoutMs=15000}
   return {test,pull,push,endpoints:{...ENDPOINTS}};
 }
 
-module.exports={createDapodikClient,isPrivateAddress,validateDapodikUrl,DAPODIK_ENDPOINTS:ENDPOINTS};
+module.exports={createDapodikClient,isPrivateAddress,validateDapodikUrl,jaringanVpn,DAPODIK_ENDPOINTS:ENDPOINTS};
