@@ -41,7 +41,14 @@ function writeOpenGroups(session,openGroups){
   try{localStorage.setItem(groupStateKey(session),JSON.stringify([...openGroups]));}catch{}
 }
 
-export function renderLayout({session,route,onNavigate,onLogout,content,licenseNotice=null}){
+/* Kotak Pilih Kelas untuk guru yang memegang lebih dari satu rombel (seperti e-Rapor resmi). */
+function classPicker(session){
+  const kelas=Array.isArray(session.classIds)?session.classIds:[];
+  if(session.role!=='teacher'||kelas.length<2)return '';
+  return `<label class="semester-chip class-picker">Kelas <select data-class-picker aria-label="Pilih Kelas">${kelas.map(item=>`<option value="${escapeHtml(item)}" ${item===session.classId?'selected':''}>${escapeHtml(item)}</option>`).join('')}</select></label>`;
+}
+
+export function renderLayout({session,route,onNavigate,onLogout,onSwitchClass=null,content,licenseNotice=null}){
   const groups=navigationForRole(session.role);
   const menu=flattenNavigation(session.role);
   const school=getSchoolMaster();
@@ -62,7 +69,7 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
     <main class="main">
       <header class="topbar">
         <div class="topbar-left"><button class="mobile-menu" data-menu aria-label="Buka menu">${icon('menu',21)}</button>${backButton}<div><div class="page-title">${activeTitle}</div><div class="page-sub">${school.name}</div></div></div>
-        <div class="topbar-right"><button class="tombol-tema" type="button" data-tema-buka aria-label="Tema Tampilan" title="Tema Tampilan">${icon('palette',19)}</button><div class="semester-chip">${session.semester}</div><div class="profile-mini" data-profile-mini>${profileAvatar(profile)}<div class="profile-text"><strong>${profile.name}</strong><span>${session.role==='teacher'?`Kelas ${session.classId}`:session.academicYear}</span></div></div></div>
+        <div class="topbar-right"><button class="tombol-tema" type="button" data-tema-buka aria-label="Tema Tampilan" title="Tema Tampilan">${icon('palette',19)}</button>${classPicker(session)}<div class="semester-chip">${session.semester}</div><div class="profile-mini" data-profile-mini>${profileAvatar(profile)}<div class="profile-text"><strong>${profile.name}</strong><span>${session.role==='teacher'?`Kelas ${session.classId}`:session.academicYear}</span></div></div></div>
       </header>
       <div class="content" data-content>${licenseNotice?`<div class="license-banner" role="status">${escapeHtml(licenseNotice)}</div>`:''}</div>
       <footer class="footer">${escapeHtml(FOOTER_CREDIT)}</footer>
@@ -124,6 +131,8 @@ export function renderLayout({session,route,onNavigate,onLogout,content,licenseN
     const gulir=()=>document.querySelector('[data-alur-rapor]')?.scrollIntoView({behavior:'smooth',block:'start'});
     if(route==='dashboard')gulir();else{onNavigate('dashboard');setTimeout(gulir,450);}
   };
+  const pilihKelas=shell.querySelector('[data-class-picker]');
+  if(pilihKelas&&onSwitchClass)pilihKelas.onchange=()=>onSwitchClass(pilihKelas.value);
   const back=shell.querySelector('[data-back]');
   if(back)back.onclick=()=>{if(window.history.length>1)window.history.back();else onNavigate('dashboard');};
 

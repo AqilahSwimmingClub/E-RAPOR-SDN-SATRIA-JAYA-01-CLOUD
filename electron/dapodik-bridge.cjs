@@ -69,6 +69,12 @@ function createDapodikBridge({configStore,client,bridgeToken}){
         }
         return json(405,{error:'Metode tidak didukung untuk konfigurasi Dapodik.'});
       }
+      /* Cari Dapodik di Jaringan (v1.5.8): tidak memakai token dan tidak mengirim data apa pun. */
+      if(action==='discover'){
+        if(method!=='POST')return json(405,{error:'Endpoint Dapodik ini hanya menerima POST.'});
+        if(typeof client.discover!=='function')return json(404,{error:'Endpoint bridge tidak ditemukan.'});
+        return json(200,await client.discover());
+      }
       if(action==='test'||action==='pull'||action==='push'){
         if(method!=='POST')return json(405,{error:'Endpoint Dapodik ini hanya menerima POST.'});
         const body=readJsonBody(request,BODY_LIMITS[action]);

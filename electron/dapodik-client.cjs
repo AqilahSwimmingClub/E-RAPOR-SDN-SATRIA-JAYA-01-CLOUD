@@ -3,24 +3,39 @@
 const net=require('node:net');
 const dns=require('node:dns').promises;
 const os=require('node:os');
+const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
 
-/* Klien HTTP Dapodik untuk proses utama Electron.
-   Dua penjagaan utama: (1) target dibatasi loopback atau alamat privat hasil resolusi DNS,
-   sehingga URL yang salah ketik atau berniat jahat tidak dapat mengirim token ke internet;
-   (2) seluruh kesalahan jaringan diubah menjadi pesan Indonesia yang aman, karena pesan asli
-   dapat memuat URL beserta kredensial. */
+/* Klien Dapodik untuk proses utama Electron (aplikasi Windows).
 
-const MAX_BODY_BYTES=10*1024*1024;
-const ENDPOINTS={
-  school:'/WebService/getSekolah',
-  teachers:'/WebService/getGtk',
-  students:'/WebService/getPesertaDidik',
-  classes:'/WebService/getRombonganBelajar',
-  subjects:'/WebService/getMataPelajaran',
-  lessons:'/WebService/getPembelajaran',
-  registrations:'/WebService/postMatevRapor',
-  scores:'/WebService/postNilai'
-};
+   v1.5.8: aturan Dapodik (format resmi e-Rapor, Kirim Matev, Kirim Nilai, semester otomatis,
+   Cari Dapodik di Jaringan) TIDAK ditulis di sini, melainkan di src/services/dapodik-protokol.js
+   yang juga dipakai aplikasi Android, sehingga hasil Windows dan Android selalu sama.
+   Berkas ini hanya "kabel" khusus Windows:
+     (1) pengaman alamat: target dibatasi loopback/jaringan privat, atau VPN sekolah yang
+         komputer ini sendiri ikuti (v1.5.6), supaya token tidak pernah terkirim ke internet;
+     (2) token Bearer disisipkan di sini dan tidak pernah dikembalikan ke halaman;
+     (3) seluruh kesalahan jaringan diubah menjadi pesan Indonesia yang aman, karena pesan asli
+         dapat memuat URL beserta kredensial. */
+
+/* Berkas protokol bersama dibaca sebagai teks lalu dijalankan, bukan dimuat sebagai modul,
+   supaya tidak bergantung pada dukungan modul ES di dalam paket asar aplikasi terpasang.
+   Berkas itu sengaja tanpa import dan hanya punya satu baris "export { ... };" di akhir. */
+function muatProtokol(){
+  const lokasi=[path.join(__dirname,'..','src','services','dapodik-protokol.js'),path.join(__dirname,'..','dist','src','services','dapodik-protokol.js')];
+  for(const berkas of lokasi){
+    if(!fs.existsSync(berkas))continue;
+    const teks=fs.readFileSync(berkas,'utf8');
+    const ekspor=teks.match(/^export\s*\{([^}]*)\};?\s*$/m);
+    if(!ekspor||/^\s*import\s/m.test(teks))throw new Error('Berkas protokol Dapodik tidak sesuai aturan.');
+    const nama=ekspor[1].split(',').map(item=>item.trim()).filter(Boolean);
+    return new Function(`${teks.replace(ekspor[0],'')}\nreturn {${nama.join(',')}};`)();
+  }
+  throw new Error('Berkas protokol Dapodik tidak ditemukan.');
+}
+const protokol=muatProtokol();
+const ENDPOINTS=protokol.DAPODIK_ENDPOINTS;
 
 function isPrivateAddress(address){
   const host=String(address==null?'':address).trim().replace(/^\[|\]$/g,'').replace(/%.*$/,'');
@@ -109,116 +124,66 @@ async function validateDapodikUrl(value,lookup=(host)=>dns.lookup(host,{all:true
   return url;
 }
 
-function safeHttpError(status){
-  if(status===401||status===403)return new Error('Token Dapodik ditolak. Perbarui token pada Pengaturan Web Service Dapodik.');
-  if(status===404)return new Error('Endpoint Dapodik tidak ditemukan. Periksa alamat Web Service Dapodik.');
-  if(status===408||status===504)return new Error('Dapodik tidak menjawab tepat waktu. Pastikan aplikasi Dapodik sedang berjalan.');
-  return new Error(`Dapodik menolak permintaan (kode ${status}).`);
+/* Uji port untuk Cari Dapodik di Jaringan: hanya membuka sambungan TCP sesaat ke alamat
+   privat. Tidak ada token atau data yang dikirim. */
+function tcpOpen(host,port,timeoutMs){
+  if(!isPrivateAddress(host))return Promise.resolve(false);
+  return new Promise(resolve=>{
+    const socket=net.createConnection({host,port});
+    const selesai=hasil=>{socket.removeAllListeners();socket.destroy();resolve(hasil);};
+    socket.setTimeout(timeoutMs,()=>selesai(false));
+    socket.once('connect',()=>selesai(true));
+    socket.once('error',()=>selesai(false));
+  });
 }
 
-function createDapodikClient({fetchImpl=globalThis.fetch,lookup,bacaAdaptor,timeoutMs=15000}={}){
+function createDapodikClient({fetchImpl=globalThis.fetch,lookup,bacaAdaptor,timeoutMs=15000,probe=tcpOpen}={}){
   if(typeof fetchImpl!=='function')throw new Error('Klien Dapodik memerlukan implementasi fetch.');
+  const adaptor=bacaAdaptor||alamatAdaptorLokal;
 
-  async function request(config,endpoint,{method='GET',body=null}={}){
-    const base=await validateDapodikUrl(config&&config.baseUrl,lookup,bacaAdaptor);
-    const basePath=base.pathname.replace(/\/+$/,'');
-    const url=new URL(`${basePath}${endpoint}`,base.origin);
-    /* Web Service Dapodik meminta NPSN sekolah pada setiap permintaan baca data. */
-    const npsn=String((config&&config.npsn)||'').replace(/\D/g,'');
-    if(method==='GET'&&npsn)url.searchParams.set('npsn',npsn);
-    const headers={Accept:'application/json'};
-    const token=String((config&&config.token)||'').trim();
-    if(token)headers.Authorization=`Bearer ${token}`;
-    if(body)headers['Content-Type']='application/json';
-    let response;
-    try{
-      response=await fetchImpl(url,{method,headers,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(timeoutMs),redirect:'error'});
-    }catch(error){
-      /* Pesan asli bisa memuat URL lengkap beserta header; tidak pernah diteruskan. */
-      if(error&&(error.name==='TimeoutError'||error.name==='AbortError'))throw new Error('Dapodik tidak menjawab tepat waktu. Pastikan aplikasi Dapodik sedang berjalan.');
-      throw new Error('Tidak dapat terhubung ke Dapodik. Pastikan aplikasi Dapodik berjalan dan alamatnya benar.');
-    }
-    if(!response.ok)throw safeHttpError(response.status);
-    const declared=Number(response.headers&&response.headers.get&&response.headers.get('Content-Length'));
-    if(Number.isFinite(declared)&&declared>MAX_BODY_BYTES)throw new Error('Respons Dapodik terlalu besar untuk diproses.');
-    let text;
-    try{text=await response.text();}
-    catch{throw new Error('Respons Dapodik tidak dapat dibaca.');}
-    if(text.length>MAX_BODY_BYTES)throw new Error('Respons Dapodik terlalu besar untuk diproses.');
-    try{return JSON.parse(text);}
-    catch{throw new Error('Respons Dapodik tidak dapat dibaca sebagai JSON.');}
-  }
-
-  async function test(config){
-    const school=await request(config,ENDPOINTS.school);
-    const isi=Array.isArray(school)?school:(school&&(school.rows||school.data||school.results))||[];
-    /* getSekolah dapat mengirim satu record sebagai objek, bukan daftar. */
-    const rows=Array.isArray(isi)?isi:(isi&&typeof isi==='object'?[isi]:[]);
-    const first=rows[0]||{};
-    const npsn=String(first.npsn==null?'':first.npsn).replace(/\D/g,'');
-    const semesterId=String(first.semester_id==null?'':first.semester_id).trim();
-    return {
-      school:{npsn,name:String(first.nama==null?'':first.nama).trim(),semesterId},
-      /* Semester kosong pada pengaturan = otomatis ikut semester aktif Dapodik; kecocokan
-         semester dengan periode e-Rapor diperiksa di halaman, bukan di sini. */
-      semesterOtomatis:!String((config&&config.semesterId)||'').trim(),
-      matches:npsn===String((config&&config.npsn)||'').replace(/\D/g,'')&&(!String((config&&config.semesterId)||'').trim()||semesterId===String((config&&config.semesterId)||'').trim())
+  /* Satu permintaan ke Dapodik. Jawaban {status,text} atau {error} dengan pesan aman. */
+  function buatKabel(config){
+    return async(method,jalur,isi)=>{
+      let base;
+      try{base=await validateDapodikUrl(config&&config.baseUrl,lookup,adaptor);}
+      catch(error){return {error:error.message};}
+      const basePath=base.pathname.replace(/\/+$/,'');
+      const url=new URL(`${basePath}${jalur}`,base.origin);
+      const headers={Accept:'application/json'};
+      const token=String((config&&config.token)||'').trim();
+      if(token)headers.Authorization=`Bearer ${token}`;
+      /* Seperti e-Rapor resmi: satu baris JSON dengan Content-Type form-urlencoded. */
+      if(method==='POST')headers['Content-Type']='application/x-www-form-urlencoded';
+      let response;
+      try{
+        response=await fetchImpl(url,{method,headers,body:method==='POST'?(isi||'{}'):undefined,signal:AbortSignal.timeout(timeoutMs),redirect:'error'});
+      }catch(error){
+        /* Pesan asli bisa memuat URL lengkap beserta header; tidak pernah diteruskan. */
+        if(error&&(error.name==='TimeoutError'||error.name==='AbortError'))return {error:'Dapodik tidak menjawab tepat waktu. Pastikan aplikasi Dapodik sedang berjalan.'};
+        return {error:protokol.PESAN_TAK_TERHUBUNG};
+      }
+      if(!response.ok)return {status:response.status,text:''};
+      const declared=Number(response.headers&&response.headers.get&&response.headers.get('Content-Length'));
+      if(Number.isFinite(declared)&&declared>protokol.BATAS_BYTE)return {error:'Respons Dapodik terlalu besar untuk diproses.'};
+      try{return {status:response.status,text:await response.text()};}
+      catch{return {error:'Respons Dapodik tidak dapat dibaca.'};}
     };
   }
 
-  async function pull(config){
-    const dataset={};
-    for(const key of ['school','teachers','students','classes','subjects','lessons']){
-      dataset[key]=await request(config,ENDPOINTS[key]);
-    }
-    return dataset;
-  }
+  const protokolUntuk=config=>protokol.createDapodikProtocol({
+    kirimMentah:buatKabel(config),
+    alamatLokal:()=>adaptor(),
+    cobaPort:probe,
+    acakId:()=>crypto.randomUUID()
+  });
 
-  function reasonCodeFrom(error){
-    const message=String((error&&error.message)||'');
-    if(/tidak menjawab tepat waktu/.test(message))return 'TIMEOUT';
-    if(/[Tt]oken Dapodik ditolak/.test(message))return 'AUTH';
-    if(/kode (\d+)/.test(message))return `HTTP_${message.match(/kode (\d+)/)[1]}`;
-    if(/tidak ditemukan/.test(message))return 'HTTP_404';
-    return 'NETWORK';
-  }
-
-  async function push(config,payload){
-    const registrations=(payload&&payload.registrations)||[];
-    const scores=(payload&&payload.scores)||[];
-    /* Semester otomatis (pengaturan kosong): semester dikirim halaman dari periode yang sedang
-       dibuka. Sebelum v1.5.7 yang terkirim semester kosong. */
-    const semesterId=String((payload&&payload.semesterId)||(config&&config.semesterId)||'').trim();
-    const hasil={registrations:null,scores:null,items:[]};
-    if(registrations.length){
-      try{hasil.registrations=await request(config,ENDPOINTS.registrations,{method:'POST',body:{npsn:config.npsn,semester_id:semesterId,rows:registrations}});}
-      catch(error){
-        /* Registrasi matev gagal berarti seluruh nilai belum boleh dikirim. */
-        return {...hasil,items:scores.map(row=>({queueId:row&&row.queueId,status:'failed',reasonCode:reasonCodeFrom(error)}))};
-      }
-    }
-    if(!scores.length)return hasil;
-    try{
-      hasil.scores=await request(config,ENDPOINTS.scores,{method:'POST',body:{npsn:config.npsn,semester_id:semesterId,table:'rapor',rows:scores}});
-      const dilaporkan=new Map();
-      const baris=(hasil.scores&&(hasil.scores.rows||hasil.scores.data||hasil.scores.results))||[];
-      for(const row of Array.isArray(baris)?baris:[]){
-        const id=String((row&&row.queueId)||'');
-        if(id)dilaporkan.set(id,String((row&&row.status)||'').toLowerCase()==='failed'?'failed':'success');
-      }
-      hasil.items=scores.map(row=>{
-        const id=row&&row.queueId;
-        const status=dilaporkan.get(String(id||''))||'success';
-        return status==='failed'?{queueId:id,status,reasonCode:'REJECTED'}:{queueId:id,status};
-      });
-      return hasil;
-    }catch(error){
-      const reasonCode=reasonCodeFrom(error);
-      return {...hasil,items:scores.map(row=>({queueId:row&&row.queueId,status:'failed',reasonCode}))};
-    }
-  }
-
-  return {test,pull,push,endpoints:{...ENDPOINTS}};
+  return {
+    test:config=>protokolUntuk(config).test(config),
+    pull:config=>protokolUntuk(config).pull(config),
+    push:(config,payload)=>protokolUntuk(config).push(config,payload),
+    discover:options=>protokolUntuk({}).discover(options),
+    endpoints:{...ENDPOINTS}
+  };
 }
 
 module.exports={createDapodikClient,isPrivateAddress,validateDapodikUrl,jaringanVpn,DAPODIK_ENDPOINTS:ENDPOINTS};

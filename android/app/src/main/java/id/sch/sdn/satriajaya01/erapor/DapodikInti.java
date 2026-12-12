@@ -183,11 +183,17 @@ public final class DapodikInti {
 
     /* ------------------------------------------------------------------ Permintaan */
 
-    /* endpoint: "/WebService/getSekolah?npsn=..." - jalur tetap milik aplikasi, bukan URL bebas.
-       Jawaban: {"status":200,"text":"..."} atau {"error":"..."}. */
+    /* Jalur yang boleh diminta halaman: nama layanan Dapodik plus parameter yang dipakai e-Rapor
+       resmi (v1.5.8: npsn, semester_id, a_dari_template, table, id_evaluasi). Parameter lain
+       ditolak, supaya halaman tidak dapat menyusun URL bebas. */
+    static final String POLA_JALUR = "/WebService/[A-Za-z]+(\\?npsn=\\d{1,10}"
+        + "(&(semester_id=\\d{1,5}|a_dari_template=[01]|table=[a-z]{1,20}|id_evaluasi=[0-9A-Fa-f-]{1,40}))*)?";
+
+    /* endpoint: "/WebService/getSekolah?npsn=...&semester_id=..." - jalur tetap milik aplikasi,
+       bukan URL bebas. Jawaban: {"status":200,"text":"..."} atau {"error":"..."}. */
     public String request(String method, String endpoint, String bodyJson) {
         String metode = "POST".equals(method) ? "POST" : "GET";
-        if (endpoint == null || !endpoint.matches("/WebService/[A-Za-z]+(\\?npsn=\\d{1,10})?"))
+        if (endpoint == null || !endpoint.matches(POLA_JALUR))
             return galat("Endpoint Dapodik tidak dikenal.");
         String[] k;
         String token;
@@ -222,7 +228,9 @@ public final class DapodikInti {
                 byte[] isi = (bodyJson == null ? "{}" : bodyJson).getBytes(StandardCharsets.UTF_8);
                 if (isi.length > 5 * 1024 * 1024) return galat("Data yang dikirim ke Dapodik terlalu besar.");
                 sambungan.setDoOutput(true);
-                sambungan.setRequestProperty("Content-Type", "application/json");
+                /* Sama dengan e-Rapor resmi dan aplikasi Windows: satu baris JSON dengan
+                   Content-Type form-urlencoded. */
+                sambungan.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
                 try (OutputStream out = sambungan.getOutputStream()) { out.write(isi); }
             }
             int status = sambungan.getResponseCode();
@@ -239,6 +247,22 @@ public final class DapodikInti {
             return galat("Tidak dapat terhubung ke Dapodik. Pastikan aplikasi Dapodik berjalan, perangkat ini satu jaringan dengan komputer Dapodik, dan alamatnya benar.");
         } finally {
             if (sambungan != null) sambungan.disconnect();
+        }
+    }
+
+    /* Cari Dapodik di Jaringan (v1.5.8): hanya membuka sambungan TCP sesaat ke alamat IPv4
+       privat atau loopback yang ditulis langsung (tanpa DNS). Tidak ada token atau data yang
+       dikirim. Padanan tcpOpen pada electron/dapodik-client.cjs. */
+    public static boolean cobaPort(String host, int port, int batasMs) {
+        int[] o = oktet(host);
+        if (o == null || port < 1 || port > 65535) return false;
+        boolean boleh = o[0] == 127 || o[0] == 10 || (o[0] == 172 && o[1] >= 16 && o[1] <= 31) || (o[0] == 192 && o[1] == 168);
+        if (!boleh) return false;
+        try (java.net.Socket s = new java.net.Socket()) {
+            s.connect(new java.net.InetSocketAddress(host.trim(), port), Math.max(100, Math.min(batasMs, 5000)));
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 

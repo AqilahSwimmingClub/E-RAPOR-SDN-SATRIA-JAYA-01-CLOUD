@@ -11,7 +11,8 @@ const PATHS=Object.freeze({
   config:'/__erapor/dapodik/config',
   test:'/__erapor/dapodik/test',
   pull:'/__erapor/dapodik/pull',
-  push:'/__erapor/dapodik/push'
+  push:'/__erapor/dapodik/push',
+  discover:'/__erapor/dapodik/discover'
 });
 
 function readTokenFromMeta(){
@@ -63,7 +64,8 @@ export function createBrowserDapodikBridge({readToken=readTokenFromMeta,fetchImp
     clearConfig:()=>request(PATHS.config,{method:'DELETE'}),
     test:()=>request(PATHS.test,{method:'POST',body:{}}),
     pull:()=>request(PATHS.pull,{method:'POST',body:{}}),
-    push:payload=>request(PATHS.push,{method:'POST',body:payload||{}})
+    push:payload=>request(PATHS.push,{method:'POST',body:payload||{}}),
+    discover:()=>request(PATHS.discover,{method:'POST',body:{}})
   };
 }
 
@@ -83,3 +85,4 @@ export function clearDapodikConfig(){return defaultBridge.clearConfig();}
 export function testDapodikConnection(){return defaultBridge.test();}
 export function pullDapodikData(){return defaultBridge.pull();}
 export function pushDapodikValues(payload){return defaultBridge.push(payload);}
+export function discoverDapodik(){return defaultBridge.discover();}

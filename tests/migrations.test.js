@@ -34,11 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.7 uses versionCode 146 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.7');
-  assert.equal(VERSION_CODE,146);
+test('release v1.5.8 uses versionCode 147 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.8');
+  assert.equal(VERSION_CODE,147);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.8: Windows dan Android memakai SATU aturan Dapodik (format e-Rapor resmi, Kirim Matev);
+       tarik sekolah, siswa lengkap, mapel, ekskul; Pilih Kelas guru dua rombel; Cari Dapodik di
+       Jaringan di Windows dan Android; backup terkunci .erapor.
      Rilis 1.5.7: Dapodik juga berjalan di aplikasi Android (IP lokal atau VPN); semester otomatis ikut terkirim.
      Rilis 1.5.6: Dapodik dapat dijangkau lewat Radmin VPN/Tailscale bila komputer ini tersambung VPN yang sama.
      Rilis 1.5.5: e-Rapor Windows memastikan halaman benar-benar terbuka; bila tidak dalam 15 detik, buka Chrome/Edge.
@@ -374,10 +377,10 @@ test('release v1.5.7 uses versionCode 146 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.7-DAPODIK-ANDROID');
+  assert.equal(BUILD_TAG,'1.5.8-DAPODIK-SAMA');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.6',versionCode:145});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.7',versionCode:146});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

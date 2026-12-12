@@ -61,8 +61,30 @@ async function resolveTeacherAccount(username,password){
   const accounts=CLASSES.map(classId=>db.userAccounts[teacherKey(classId)]).filter(Boolean);const matches=await Promise.all(accounts.map(async account=>verifyPassword(password,account.passwordHash)));return accounts[matches.findIndex(Boolean)]||null;
 }
 
+/* GURU DENGAN BEBERAPA ROMBEL (mengikuti e-Rapor resmi: satu guru, kotak Pilih Kelas).
+   Rombel-rombel dianggap milik guru yang sama bila profil wali kelasnya terhubung ke PTK
+   Dapodik yang sama (diterapkan Admin lewat Ambil Data Dapodik) dan akun rombel itu aktif.
+   Hak akses tetap per rombel: berpindah kelas memakai akun rombel tujuan beserta penugasannya. */
+const ptkOf=(db,classId)=>{const guru=db.masterData?.teachers?.[classId];return String(guru?.dapodikId||guru?.dapodikPtkId||'').trim();};
+export function linkedTeacherClassIds(classId,db=loadDb()){
+  const ptk=ptkOf(db,classId);
+  if(!ptk)return CLASSES.includes(classId)?[classId]:[];
+  return CLASSES.filter(item=>item===classId||(ptkOf(db,item)===ptk&&db.userAccounts?.[teacherKey(item)]?.active===true));
+}
+
 function sessionFor(account,semester){
-  const validSemester=validateSemester(semester);const school=getSchoolMaster();const profile=account.role==='admin'?getAdminProfile():getTeacherProfile(account.classId);const now=Date.now();const duration=loadDb().security.sessionDurationMs||SESSION_DURATION_MS;return {role:account.role,classId:account.classId||null,accountId:account.id,semester:validSemester,academicYear:resolveSemesterAcademicYear(validSemester),school:school.name,userName:account.username,displayName:profile.name,profile,loggedInAt:new Date(now).toISOString(),expiresAt:new Date(now+duration).toISOString(),mustChangePassword:Boolean(account.mustChangePassword)};
+  const validSemester=validateSemester(semester);const school=getSchoolMaster();const profile=account.role==='admin'?getAdminProfile():getTeacherProfile(account.classId);const now=Date.now();const duration=loadDb().security.sessionDurationMs||SESSION_DURATION_MS;return {role:account.role,classId:account.classId||null,classIds:account.role==='teacher'?linkedTeacherClassIds(account.classId):[],accountId:account.id,semester:validSemester,academicYear:resolveSemesterAcademicYear(validSemester),school:school.name,userName:account.username,displayName:profile.name,profile,loggedInAt:new Date(now).toISOString(),expiresAt:new Date(now+duration).toISOString(),mustChangePassword:Boolean(account.mustChangePassword)};
+}
+
+/* Pindah kelas tanpa login ulang, hanya ke rombel yang terhubung ke guru yang sama. Masa
+   berlaku sesi tidak diperpanjang. */
+export function switchTeacherClass(session,classId){
+  if(session?.role!=='teacher')throw new Error('Pilih Kelas hanya untuk akun Guru.');
+  const db=loadDb();
+  if(!linkedTeacherClassIds(session.classId,db).includes(classId))throw new Error('Rombel ini tidak terhubung dengan guru yang sedang masuk.');
+  const account=db.userAccounts[teacherKey(classId)];
+  if(!account?.active)throw new Error('Akun rombel tersebut belum diaktifkan Admin.');
+  return {...sessionFor(account,session.semester),loggedInAt:session.loggedInAt,expiresAt:session.expiresAt};
 }
 
 /* DUA LAPIS VALIDASI LOGIN.
@@ -202,7 +224,7 @@ export function clearSession(){
   sessionStorage.removeItem(SESSION_KEY);
 }
 export function getSession(now=Date.now()){
-  try{const session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');if(!session)return null;if(!session.expiresAt||new Date(session.expiresAt).getTime()<=now){clearSession();return null;}const db=loadDb();const account=db.userAccounts[session.accountId];if(!account?.active||(session.role==='admin'&&(!db.security?.ownerActivated||account.requiresActivation))){clearSession();return null;}const profile=session.role==='admin'?getAdminProfile():getTeacherProfile(session.classId);return {...session,school:getSchoolMaster().name,displayName:profile.name,profile};}catch{clearSession();return null;}
+  try{const session=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');if(!session)return null;if(!session.expiresAt||new Date(session.expiresAt).getTime()<=now){clearSession();return null;}const db=loadDb();const account=db.userAccounts[session.accountId];if(!account?.active||(session.role==='admin'&&(!db.security?.ownerActivated||account.requiresActivation))){clearSession();return null;}const profile=session.role==='admin'?getAdminProfile():getTeacherProfile(session.classId);return {...session,classIds:session.role==='teacher'?linkedTeacherClassIds(session.classId,db):[],school:getSchoolMaster().name,displayName:profile.name,profile};}catch{clearSession();return null;}
 }
 
 export function createSessionForTest({role='teacher',classId='1A',semester=SEMESTERS[0],durationMs=SESSION_DURATION_MS}={}){const account={id:role==='admin'?'admin':teacherKey(classId),role,classId:role==='admin'?null:classId,username:role==='admin'?'Admin':`Guru${classId}`,mustChangePassword:false};const session=sessionFor(account,semester);const now=Date.now();return {...session,loggedInAt:new Date(now).toISOString(),expiresAt:new Date(now+durationMs).toISOString()};}

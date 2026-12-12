@@ -61,6 +61,23 @@ public class UjiDapodikInti {
         cek("endpoint bebas ditolak", inti.request("GET", "/../rahasia", "").contains("Endpoint Dapodik tidak dikenal")
             && inti.request("GET", "/WebService/getSekolah?npsn=1&x=2", "").contains("tidak dikenal"));
         cek("POST mengirim isi", inti.request("POST", "/WebService/postNilai", "{\"rows\":[]}").startsWith("{\"status\":200"));
+        /* v1.5.8: jalur resmi e-Rapor (sama dengan aplikasi Windows) diterima apa adanya. */
+        String[] resmi = {
+            "/WebService/getSekolah?npsn=20218098&semester_id=20261",
+            "/WebService/getMatevNilai?npsn=20218098&semester_id=20261&a_dari_template=1",
+            "/WebService/getNilai?npsn=20218098&semester_id=20261&table=rapor&id_evaluasi=211b8d97-1f0f-4f0a-b74a-e5d5ea683a8c",
+            "/WebService/postNilai?npsn=20218098&semester_id=20261&table=rapor"};
+        boolean semuaResmi = true;
+        for (String r : resmi) {
+            String j = inti.request(r.contains("post") ? "POST" : "GET", r, "{}");
+            semuaResmi &= j.startsWith("{\"status\":200") && jalur.get().equals(r);
+        }
+        cek("jalur resmi e-Rapor diterima", semuaResmi);
+        cek("parameter asing tetap ditolak", inti.request("GET", "/WebService/getNilai?npsn=1&table=rapor&token=x", "").contains("tidak dikenal")
+            && inti.request("GET", "/WebService/getNilai?npsn=1&id_evaluasi=../x", "").contains("tidak dikenal")
+            && inti.request("GET", "/WebService/getNilai?semester_id=20261", "").contains("tidak dikenal"));
+        cek("uji port hanya alamat privat", !DapodikInti.cobaPort("8.8.8.8", 53, 300) && !DapodikInti.cobaPort("dapodik.example", 80, 300)
+            && DapodikInti.cobaPort("127.0.0.1", server.getAddress().getPort(), 1000));
 
         inti.save("http://8.8.8.8:5774", "20218098", "", "", "t");
         cek("alamat internet ditolak", inti.request("GET", "/WebService/getSekolah", "").contains("jaringan privat"));

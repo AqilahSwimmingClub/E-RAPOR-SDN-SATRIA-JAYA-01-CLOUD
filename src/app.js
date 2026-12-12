@@ -1,5 +1,5 @@
 import { initRouter, navigate, onRouteChange, resolveRoute } from './core/router.js';
-import { getSession } from './services/auth.js';
+import { getSession, saveSession, switchTeacherClass } from './services/auth.js';
 import { renderLogin } from './pages/login.js';
 import { renderOwnerActivation } from './pages/activation.js';
 import { renderSchoolSetup } from './pages/school-setup.js';
@@ -230,6 +230,8 @@ function mount(requestedRoute){
     :terkunciPenugasan?assignmentNotice():pageFor(route,session);
   document.documentElement.setAttribute('data-di-aplikasi','');
   app.append(renderLayout({session,route,onNavigate:navigate,onLogout:()=>navigate('login'),content,
+    /* Guru dengan beberapa rombel: ganti kelas aktif lalu muat ulang halaman yang sama. */
+    onSwitchClass:classId=>{try{saveSession(switchTeacherClass(session,classId));mount(route);}catch(error){mount(route);toast(error.message,'error');}},
     /* Masa tenggang offline yang sedang berjalan diberi tahu secara ringan lewat baris status
        yang sama, tanpa menutup satu pun halaman: aplikasi masih berjalan penuh. */
     licenseNotice:licenseState.canEditData&&licenseState.state!=='GRACE'?null:licenseState.message}));

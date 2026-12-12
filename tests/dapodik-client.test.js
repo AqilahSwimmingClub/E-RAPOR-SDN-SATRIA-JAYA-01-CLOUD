@@ -84,16 +84,130 @@ test('Uji koneksi membaca identitas sekolah lebih dulu',async()=>{
   assert.equal('token' in hasil,false);
 });
 
-test('Push mengirim registrasi matev dan nilai rapor dengan table=rapor',async()=>{
-  const dikirim=[];
+/* Dapodik tiruan dengan bentuk jawaban yang dipakai e-Rapor SD 2025.1 resmi. */
+function fakeDapodik({matev=[],nilai=[],tolak=()=>false}={}){
+  const log=[];
+  const fetchImpl=async(url,options)=>{
+    const u=new URL(String(url));
+    const body=options.body?JSON.parse(options.body):null;
+    log.push({path:u.pathname,method:options.method,query:Object.fromEntries(u.searchParams),type:options.headers['Content-Type'],body});
+    const ok={success:true,http_code:200,message:'ok'};
+    switch(u.pathname){
+      case '/WebService/getSekolah':return jsonResponse({...ok,rows:[{sekolah_id:'sek-1',npsn:'20218098',semester_id:'20262'}]});
+      case '/WebService/getRombonganBelajar':return jsonResponse({...ok,rows:[
+        {rombongan_belajar_id:'rb-6a',nama:'6A',jenis_rombel:'1',
+          anggota_rombel:[{anggota_rombel_id:'ar-1',peserta_didik_id:'pd-1'},{anggota_rombel_id:'ar-2',peserta_didik_id:'pd-2'}],
+          pembelajaran:[{pembelajaran_id:'pb-mtk',mata_pelajaran_id:'mp-mtk',nama_mata_pelajaran:'Matematika'},{pembelajaran_id:'pb-ind',mata_pelajaran_id:'mp-ind',nama_mata_pelajaran:'Bahasa Indonesia'}]},
+        {rombongan_belajar_id:'rb-eks',nama:'Pramuka',jenis_rombel:'51',anggota_rombel:[{anggota_rombel_id:'ar-x',peserta_didik_id:'pd-1'}],pembelajaran:[]}
+      ]});
+      case '/WebService/getMatevNilai':return jsonResponse({...ok,rows:matev});
+      case '/WebService/getNilai':return jsonResponse({...ok,rows:nilai.filter(row=>row.id_evaluasi===u.searchParams.get('id_evaluasi'))});
+      default:return jsonResponse(tolak(u.pathname,body)?{success:false,http_code:422,message:'ditolak'}:ok);
+    }
+  };
+  return {log,client:createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl})};
+}
+const skor=[
+  {queueId:'q-1',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-mtk',finalScore:88},
+  {queueId:'q-2',dapodikStudentId:'pd-2',dapodikSubjectId:'mp-mtk',finalScore:74.5},
+  {queueId:'q-3',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-ind',finalScore:90}
+];
+
+test('Kirim Nilai mengikuti format resmi e-Rapor: matev dulu, lalu satu baris nilai per permintaan',async()=>{
+  const {log,client}=fakeDapodik();
+  const hasil=await client.push(config,{scores:skor});
+  assert.deepEqual(hasil.items.map(item=>item.status),['success','success','success']);
+  assert.deepEqual(hasil.matev,{sent:2,existing:0,failed:0});
+  for(const item of log)assert.deepEqual([item.query.npsn,item.query.semester_id],['20218098','20262'],'npsn dan semester_id ikut di alamat');
+  assert.equal(log.find(item=>item.path==='/WebService/getMatevNilai').query.a_dari_template,'1');
+
+  const matev=log.filter(item=>item.path==='/WebService/postMatevRapor');
+  assert.equal(matev.length,2);
+  assert.equal(matev[0].type,'application/x-www-form-urlencoded');
+  assert.deepEqual(Object.keys(matev[0].body),['id_evaluasi','nm_mata_evaluasi','a_dari_template','no_urut','kkm_kognitif','kkm_psikomotorik','rombongan_belajar_id','mata_pelajaran_id','pembelajaran_id','create_date','last_update','soft_delete','last_sync','updater_id']);
+  assert.equal(matev[0].body.nm_mata_evaluasi,'Matematika');
+  assert.equal(matev[0].body.pembelajaran_id,'pb-mtk');
+  assert.equal(matev[0].body.updater_id,'sek-1');
+  assert.deepEqual(matev.map(item=>item.body.no_urut),['1','2']);
+
+  const nilai=log.filter(item=>item.path==='/WebService/postNilai');
+  assert.equal(nilai.length,3);
+  assert.ok(nilai.every(item=>item.query.table==='rapor'&&item.type==='application/x-www-form-urlencoded'));
+  assert.deepEqual(Object.keys(nilai[0].body),['nilai_id','id_evaluasi','anggota_rombel_id','nilai_kognitif_angka','nilai_kognitif_huruf','ket_kognitif','nilai_psim_angka','nilai_psim_huruf','ket_psim','a_beku','rapor_ke','create_date','last_update','soft_delete','last_sync','updater_id']);
+  assert.equal(nilai[0].body.anggota_rombel_id,'ar-1','anggota rombel reguler, bukan ekskul');
+  assert.equal(nilai[1].body.nilai_kognitif_angka,'74.50');
+  assert.equal(nilai[0].body.id_evaluasi,matev[0].body.id_evaluasi);
+  assert.match(nilai[0].body.create_date,/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{6}$/);
+});
+
+test('Matev dan nilai yang sudah ada di Dapodik dipakai ulang, tidak diduplikasi',async()=>{
+  const {log,client}=fakeDapodik({
+    matev:[{id_evaluasi:'ev-mtk',pembelajaran_id:'pb-mtk',rombongan_belajar_id:'rb-6a',mata_pelajaran_id:'mp-mtk',no_urut:'4'}],
+    nilai:[{nilai_id:'n-lama',id_evaluasi:'ev-mtk',anggota_rombel_id:'ar-1',create_date:'2026-01-01 00:00:00.000000'}]
+  });
+  const hasil=await client.push(config,{scores:skor});
+  assert.deepEqual(hasil.matev,{sent:1,existing:1,failed:0});
+  const matev=log.filter(item=>item.path==='/WebService/postMatevRapor');
+  assert.equal(matev[0].body.no_urut,'5','nomor urut melanjutkan matev yang ada');
+  const nilai=log.filter(item=>item.path==='/WebService/postNilai');
+  const lama=nilai.find(item=>item.body.anggota_rombel_id==='ar-1'&&item.body.id_evaluasi==='ev-mtk');
+  assert.equal(lama.body.nilai_id,'n-lama');
+  assert.equal(lama.body.create_date,'2026-01-01 00:00:00.000000');
+});
+
+test('Mode matev hanya mendaftarkan mata evaluasi tanpa mengirim nilai',async()=>{
+  const {log,client}=fakeDapodik();
+  const hasil=await client.push(config,{mode:'matev',scores:skor});
+  assert.equal(hasil.mode,'matev');
+  assert.deepEqual(hasil.items,[],'antrean nilai tidak ditandai apa pun');
+  assert.equal(log.filter(item=>item.path==='/WebService/postMatevRapor').length,2);
+  assert.equal(log.filter(item=>item.path==='/WebService/postNilai').length,0);
+});
+
+test('Mapel tanpa pembelajaran sendiri menumpang pembelajaran Guru Kelas seperti e-Rapor resmi',async()=>{
+  const log=[];
+  const ok={success:true,http_code:200};
   const client=createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl:async(url,options)=>{
-    dikirim.push({path:new URL(String(url)).pathname,method:options.method,body:options.body});
-    return jsonResponse({rows:[{status:'ok'}]});
+    const u=new URL(String(url));
+    log.push({path:u.pathname,body:options.body?JSON.parse(options.body):null});
+    if(u.pathname==='/WebService/getSekolah')return jsonResponse({...ok,rows:[{sekolah_id:'sek-1'}]});
+    if(u.pathname==='/WebService/getRombonganBelajar')return jsonResponse({...ok,rows:[{rombongan_belajar_id:'rb-6a',ptk_id:'ptk-wali',jenis_rombel:'1',
+      anggota_rombel:[{anggota_rombel_id:'ar-1',peserta_didik_id:'pd-1'}],
+      pembelajaran:[{pembelajaran_id:'pb-pjok',mata_pelajaran_id:'mp-pjok',ptk_id:'ptk-pjok',nama_mata_pelajaran:'PJOK'},{pembelajaran_id:'pb-kelas',mata_pelajaran_id:'mp-gurukelas',ptk_id:'ptk-wali',nama_mata_pelajaran:'Guru Kelas SD'}]}]});
+    if(u.pathname==='/WebService/getMataPelajaran')return jsonResponse({...ok,rows:[{mata_pelajaran_id:'mp-mtk',nama:'Matematika (Umum)'}]});
+    return jsonResponse({...ok,rows:[]});
   }});
-  await client.push(config,{registrations:[{id:'matev-1'}],scores:[{id:'nilai-1'}]});
-  assert.deepEqual(dikirim.map(item=>item.path),['/WebService/postMatevRapor','/WebService/postNilai']);
-  assert.ok(dikirim.every(item=>item.method==='POST'));
-  assert.match(String(dikirim[1].body),/"table":"rapor"/);
+  const hasil=await client.push(config,{scores:[
+    {queueId:'q-1',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-mtk',subjectName:'Matematika',finalScore:80},
+    {queueId:'q-2',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-pjok',subjectName:'PJOK',finalScore:85}
+  ]});
+  assert.deepEqual(hasil.items.map(item=>item.status),['success','success']);
+  const matev=log.filter(item=>item.path==='/WebService/postMatevRapor').map(item=>item.body);
+  assert.deepEqual(matev.map(item=>[item.mata_pelajaran_id,item.pembelajaran_id,item.nm_mata_evaluasi]),
+    [['mp-mtk','pb-kelas','Matematika (Umum)'],['mp-pjok','pb-pjok','PJOK']]);
+});
+
+test('Dari beberapa kode mapel kandidat, dipakai kode yang sudah ada di rombel itu',async()=>{
+  const {log,client}=fakeDapodik({matev:[{id_evaluasi:'ev-ind',rombongan_belajar_id:'rb-6a',mata_pelajaran_id:'mp-ind',pembelajaran_id:'pb-ind',no_urut:'1'}]});
+  const hasil=await client.push(config,{scores:[
+    {queueId:'q-1',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-lain',dapodikSubjectIds:['mp-lain','mp-mtk'],finalScore:80},
+    {queueId:'q-2',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-x',dapodikSubjectIds:['mp-x','mp-ind'],finalScore:81}
+  ]});
+  assert.deepEqual(hasil.items.map(item=>item.status),['success','success']);
+  const matev=log.filter(item=>item.path==='/WebService/postMatevRapor').map(item=>item.body.mata_pelajaran_id);
+  assert.deepEqual(matev,['mp-mtk'],'mp-mtk punya pembelajaran sendiri; mp-ind memakai matev yang sudah ada');
+  const nilai=log.filter(item=>item.path==='/WebService/postNilai').map(item=>item.body.id_evaluasi);
+  assert.ok(nilai.includes('ev-ind'));
+});
+
+test('Siswa atau pembelajaran yang tidak ada di Dapodik ditandai gagal dengan kode jelas',async()=>{
+  const {client}=fakeDapodik();
+  const hasil=await client.push(config,{scores:[
+    {queueId:'q-x',dapodikStudentId:'pd-tidak-ada',dapodikSubjectId:'mp-mtk',finalScore:80},
+    {queueId:'q-y',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-lokal',finalScore:80},
+    {queueId:'q-z',dapodikStudentId:'pd-1',dapodikSubjectId:'mp-mtk',finalScore:180}
+  ]});
+  assert.deepEqual(hasil.items.map(item=>item.reasonCode),['STUDENT_NOT_IN_ROMBEL','LESSON_NOT_FOUND','INVALID_SCORE']);
 });
 
 test('Klien tidak pernah menulis token ke berkas atau localStorage',async()=>{
@@ -103,23 +217,29 @@ test('Klien tidak pernah menulis token ke berkas atau localStorage',async()=>{
 });
 
 test('Push mengembalikan status per item walau sebagian atau seluruhnya gagal',async()=>{
-  const scores=[{queueId:'q-1'},{queueId:'q-2'}];
-  const sebagian=createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl:async()=>jsonResponse({rows:[{queueId:'q-2',status:'failed'}]})});
-  const hasil=await sebagian.push(config,{scores});
-  assert.deepEqual(hasil.items,[{queueId:'q-1',status:'success'},{queueId:'q-2',status:'failed',reasonCode:'REJECTED'}]);
+  /* Dapodik menolak satu baris nilai: hanya baris itu yang gagal. */
+  const sebagian=fakeDapodik({tolak:(path,body)=>path==='/WebService/postNilai'&&body.anggota_rombel_id==='ar-2'});
+  const hasil=await sebagian.client.push(config,{scores:skor});
+  const status=Object.fromEntries(hasil.items.map(item=>[item.queueId,item.reasonCode||item.status]));
+  assert.deepEqual(status,{'q-1':'success','q-2':'REJECTED','q-3':'success'});
+
+  /* Matev ditolak: nilai pada matev itu tidak dikirim dan ditandai gagal. */
+  const matevDitolak=fakeDapodik({tolak:(path,body)=>path==='/WebService/postMatevRapor'&&body.mata_pelajaran_id==='mp-mtk'});
+  const hasilMatev=await matevDitolak.client.push(config,{scores:skor});
+  assert.equal(matevDitolak.log.filter(item=>item.path==='/WebService/postNilai').length,1);
+  assert.deepEqual(hasilMatev.items.filter(item=>item.status==='failed').map(item=>item.reasonCode),['MATEV_REJECTED','MATEV_REJECTED']);
 
   const gagalTotal=createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl:async()=>new Response('nope',{status:500})});
-  const semuaGagal=await gagalTotal.push(config,{scores});
-  assert.deepEqual(semuaGagal.items.map(item=>item.status),['failed','failed']);
+  const semuaGagal=await gagalTotal.push(config,{scores:skor});
+  assert.deepEqual(semuaGagal.items.map(item=>item.status),['failed','failed','failed']);
   assert.equal(semuaGagal.items[0].reasonCode,'HTTP_500');
 
-  /* Registrasi matev gagal berarti nilai belum boleh dianggap terkirim. */
+  /* Token ditolak: berhenti setelah permintaan pertama, tidak mengulang ratusan kali. */
   let panggilan=0;
-  const matevGagal=createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl:async()=>{panggilan+=1;return new Response('nope',{status:401});}});
-  const hasilMatev=await matevGagal.push(config,{registrations:[{id:'m-1'}],scores});
-  assert.equal(panggilan,1,'nilai tidak dikirim setelah registrasi gagal');
-  assert.deepEqual(hasilMatev.items.map(item=>item.status),['failed','failed']);
-  assert.equal(hasilMatev.items[0].reasonCode,'AUTH');
+  const tokenSalah=createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl:async()=>{panggilan+=1;return new Response('nope',{status:401});}});
+  const hasilAuth=await tokenSalah.push(config,{scores:skor});
+  assert.equal(panggilan,1);
+  assert.deepEqual(hasilAuth.items.map(item=>item.reasonCode),['AUTH','AUTH','AUTH']);
 });
 
 test('v1.5.0: setiap permintaan baca membawa ?npsn= dan getSekolah berbentuk objek tetap terbaca',async()=>{
@@ -137,6 +257,7 @@ test('v1.5.0: setiap permintaan baca membawa ?npsn= dan getSekolah berbentuk obj
   const manual=await client.test(config);
   assert.equal(manual.matches,false,'semester yang diketik manual tetap dicocokkan ketat');
   await client.pull(config);
-  assert.ok(urls.slice(2).every(url=>/\?npsn=20218098$/.test(url)),'semua endpoint tarik data membawa NPSN');
+  /* Format e-Rapor resmi: NPSN dan semester_id ikut di setiap permintaan. */
+  assert.ok(urls.slice(2).every(url=>/\?npsn=20218098&semester_id=\d{5}$/.test(url)),'semua endpoint tarik data membawa NPSN dan semester');
   assert.ok(urls.every(url=>!/SECRET/.test(url)),'token tidak pernah masuk URL');
 });

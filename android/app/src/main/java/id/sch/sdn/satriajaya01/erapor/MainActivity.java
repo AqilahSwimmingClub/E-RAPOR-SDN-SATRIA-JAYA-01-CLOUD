@@ -297,5 +297,24 @@ public class MainActivity extends BridgeActivity {
             String hasil = id == null ? null : jawaban.remove(id);
             return hasil == null ? "MENUNGGU" : hasil;
         }
+
+        /* Cari Dapodik di Jaringan (v1.5.8). Uji port memakai pekerja terpisah supaya tidak
+           mengantre di belakang permintaan Dapodik, dan jawabannya disimpan di peta sendiri. */
+        private final ExecutorService pekerjaPort = Executors.newFixedThreadPool(32);
+        private final java.util.Map<String, String> jawabanPort = new java.util.concurrent.ConcurrentHashMap<>();
+        @JavascriptInterface public String alamatLokal() {
+            StringBuilder b = new StringBuilder("[");
+            for (String a : alamatIpv4Lokal()) { if (b.length() > 1) b.append(','); b.append(DapodikInti.kutip(a)); }
+            return b.append(']').toString();
+        }
+        @JavascriptInterface public void cobaPort(final String id, final String host, final int port, final int batasMs) {
+            if (id == null || id.isEmpty()) return;
+            if (jawabanPort.size() > 1024) jawabanPort.clear();
+            pekerjaPort.execute(() -> jawabanPort.put(id, String.valueOf(DapodikInti.cobaPort(host, port, batasMs))));
+        }
+        @JavascriptInterface public String ambilPort(String id) {
+            String hasil = id == null ? null : jawabanPort.remove(id);
+            return hasil == null ? "MENUNGGU" : hasil;
+        }
     }
 }
