@@ -3,13 +3,16 @@
    di memori modul saja. Bila token tidak ada, aplikasi sedang berjalan di Web/PWA atau Android:
    tidak ada satu pun permintaan jaringan Dapodik yang dilakukan, hanya pesan arahan. */
 
-export const DAPODIK_WINDOWS_REQUIRED='Sinkronisasi Dapodik harus dijalankan melalui aplikasi Windows.';
+import { createAndroidDapodikBridge } from './dapodik-android.js';
+
+export const DAPODIK_WINDOWS_REQUIRED='Sinkronisasi Dapodik harus dijalankan melalui aplikasi Windows atau aplikasi Android.';
 
 const PATHS=Object.freeze({
   config:'/__erapor/dapodik/config',
   test:'/__erapor/dapodik/test',
   pull:'/__erapor/dapodik/pull',
-  push:'/__erapor/dapodik/push'
+  push:'/__erapor/dapodik/push',
+  discover:'/__erapor/dapodik/discover'
 });
 
 function readTokenFromMeta(){
@@ -61,15 +64,25 @@ export function createBrowserDapodikBridge({readToken=readTokenFromMeta,fetchImp
     clearConfig:()=>request(PATHS.config,{method:'DELETE'}),
     test:()=>request(PATHS.test,{method:'POST',body:{}}),
     pull:()=>request(PATHS.pull,{method:'POST',body:{}}),
-    push:payload=>request(PATHS.push,{method:'POST',body:payload||{}})
+    push:payload=>request(PATHS.push,{method:'POST',body:payload||{}}),
+    discover:()=>request(PATHS.discover,{method:'POST',body:{}})
   };
 }
 
-const defaultBridge=createBrowserDapodikBridge();
-export function dapodikPlatform(){return defaultBridge.platform();}
-export function getDapodikPublicConfig(){return defaultBridge.getConfig();}
-export function saveDapodikConfig(input){return defaultBridge.saveConfig(input);}
-export function clearDapodikConfig(){return defaultBridge.clearConfig();}
-export function testDapodikConnection(){return defaultBridge.test();}
-export function pullDapodikData(){return defaultBridge.pull();}
-export function pushDapodikValues(payload){return defaultBridge.push(payload);}
+/* Aplikasi Windows memakai bridge proses utama; aplikasi Android memakai bagian Android asli.
+   Keduanya memakai inti klien yang sama, jadi data yang ditarik dan dikirim identik. */
+const windowsBridge=createBrowserDapodikBridge();
+const androidBridge=createAndroidDapodikBridge();
+function defaultBridge(){
+  if(windowsBridge.platform().available)return windowsBridge;
+  if(androidBridge.platform().available)return androidBridge;
+  return windowsBridge;
+}
+export function dapodikPlatform(){return defaultBridge().platform();}
+export function getDapodikPublicConfig(){return defaultBridge().getConfig();}
+export function saveDapodikConfig(input){return defaultBridge().saveConfig(input);}
+export function clearDapodikConfig(){return defaultBridge().clearConfig();}
+export function testDapodikConnection(){return defaultBridge().test();}
+export function pullDapodikData(){return defaultBridge().pull();}
+export function pushDapodikValues(payload){return defaultBridge().push(payload);}
+export function discoverDapodik(){return defaultBridge().discover();}

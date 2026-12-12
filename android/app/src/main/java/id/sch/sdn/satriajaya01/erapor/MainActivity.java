@@ -33,6 +33,8 @@ public class MainActivity extends BridgeActivity {
         webView.addJavascriptInterface(new NativeFileIOBridge(this), "NativeFileIO");
         webView.addJavascriptInterface(new NativePrintBridge(this), "NativePrint");
         webView.addJavascriptInterface(new NativeDbBridge(getFilesDir()), "NativeDb");
+        // Tarik data dan Kirim Nilai Dapodik dari HP, ke laptop Dapodik di WiFi yang sama.
+        webView.addJavascriptInterface(new NativeDapodikBridge(this, webView), "NativeDapodik");
     }
 
     private void saveBase64Document(String filename, String mime, String base64) {

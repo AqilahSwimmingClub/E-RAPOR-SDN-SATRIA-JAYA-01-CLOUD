@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Web Service Dapodik di laptop sekolah hanya melayani HTTP biasa (port 5774), sehingga
+  sambungan tanpa enkripsi harus diizinkan. Pembatasnya ada di NativeDapodikBridge.java:
+  permintaan HTTP dari jalur Dapodik hanya boleh ke alamat IP jaringan lokal (192.168.x.x,
+  10.x.x.x, 172.16-31.x.x) atau HP ini sendiri. Halaman aplikasi sendiri tetap dimuat lewat
+  https://localhost seperti sebelumnya.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
