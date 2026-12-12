@@ -83,3 +83,6 @@ nsis:
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
   installerHeaderIcon: build/icon.ico
+  # Setelah dipasang, aplikasi dibuka lewat .exe-nya langsung, bukan lewat shortcut .lnk yang
+  # gagal dibuka pada laptop dengan pengaturan shortcut Windows yang rusak. Lihat berkasnya.
+  include: build/installer.nsh

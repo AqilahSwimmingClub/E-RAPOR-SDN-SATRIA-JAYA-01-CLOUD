@@ -4,6 +4,7 @@ import { ACTIVITY_PREDICATES, DEFAULT_ACTIVITY_PREDICATE, hapusSemuaExtracurricu
   listExtracurriculars, previewAllExtracurricular,
   saveAllExtracurricular } from '../services/completeness.js';
 import { listStudents } from '../services/students.js';
+import { dapodikExtracurricularsOf } from '../services/dapodik-sync.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 
@@ -53,6 +54,9 @@ export function renderExtracurricularInput(session){
     /* Kegiatan yang pernah disimpan guru tetap muncul walau di luar daftar bawaan. */
     for(const catatan of listExtracurriculars(session,selectedStudentId))
       if(catatan.name&&!choices.some(item=>item.name===catatan.name))choices.unshift({name:catatan.name,description:''});
+    /* Ekskul yang diikuti siswa menurut Dapodik (hasil Ambil Data Dapodik) ikut ditawarkan. */
+    for(const nama of dapodikExtracurricularsOf(session,student))
+      if(!choices.some(item=>item.name.toLowerCase()===nama.toLowerCase()))choices.unshift({name:nama,description:''});
     if(!choices.some(item=>item.name===kegiatan))kegiatan=choices[0]?.name||'';
 
     const isian=draf();

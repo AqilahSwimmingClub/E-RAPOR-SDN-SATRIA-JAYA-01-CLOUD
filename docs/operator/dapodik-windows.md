@@ -5,13 +5,13 @@ data guru yang sudah tersimpan tidak pernah hilang.
 
 ## Sebelum mulai
 
-- **Sinkronisasi Dapodik hanya berjalan di aplikasi Windows e-Rapor.** Dapodik adalah layanan
-  lokal di komputer sekolah, sehingga browser di HP maupun aplikasi Android tidak dapat
-  menghubunginya. Di perangkat itu menu Dapodik tetap terlihat, tetapi hanya menampilkan
-  arahan ini dan tidak pernah mencoba menghubungi jaringan.
+- **Sinkronisasi Dapodik berjalan di aplikasi Windows dan aplikasi Android e-Rapor** (sejak
+  1.5.7). Browser biasa (termasuk di HP) tetap tidak dapat menghubungi Dapodik; di sana menu
+  Dapodik hanya menampilkan arahan ini dan tidak pernah mencoba menghubungi jaringan.
 - **Token Dapodik adalah kredensial.** Jangan pernah menempelkannya ke tangkapan layar, isu,
   percakapan, email, atau catatan yang dibagikan. Token disimpan terenkripsi oleh Windows dan
-  tidak pernah ditampilkan kembali oleh aplikasi, bahkan kepada Admin.
+  tidak pernah ditampilkan kembali oleh aplikasi, bahkan kepada Admin. Di Android token
+  disimpan terenkripsi oleh Android Keystore dengan aturan yang sama.
 - Sinkronisasi hanya dapat dijalankan oleh **Admin**.
 
 ## Urutan aman
@@ -23,6 +23,14 @@ data guru yang sudah tersimpan tidak pernah hilang.
    Konfigurasi. **Kosongkan kolom Semester** supaya otomatis mengikuti semester aktif Dapodik
    setiap ganti semester dan tahun pelajaran. Token cukup diisi sekali; saat menyimpan ulang,
    kolom token boleh dikosongkan dan token lama tetap dipakai.
+   Alamat yang dipakai:
+   - Dapodik di komputer yang sama: `http://localhost:5774`.
+   - Dapodik di komputer lain pada WiFi/jaringan sekolah yang sama: `http://192.168.x.x:5774`
+     (alamat IPv4 komputer Dapodik, lihat dengan `ipconfig`). Firewall komputer Dapodik harus
+     mengizinkan port tersebut.
+   - Lewat **Radmin VPN** (alamat `26.x.x.x`) atau **Tailscale** (`100.64–127.x.x`): komputer
+     e-Rapor ini juga harus tersambung ke VPN yang sama. Tanpa itu alamat ditolak supaya token
+     tidak pernah terkirim ke server lain di internet.
 4. Pilih **Tes Koneksi**. Lanjutkan hanya bila nama sekolah, NPSN, dan semester sesuai. Selama
    tes belum cocok, tombol Ambil Data dan Kirim Nilai tetap terkunci.
 5. Pilih cara memakai data guru, lalu **Ambil Data Dapodik**. Yang diambil hanya data siswa
@@ -43,6 +51,21 @@ data guru yang sudah tersimpan tidak pernah hilang.
 9. Bila muncul pesan bahwa bentuk respons tidak didukung, **hentikan proses**. Simpan pesan
    yang tampil apa adanya untuk pemeriksaan teknis; pesan itu memang sudah bebas dari token
    dan identitas siswa.
+
+## Memakai aplikasi Android
+
+Langkahnya sama dengan di atas; yang berbeda hanya cara HP menjangkau komputer Dapodik.
+
+- **IP lokal (paling mudah):** sambungkan HP ke WiFi yang sama dengan komputer Dapodik, lalu isi
+  `http://192.168.x.x:5774` (contoh sekolah: `http://192.168.0.27:5774`). `localhost` tidak
+  dipakai di HP karena Dapodik tidak berjalan di HP.
+- **IP virtual:** Radmin VPN **tidak tersedia untuk Android**, jadi alamat `26.x.x.x` hanya bisa
+  dipakai bila HP tersambung ke jaringan Radmin lewat cara lain; bila tidak, aplikasi menolak
+  dengan pesan "Sambungkan perangkat ini ke Radmin VPN". Untuk dari luar sekolah, pasang
+  **Tailscale** di komputer Dapodik dan di HP (akun yang sama), lalu isi alamat `100.x.x.x`
+  komputer Dapodik.
+- Alamat di internet umum selalu ditolak supaya token tidak pernah terkirim ke luar jaringan
+  sekolah.
 
 ## Yang dijaga aplikasi untuk Anda
 
@@ -68,6 +91,7 @@ data guru yang sudah tersimpan tidak pernah hilang.
 | Sinkronisasi Dapodik harus dijalankan melalui aplikasi Windows | Buka e-Rapor dari aplikasi Windows, bukan dari browser HP atau Android. |
 | Token Dapodik ditolak | Perbarui token pada Web Service Dapodik. |
 | URL Dapodik harus mengarah ke komputer lokal atau jaringan privat | Periksa alamat; gunakan alamat lokal seperti `http://localhost:5774`. |
+| Alamat ini milik jaringan Radmin VPN/Tailscale | Nyalakan Radmin VPN/Tailscale di komputer ini dan bergabung ke jaringan sekolah, lalu coba lagi. |
 | NPSN atau semester Dapodik berbeda | Perbaiki pengaturan agar cocok dengan sekolah dan periode aktif. |
 | Format respons Dapodik tidak didukung | Hentikan proses dan laporkan ke teknis beserta pesannya. |
 | Penyimpanan aman Windows tidak tersedia | Jalankan aplikasi pada akun Windows yang sama seperti saat dipasang. |

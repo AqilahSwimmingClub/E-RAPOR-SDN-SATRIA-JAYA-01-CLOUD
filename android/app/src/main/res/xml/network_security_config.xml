@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v1.5.7 - Dapodik untuk Android.
+
+  Web Service Dapodik di komputer sekolah melayani http:// biasa (http://192.168.x.x:5774),
+  sedangkan Android menolak http tanpa enkripsi secara bawaan. Android tidak dapat membatasi
+  izin ini per rentang IP, jadi izinnya dibuka di sini dan PEMBATASANNYA dilakukan di
+  DapodikInti.java: satu-satunya kode native yang membuka koneksi http hanya mau menghubungi
+  loopback, jaringan privat sekolah, atau VPN yang perangkat ini sendiri ikuti.
+
+  Halaman aplikasi tetap dimuat dari https://localhost dan WebView tetap menolak konten
+  campuran (allowMixedContent=false di capacitor.config.json), jadi halaman tidak dapat
+  memuat sumber http apa pun.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

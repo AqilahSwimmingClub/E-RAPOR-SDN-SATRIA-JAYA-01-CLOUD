@@ -88,7 +88,7 @@ test('Sekolah, guru, rombel, mapel, dan pembelajaran dinormalkan dengan peta kol
 test('normalizeSchool menolak sekolah tanpa NPSN dan hanya menyimpan kolom yang dipakai',()=>{
   assert.throws(()=>normalizeSchool({data:[{nama:'Tanpa NPSN'}]}),/NPSN/);
   const school=normalizeSchool(sekolah);
-  assert.deepEqual(Object.keys(school).sort(),['name','npsn','semesterId']);
+  assert.deepEqual(Object.keys(school).sort(),['address','city','district','email','name','npsn','phone','postalCode','principalName','principalNip','province','sekolahId','semesterId','status','village','website']);
 });
 
 test('Adapter tidak menyentuh localStorage sama sekali',async()=>{

@@ -69,6 +69,12 @@ function createDapodikBridge({configStore,client,bridgeToken}){
         }
         return json(405,{error:'Metode tidak didukung untuk konfigurasi Dapodik.'});
       }
+      /* Cari Dapodik di Jaringan (v1.5.8): tidak memakai token dan tidak mengirim data apa pun. */
+      if(action==='discover'){
+        if(method!=='POST')return json(405,{error:'Endpoint Dapodik ini hanya menerima POST.'});
+        if(typeof client.discover!=='function')return json(404,{error:'Endpoint bridge tidak ditemukan.'});
+        return json(200,await client.discover());
+      }
       if(action==='test'||action==='pull'||action==='push'){
         if(method!=='POST')return json(405,{error:'Endpoint Dapodik ini hanya menerima POST.'});
         const body=readJsonBody(request,BODY_LIMITS[action]);
@@ -84,7 +90,7 @@ function createDapodikBridge({configStore,client,bridgeToken}){
       /* Pesan store sudah aman dan berguna bagi operator; pesan klien/jaringan diganti pesan
          umum supaya URL maupun kredensial tidak pernah ikut keluar. */
       const message=String((error&&error.message)||'');
-      const aman=/belum dikonfigurasi|Penyimpanan aman|wajib diisi|Konfigurasi Dapodik/.test(message);
+      const aman=/belum dikonfigurasi|Penyimpanan aman|wajib diisi|Konfigurasi Dapodik|harus mengarah ke komputer lokal|Sambungkan komputer ini ke|URL Dapodik tidak valid|harus HTTP atau HTTPS|Nama host Dapodik|Token Dapodik ditolak|tidak menjawab tepat waktu|Tidak dapat terhubung ke Dapodik/.test(message);
       return json(aman?400:502,{error:aman?message:'Permintaan ke Dapodik gagal. Periksa Pengaturan Web Service Dapodik lalu coba lagi.'});
     }
   }

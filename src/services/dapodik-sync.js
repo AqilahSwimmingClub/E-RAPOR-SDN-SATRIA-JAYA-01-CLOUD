@@ -1,4 +1,4 @@
-import { CLASSES } from '../data/constants.js';
+import { CLASSES, SUBJECTS_DEFAULT } from '../data/constants.js';
 import { validateSchoolContext } from './dapodik-adapter.js';
 import { exportDb, loadDb, replaceDb, updateDb } from './storage.js';
 import { pastikanSiswaGenap } from './students.js';
@@ -41,10 +41,18 @@ export function namaRombelAplikasi(rombel){
   return '';
 }
 
+/* Nama rombel ("Kelas 4C", "6 A", "IV-B") menjadi rombel aplikasi; '' bila tidak pasti. */
+export function localClassIdOf(name){
+  const nama=namaRombelAplikasi({name});
+  return CLASSES.includes(nama)?nama:'';
+}
+
 function classMap(dataset){
   const calon=new Map();
   for(const rombel of dataset.classes||[]){
     if(rombel?.isActive===false)continue;
+    /* Rombel ekskul (Pramuka dsb.) bukan kelas: anggotanya dibaca sebagai ekskul. */
+    if(rombel?.kind&&rombel.kind!=='regular')continue;
     const nama=namaRombelAplikasi(rombel);
     if(nama)calon.set(rombel.dapodikId,nama);
   }
@@ -61,6 +69,27 @@ function classMap(dataset){
   return map;
 }
 
+/* Kode mapel Dapodik untuk SD, direkam dari kiriman Matev e-Rapor SD 2025.1 resmi. Kandidat
+   pertama dipakai bila rombel belum punya matev/pembelajaran untuk mapel itu. */
+export const DAPODIK_SUBJECT_IDS=Object.freeze({
+  agama:['100011070','100011000'],agama_kristen:['100012050','100012000'],
+  pancasila:['200010300','200010000'],bindo:['300110000'],mtk:['401000000'],
+  ipas:['401900000'],pjok:['500010000','999800408'],seni_rupa:['700121000'],
+  sunda:['300311900']
+});
+const CADANGAN_MAPEL=Object.freeze({seni:['600020000']});
+function subjectKey(name){
+  return clean(name,200).toLowerCase().replace(/\(umum\)/g,' ').replace(/[^a-z\s]/g,' ')
+    .split(/\s+/).filter(word=>word&&!['dan','budi','pekerti'].includes(word)).join(' ');
+}
+function subjectCandidates(subject,dapodikSubjects){
+  const kunci=subjectKey(subject.name);
+  const namaSama=(dapodikSubjects||[]).filter(item=>subjectKey(item.name)===kunci).map(item=>item.dapodikId);
+  const daftar=[...(DAPODIK_SUBJECT_IDS[subject.id]||[]),...namaSama];
+  if(!daftar.length)daftar.push(...(CADANGAN_MAPEL[subject.id]||[]));
+  return [...new Set(daftar)];
+}
+
 function matchStudent(remote,localStudents){
   const byId=remote.dapodikId&&localStudents.find(item=>clean(item.dapodikId,120)===remote.dapodikId);
   if(byId)return {kind:'dapodik-id',student:byId};
@@ -73,14 +102,46 @@ function matchStudent(remote,localStudents){
 }
 
 const COMPARED_FIELDS=['nisn','nis','name','gender','classId'];
+/* Biodata yang disediakan Dapodik. Nilai Dapodik yang kosong tidak pernah menghapus isian lokal. */
+const BIO_FIELDS=['birthPlace','birthDate','religion','parentName','fatherName','motherName','address','phone'];
+function bioOf(remote){return Object.fromEntries(BIO_FIELDS.map(field=>[field,clean(remote?.[field],250)]));}
 function differs(local,remote,classId){
   if(remote.dapodikId&&clean(local.dapodikId,120)!==remote.dapodikId)return true;
   if(local.isActive===false&&remote.isActive!==false)return true;
   const target={nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId};
-  return COMPARED_FIELDS.some(field=>{
+  if(COMPARED_FIELDS.some(field=>{
     const lama=field==='nisn'?normalizeNisn(local[field]):clean(local[field],150);
     return lama!==target[field];
+  }))return true;
+  return BIO_FIELDS.some(field=>{const baru=clean(remote[field],250);return baru&&baru!==clean(local[field],250);});
+}
+
+const SCHOOL_FIELDS=[['name','Nama Sekolah'],['npsn','NPSN'],['status','Status'],['address','Alamat'],['village','Desa/Kelurahan'],['district','Kecamatan'],['city','Kabupaten/Kota'],['province','Provinsi'],['postalCode','Kode Pos'],['phone','Telepon'],['email','Email'],['website','Website'],['principalName','Kepala Sekolah'],['principalNip','NIP Kepala Sekolah']];
+function schoolPreview(dataset){
+  const lokal=loadDb().masterData.school||{};
+  const remote={...dataset.school};
+  const kepsek=(dataset.teachers||[]).find(item=>item.isPrincipal&&item.isActive!==false);
+  if(kepsek){if(!remote.principalName)remote.principalName=kepsek.name;if(!remote.principalNip)remote.principalNip=kepsek.nip;}
+  const changes=SCHOOL_FIELDS
+    .filter(([field])=>clean(remote[field],200)&&clean(remote[field],200)!==clean(lokal[field],200))
+    .map(([field,label])=>Object.freeze({field,label,local:clean(lokal[field],200),remote:clean(remote[field],200)}));
+  return changes.length?[row({action:'school',changes:Object.freeze(changes)})]:[];
+}
+
+function subjectPreview(dataset){
+  const db=loadDb();
+  return (db.masterData.references?.subjects||[]).map(subject=>{
+    const candidates=subjectCandidates(subject,dataset.subjects);
+    const lama=db.dapodikMappings?.[`subject|${subject.id}`];
+    if(!candidates.length)return row({action:'unmatched',subjectId:subject.id,name:subject.name,candidates:Object.freeze([]),reason:'Kode mapel Dapodik tidak ditemukan.'});
+    const sama=clean(lama?.dapodikId,120)===candidates[0]&&JSON.stringify(lama?.candidates||[])===JSON.stringify(candidates);
+    return row({action:sama?'unchanged':'update',subjectId:subject.id,name:subject.name,candidates:Object.freeze(candidates),reason:''});
   });
+}
+
+function extracurricularPreview(dataset){
+  return (dataset.extracurriculars||[]).filter(item=>item.isActive!==false)
+    .map(item=>row({action:'extracurricular',dapodikId:item.dapodikId,name:clean(item.name,120),members:Object.freeze([...(item.members||[])])}));
 }
 
 let actionCounter=0;
@@ -93,7 +154,9 @@ function row(value){return Object.freeze({id:`aksi-${++actionCounter}-${Math.ran
    - 'rombel' : daftar nama disimpan DAN wali kelas rombel diisi dari Dapodik. Guru yang
                 tercatat di dua rombel atau lebih ditandai; Admin dapat tidak mencentangnya
                 lalu mengisi rombel itu dengan guru lain (termasuk yang belum ada di Dapodik).
-   Data lain yang tidak dipakai aplikasi (ekskul, kokurikuler, dsb.) tidak pernah disentuh. */
+                Bila keduanya tetap dicentang, guru itu masuk dengan satu akun lalu memilih
+                kelas lewat "Pilih Kelas" (rombel ditautkan lewat dapodikId guru).
+   Nilai, kokurikuler, dan data lain yang tidak berasal dari Dapodik tidak pernah disentuh. */
 export const MODE_GURU=Object.freeze(['nama','rombel']);
 const NAMA_GURU_BAWAAN=classId=>`Guru / Wali Kelas ${classId}`;
 
@@ -120,12 +183,15 @@ function waliRombelDariDataset(dataset,rombel){
     const namaLokal=clean(lokal.name,150);
     const lokalBawaan=!namaLokal||namaLokal===NAMA_GURU_BAWAAN(item.classId);
     const sama=namaLokal===item.name&&clean(lokal.nip,40)===item.nip;
+    /* Nama sudah sama tetapi tautan guru Dapodik belum tersimpan: saat Terapkan cukup ditautkan
+       (nama tidak berubah), supaya guru yang memegang dua rombel dapat memakai Pilih Kelas. */
+    const tautkan=sama&&clean(lokal.dapodikId,120)!==item.dapodikTeacherId;
     const ganda=(rombelPerGuru.get(item.dapodikTeacherId)||[]).filter(id=>id!==item.classId);
-    return row({...item,localName:lokalBawaan?'':namaLokal,ganda,
+    return row({...item,localName:lokalBawaan?'':namaLokal,ganda,tautkan,
       action:sama?'unchanged':'set',
       /* Nama wali kelas yang sudah diketik Admin tidak dicentang otomatis supaya tidak tertimpa. */
       defaultAccepted:!sama&&lokalBawaan,
-      reason:ganda.length?`Guru ini juga tercatat di rombel ${ganda.join(', ')}. Hapus centang bila rombel ini diisi guru lain.`:(!sama&&!lokalBawaan?'Nama di e-Rapor berbeda. Centang bila ingin diganti dengan data Dapodik.':'')});
+      reason:ganda.length?`Guru ini juga tercatat di rombel ${ganda.join(', ')}. Biarkan dicentang bila memang memegang keduanya (masuk satu akun, pilih kelas di atas), atau hapus centang bila rombel ini diisi guru lain.`:(!sama&&!lokalBawaan?'Nama di e-Rapor berbeda. Centang bila ingin diganti dengan data Dapodik.':'')});
   });
 }
 
@@ -144,7 +210,7 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
   for(const remote of dataset.students||[]){
     const classId=rombel.get(remote.classDapodikId)||'';
     const cocok=matchStudent(remote,locals);
-    const dasar={dapodikId:remote.dapodikId,nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId,remoteActive:remote.isActive!==false};
+    const dasar={dapodikId:remote.dapodikId,nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId,remoteActive:remote.isActive!==false,bio:Object.freeze(bioOf(remote))};
     if(cocok.kind==='conflict'){
       students.push(row({...dasar,action:'conflict',localId:'',matchedBy:'nisn',reason:`NISN ${dasar.nisn} dipakai ${cocok.candidates.length} siswa lokal. Rapikan data lokal terlebih dahulu.`}));
       continue;
@@ -188,14 +254,28 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
     classes:Object.freeze([...(dataset.classes||[])].map(row)),
     subjects:Object.freeze([...(dataset.subjects||[])].map(row)),
     lessons:Object.freeze([...(dataset.lessons||[])].map(row)),
+    school:Object.freeze(schoolPreview(dataset)),
+    subjectMappings:Object.freeze(subjectPreview(dataset)),
+    extracurriculars:Object.freeze(extracurricularPreview(dataset)),
     counts:Object.freeze(counts)
   });
+}
+
+/* Seluruh baris pratinjau yang dapat dicentang, dari semua bagian. */
+export function selectableDapodikActions(preview){
+  return [
+    ...(preview?.students||[]).filter(item=>item.action!=='unchanged'),
+    ...(preview?.school||[]),
+    ...(preview?.waliRombel||[]).filter(item=>item.action==='set'),
+    ...(preview?.subjectMappings||[]).filter(item=>item.action==='update'),
+    ...(preview?.extracurriculars||[])
+  ];
 }
 
 /* ------------------------------------------------------------ Penerapan transaksional */
 
 const LOG_LIMIT=50;
-function emptyCounts(){return {created:{students:0},updated:{students:0},archived:{students:0},skipped:{students:0},teachers:{listed:0,assigned:0}};}
+function emptyCounts(){return {created:{students:0},updated:{students:0,school:0,subjects:0,extracurriculars:0},archived:{students:0},skipped:{students:0},teachers:{listed:0,assigned:0}};}
 
 /* Log sinkronisasi hanya menyimpan angka dan pesan aman. Tidak ada token, NISN, nama, alamat,
    atau potongan payload mentah yang boleh masuk ke sini karena log ikut tercadangkan. */
@@ -247,12 +327,13 @@ function applyAcceptedActions(database,session,preview,accepted){
       continue;
     }
     if(!CLASSES.includes(action.classId))throw new Error(`Rombel ${action.classId||'(kosong)'} tidak dikenal pada preview.`);
+    const bio=Object.fromEntries(Object.entries(action.bio||{}).filter(([,value])=>clean(value,250)));
     if(action.action==='create'){
       const id=newStudentId();
       database.students[studentKey(session,action.classId,id)]={
         id,classId:action.classId,academicYear:session.academicYear,semester:session.semester,
         dapodikId:action.dapodikId,nisn:action.nisn,nis:action.nis,name:action.name,gender:action.gender,
-        religion:'',birthPlace:'',birthDate:'',parentName:'',phone:'',address:'',photo:'',
+        religion:'',birthPlace:'',birthDate:'',parentName:'',phone:'',address:'',photo:'',...bio,
         origin:'dapodik',createdBy:actor,createdAt:now,updatedAt:now,syncState:'synced',isActive:true
       };
       counts.created.students+=1;
@@ -266,7 +347,7 @@ function applyAcceptedActions(database,session,preview,accepted){
       counts.archived.students+=1;
       continue;
     }
-    const updated={...existing,dapodikId:action.dapodikId||existing.dapodikId,nisn:action.nisn,nis:action.nis,
+    const updated={...existing,...bio,dapodikId:action.dapodikId||existing.dapodikId,nisn:action.nisn,nis:action.nis,
       name:action.name,gender:action.gender,classId:action.classId,origin:existing.origin||'dapodik',
       syncState:'synced',isActive:true,updatedAt:now};
     delete database.students[oldKey];
@@ -283,6 +364,11 @@ function applyAcceptedActions(database,session,preview,accepted){
   /* Mode 'rombel': hanya baris wali kelas yang dicentang Admin yang mengisi identitas
      wali kelas. Foto, kontak, akun, password, dan penugasan mapel tidak disentuh. */
   for(const wali of preview.modeGuru==='rombel'?(preview.waliRombel||[]):[]){
+    /* Baris "sudah sama" hanya diberi tautan guru Dapodik; nama dan NIP tidak berubah. */
+    if(wali.action==='unchanged'&&wali.tautkan&&CLASSES.includes(wali.classId)&&database.masterData?.teachers?.[wali.classId]){
+      database.masterData.teachers[wali.classId]={...database.masterData.teachers[wali.classId],dapodikId:wali.dapodikTeacherId};
+      continue;
+    }
     if(wali.action!=='set'||!accepted.has(wali.id))continue;
     if(!CLASSES.includes(wali.classId))throw new Error(`Rombel ${wali.classId||'(kosong)'} tidak dikenal pada preview.`);
     const lama=database.masterData?.teachers?.[wali.classId];
@@ -290,7 +376,48 @@ function applyAcceptedActions(database,session,preview,accepted){
     database.masterData.teachers[wali.classId]={...lama,classId:wali.classId,name:wali.name,nip:wali.nip,dapodikId:wali.dapodikTeacherId,updatedAt:now};
     counts.teachers.assigned+=1;
   }
+  applyReferenceActions(database,session,preview,accepted,counts,now);
   return {database,counts};
+}
+
+const STATUS_SEKOLAH=['Negeri','Swasta'];
+function applyReferenceActions(database,session,preview,accepted,counts,now){
+  for(const action of preview.school||[]){
+    if(!accepted.has(action.id))continue;
+    const sekolah={...database.masterData.school};
+    for(const change of action.changes||[]){
+      const nilai=clean(change.remote,200);
+      if(change.field==='status'&&!STATUS_SEKOLAH.includes(nilai))continue;
+      if(change.field==='postalCode'&&!/^\d{5}$/.test(nilai))continue;
+      if(change.field==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nilai))continue;
+      sekolah[change.field]=nilai;
+    }
+    database.masterData.school={...sekolah,updatedAt:now};
+    counts.updated.school+=1;
+  }
+  if(!database.dapodikMappings||typeof database.dapodikMappings!=='object')database.dapodikMappings={};
+  for(const action of preview.subjectMappings||[]){
+    if(!accepted.has(action.id)||action.action!=='update'||!action.candidates?.length)continue;
+    database.dapodikMappings[`subject|${action.subjectId}`]={dapodikId:action.candidates[0],candidates:[...action.candidates],source:'dapodik-pull',updatedAt:now};
+    counts.updated.subjects+=1;
+  }
+  const ekskul=(preview.extracurriculars||[]).filter(item=>accepted.has(item.id));
+  if(ekskul.length){
+    if(!database.dapodikSyncState||typeof database.dapodikSyncState!=='object')database.dapodikSyncState={};
+    const semua={...(database.dapodikSyncState.extracurriculars||{})};
+    semua[`${session.academicYear}|${session.semester}`]=ekskul.map(item=>({dapodikId:item.dapodikId,name:item.name,members:[...item.members]}));
+    database.dapodikSyncState.extracurriculars=semua;
+    counts.updated.extracurriculars+=ekskul.length;
+  }
+}
+
+/* Nama ekstrakurikuler Dapodik yang diikuti seorang siswa pada periode aktif. Dipakai sebagai
+   isian cepat pada Input Ekstrakurikuler; predikat dan deskripsi tetap diisi guru. */
+export function dapodikExtracurricularsOf(session,student){
+  const daftar=loadDb().dapodikSyncState?.extracurriculars?.[`${session?.academicYear}|${session?.semester}`];
+  const id=clean(student?.dapodikId,120);
+  if(!id||!Array.isArray(daftar))return [];
+  return daftar.filter(item=>Array.isArray(item.members)&&item.members.includes(id)).map(item=>clean(item.name,120)).filter(Boolean);
 }
 
 /* Pola clone-validate-save: seluruh perubahan disusun pada salinan, divalidasi, lalu disimpan
@@ -372,6 +499,8 @@ export function buildDapodikScoreQueue(session){
       queueId,localKey,
       dapodikStudentId:clean(student.dapodikId,120),
       dapodikSubjectId,
+      dapodikSubjectIds:Object.freeze((Array.isArray(mappings[`subject|${record?.subjectId}`]?.candidates)?mappings[`subject|${record?.subjectId}`].candidates:[dapodikSubjectId]).map(item=>clean(item,120)).filter(Boolean)),
+      subjectName:clean(SUBJECTS_DEFAULT.find(item=>item.id===record?.subjectId)?.name,150),
       finalScore:Number(record?.finalScore??0),
       kktp:Number(record?.kktp??0),
       masteryStatus:clean(record?.masteryStatus,30),
