@@ -34,11 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.8 uses versionCode 147 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.8');
-  assert.equal(VERSION_CODE,147);
+test('release v1.5.9 uses versionCode 148 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.9');
+  assert.equal(VERSION_CODE,148);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.9: Akun Guru Mapel seperti e-Rapor Kemendikbud - satu akun guru bidang mengisi
+       mapelnya di beberapa rombel lewat Pilih Kelas; usulan dari pembelajaran Dapodik; berlaku juga di LAN.
      Rilis 1.5.8: Windows dan Android memakai SATU aturan Dapodik (format e-Rapor resmi, Kirim Matev);
        tarik sekolah, siswa lengkap, mapel, ekskul; Pilih Kelas guru dua rombel; Cari Dapodik di
        Jaringan di Windows dan Android; backup terkunci .erapor.
@@ -377,10 +379,10 @@ test('release v1.5.8 uses versionCode 147 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.8-DAPODIK-SAMA');
+  assert.equal(BUILD_TAG,'1.5.9-GURU-MAPEL');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.7',versionCode:146});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.8',versionCode:147});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

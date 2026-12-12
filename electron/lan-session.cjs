@@ -26,6 +26,7 @@
    masuk. */
 
 const {pbkdf2Sync,randomBytes,timingSafeEqual}=require('node:crypto');
+const {tugasGuruMapelDariAkun}=require('./lan-scope.cjs');
 
 const NAMA_COOKIE='erapor_lan_session';
 const DURASI_BAWAAN_MS=8*60*60*1000;
@@ -56,6 +57,10 @@ function kataSandiCocok(kataSandi,catatan){
    kata sandinya benar tidak menerima pesan "password tidak sesuai" yang menyesatkan. */
 function cariAkunGuru(doc,username,kataSandi){
   const akun=doc.userAccounts||{};
+  /* Akun Guru Mapel (v1.5.9) dikenali dari username-nya sendiri, misalnya "pjok". */
+  const nama=normalkanNama(username);
+  const mapel=nama?Object.values(akun).find(item=>item&&item.kind==='mapel'&&normalkanNama(item.username)===nama):null;
+  if(mapel)return mapel;
   const langsung=String(username||'').match(/^guru([1-6][a-d])$/i);
   if(langsung)return akun[kunciGuru(langsung[1].toUpperCase())]||null;
   if(normalkanNama(username)!=='guru')return null;
@@ -159,6 +164,14 @@ function createLanSessions({bacaDokumen,bacaLisensi,durasiMs=DURASI_BAWAAN_MS,se
           ? 'Akun Guru ini belum diaktifkan Admin sekolah. Hubungi Admin untuk mengaktifkannya melalui Akun Guru & Penugasan.'
           : 'Akun Admin sedang dinonaktifkan.','ACCOUNT_INACTIVE');
 
+      /* Guru Mapel: rombelnya dari tugas pada semester login, bukan dari satu kelas akun. */
+      let kelasMapel=null;
+      if(akun.kind==='mapel'){
+        kelasMapel=[...tugasGuruMapelDariAkun(akun,tahun,String(semester||'')).keys()];
+        if(!kelasMapel.length)
+          throw galat('Akun Guru Mapel ini belum mendapat tugas mengajar pada semester ini. Hubungi Admin sekolah.','TANPA_TUGAS');
+      }
+
       const now=sekarang();
       bersihkanKedaluwarsa(now);
       const token=randomBytes(32).toString('hex');
@@ -168,8 +181,10 @@ function createLanSessions({bacaDokumen,bacaLisensi,durasiMs=DURASI_BAWAAN_MS,se
       const isi={
         token,csrf,
         accountId:akun.id,
-        role:akun.role,
-        classId:akun.role==='teacher'?akun.classId:null,
+        role:kelasMapel?'teacher':akun.role,
+        classId:kelasMapel?kelasMapel[0]:(akun.role==='teacher'?akun.classId:null),
+        guruMapel:Boolean(kelasMapel),
+        classIds:kelasMapel||(akun.role==='teacher'?[akun.classId]:[]),
         username:akun.username,
         semester:String(semester||''),
         academicYear:tahun,

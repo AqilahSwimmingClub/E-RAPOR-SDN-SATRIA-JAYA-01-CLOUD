@@ -3,6 +3,15 @@ import { getTeacherProfile } from './master.js';
 import { getSubjectMapping, loadDb, updateDb } from './storage.js';
 import { cpBerlaku } from '../data/curriculum-cp.js';
 import { phaseForClassId } from '../data/learning-objective-defaults.js';
+import { akunMapel, mapelGuruMapelDiKelas } from './guru-mapel-tugas.js';
+
+/* Akun Guru Mapel (v1.5.9): hak kerjanya adalah mapel tugasnya pada rombel yang sedang dibuka,
+   bukan penugasan wali kelas rombel itu. Wali kelas tetap memegang penugasan rombelnya. */
+function mapelSesiGuruMapel(session){
+  const akun=loadDb().userAccounts?.[session.accountId];
+  if(!akunMapel(akun)||akun.active===false)return [];
+  return [...mapelGuruMapelDiKelas(akun,session.academicYear,session.semester,session.classId)];
+}
 
 /* Penugasan Guru oleh Admin.
 
@@ -166,6 +175,7 @@ export function assignedSubjectIds(session){
      tertentu — kalau ikut, Kesiapan Guru akan melaporkan mapel yang sebenarnya sudah lengkap
      sebagai "belum tersedia", dan Monitoring akan melihat sebagian sekolah saja. */
   if(session.adminContext===true)return null;
+  if(session.guruMapel===true)return mapelSesiGuruMapel(session);
   const record=getTeacherAssignment(session,session.classId);
   /* Belum ditugaskan, atau penugasannya dinonaktifkan: tidak ada satu mapel pun yang boleh
      dikerjakan. Tidak ada hak akses bawaan. */
@@ -180,6 +190,11 @@ export function teacherAssignmentState(session){
     return {applies:false,assigned:true,active:true,subjectIds:null,message:''};
   if(session.adminContext===true)
     return {applies:false,assigned:true,active:true,subjectIds:null,message:''};
+  if(session.guruMapel===true){
+    const subjectIds=mapelSesiGuruMapel(session);
+    return {applies:true,assigned:subjectIds.length>0,active:subjectIds.length>0,subjectIds,
+      allowed:subjectIds.length>0,message:subjectIds.length?'':PESAN_BELUM_DITUGASKAN};
+  }
   const record=getTeacherAssignment(session,session.classId);
   const subjectIds=record?.active&&Array.isArray(record.subjectIds)?[...record.subjectIds]:[];
   return {

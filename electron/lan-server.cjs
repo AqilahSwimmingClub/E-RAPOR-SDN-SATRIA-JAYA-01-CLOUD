@@ -155,7 +155,7 @@ function createLanServer({store,bacaLisensi,sekarang=()=>Date.now()}={}){
         /* Token sesi TIDAK pernah ikut ke badan jawaban - ia hanya hidup di cookie HttpOnly
            sehingga JavaScript halaman tidak dapat membacanya, apalagi membocorkannya. */
         return jawab(200,{ok:true,csrf:sesi.csrf,
-          sesi:{role:sesi.role,classId:sesi.classId,accountId:sesi.accountId,
+          sesi:{role:sesi.role,classId:sesi.classId,accountId:sesi.accountId,guruMapel:Boolean(sesi.guruMapel),classIds:sesi.classIds||[],
             username:sesi.username,semester:sesi.semester,academicYear:sesi.academicYear,
             mustChangePassword:sesi.mustChangePassword,
             expiresAt:new Date(sesi.expiresAt).toISOString()}},
@@ -219,7 +219,7 @@ function createLanServer({store,bacaLisensi,sekarang=()=>Date.now()}={}){
       /* Yang dikirim adalah PROYEKSI, bukan dokumen sekolah. Guru tidak pernah menerima kelas
          lain, akun rekannya, letak berkas, token lisensi, maupun Installation ID. */
       return jawab(200,{ok:true,rev:revisi,
-        sesi:{role:sesi.role,classId:sesi.classId,accountId:sesi.accountId,
+        sesi:{role:sesi.role,classId:sesi.classId,accountId:sesi.accountId,guruMapel:Boolean(sesi.guruMapel),classIds:sesi.classIds||[],
           username:sesi.username,semester:sesi.semester,academicYear:sesi.academicYear,
           mustChangePassword:sesi.mustChangePassword,
           expiresAt:new Date(sesi.expiresAt).toISOString()},
@@ -233,7 +233,7 @@ function createLanServer({store,bacaLisensi,sekarang=()=>Date.now()}={}){
       try{muatan=JSON.parse(permintaan.body||'{}');}
       catch{return jawab(400,{error:'Isi permintaan penyimpanan tidak valid.'});}
 
-      const izin=periksaPerubahan(muatan.perubahan,sesi);
+      const izin=periksaPerubahan(muatan.perubahan,sesi,dokumen);
       if(!izin.boleh){statistik.konflik+=0;return jawab(403,{error:izin.alasan,kode:'TIDAK_BERWENANG'});}
 
       const hasil=terapkan(muatan.perubahan,Number(muatan.baseRev)||0);
