@@ -1,9 +1,11 @@
+import { createAndroidDapodikBridge } from './dapodik-android.js';
+
 /* Penemuan bridge Dapodik dari sisi browser.
    Token peluncuran hanya dibaca dari meta tag yang disuntikkan peluncur Windows dan disimpan
    di memori modul saja. Bila token tidak ada, aplikasi sedang berjalan di Web/PWA atau Android:
    tidak ada satu pun permintaan jaringan Dapodik yang dilakukan, hanya pesan arahan. */
 
-export const DAPODIK_WINDOWS_REQUIRED='Sinkronisasi Dapodik harus dijalankan melalui aplikasi Windows.';
+export const DAPODIK_WINDOWS_REQUIRED='Sinkronisasi Dapodik harus dijalankan melalui aplikasi Windows atau Android e-Rapor.';
 
 const PATHS=Object.freeze({
   config:'/__erapor/dapodik/config',
@@ -65,7 +67,15 @@ export function createBrowserDapodikBridge({readToken=readTokenFromMeta,fetchImp
   };
 }
 
-const defaultBridge=createBrowserDapodikBridge();
+/* v1.5.7: aplikasi Android punya jembatan native sendiri (NativeDapodik). Peluncur Windows
+   tetap didahulukan; tanpa keduanya (Web/PWA) halaman hanya menampilkan arahan. */
+const jembatanWindows=createBrowserDapodikBridge();
+let jembatanAndroid=null;
+const defaultBridge=new Proxy({},{get(_,nama){
+  if(jembatanWindows.platform().available)return jembatanWindows[nama];
+  if(globalThis.NativeDapodik){jembatanAndroid??=createAndroidDapodikBridge();return jembatanAndroid[nama];}
+  return jembatanWindows[nama];
+}});
 export function dapodikPlatform(){return defaultBridge.platform();}
 export function getDapodikPublicConfig(){return defaultBridge.getConfig();}
 export function saveDapodikConfig(input){return defaultBridge.saveConfig(input);}

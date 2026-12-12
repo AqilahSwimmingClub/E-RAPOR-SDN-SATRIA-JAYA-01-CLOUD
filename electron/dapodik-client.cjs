@@ -186,9 +186,12 @@ function createDapodikClient({fetchImpl=globalThis.fetch,lookup,bacaAdaptor,time
   async function push(config,payload){
     const registrations=(payload&&payload.registrations)||[];
     const scores=(payload&&payload.scores)||[];
+    /* Semester otomatis (pengaturan kosong): semester dikirim halaman dari periode yang sedang
+       dibuka. Sebelum v1.5.7 yang terkirim semester kosong. */
+    const semesterId=String((payload&&payload.semesterId)||(config&&config.semesterId)||'').trim();
     const hasil={registrations:null,scores:null,items:[]};
     if(registrations.length){
-      try{hasil.registrations=await request(config,ENDPOINTS.registrations,{method:'POST',body:{npsn:config.npsn,semester_id:config.semesterId,rows:registrations}});}
+      try{hasil.registrations=await request(config,ENDPOINTS.registrations,{method:'POST',body:{npsn:config.npsn,semester_id:semesterId,rows:registrations}});}
       catch(error){
         /* Registrasi matev gagal berarti seluruh nilai belum boleh dikirim. */
         return {...hasil,items:scores.map(row=>({queueId:row&&row.queueId,status:'failed',reasonCode:reasonCodeFrom(error)}))};
@@ -196,7 +199,7 @@ function createDapodikClient({fetchImpl=globalThis.fetch,lookup,bacaAdaptor,time
     }
     if(!scores.length)return hasil;
     try{
-      hasil.scores=await request(config,ENDPOINTS.scores,{method:'POST',body:{npsn:config.npsn,semester_id:config.semesterId,table:'rapor',rows:scores}});
+      hasil.scores=await request(config,ENDPOINTS.scores,{method:'POST',body:{npsn:config.npsn,semester_id:semesterId,table:'rapor',rows:scores}});
       const dilaporkan=new Map();
       const baris=(hasil.scores&&(hasil.scores.rows||hasil.scores.data||hasil.scores.results))||[];
       for(const row of Array.isArray(baris)?baris:[]){

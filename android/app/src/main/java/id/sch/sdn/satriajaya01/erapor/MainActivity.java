@@ -10,6 +10,22 @@ import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -33,6 +49,7 @@ public class MainActivity extends BridgeActivity {
         webView.addJavascriptInterface(new NativeFileIOBridge(this), "NativeFileIO");
         webView.addJavascriptInterface(new NativePrintBridge(this), "NativePrint");
         webView.addJavascriptInterface(new NativeDbBridge(getFilesDir()), "NativeDb");
+        webView.addJavascriptInterface(new NativeDapodikBridge(new DapodikInti(new File(getFilesDir(), "dapodik"), new PenyandiKeystore(), MainActivity::alamatIpv4Lokal)), "NativeDapodik");
     }
 
     private void saveBase64Document(String filename, String mime, String base64) {
@@ -188,6 +205,97 @@ public class MainActivity extends BridgeActivity {
             } catch (Throwable error) {
                 return "GAGAL:" + error;
             }
+        }
+    }
+
+    /* ------------------------------------------------------------------ Dapodik (v1.5.7) */
+
+    /* Alamat IPv4 milik perangkat ini, termasuk adaptor VPN (Tailscale/ZeroTier). Dipakai
+       DapodikInti untuk memastikan alamat VPN Dapodik hanya diterima bila HP ini sendiri
+       tersambung ke VPN yang sama. */
+    static List<String> alamatIpv4Lokal() {
+        List<String> hasil = new ArrayList<>();
+        try {
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp()) continue;
+                for (InetAddress a : Collections.list(ni.getInetAddresses()))
+                    if (a instanceof Inet4Address) hasil.add(a.getHostAddress());
+            }
+        } catch (Exception ignored) {
+            // Tanpa daftar adaptor, alamat VPN ditolak; alamat lokal tetap dapat dipakai.
+        }
+        return hasil;
+    }
+
+    /* Token Dapodik dienkripsi AES-GCM dengan kunci yang tersimpan di Android Keystore. Kunci
+       tidak pernah meninggalkan Keystore dan ikut terhapus bila aplikasi di-uninstall. */
+    private static final class PenyandiKeystore implements DapodikInti.Penyandi {
+        private static final String ALIAS = "erapor-dapodik-token";
+
+        private SecretKey kunci() throws Exception {
+            KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            if (ks.containsAlias(ALIAS)) return ((KeyStore.SecretKeyEntry) ks.getEntry(ALIAS, null)).getSecretKey();
+            KeyGenerator gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            gen.init(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build());
+            return gen.generateKey();
+        }
+
+        @Override public byte[] enkripsi(byte[] isi) throws Exception {
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, kunci());
+            byte[] iv = c.getIV();
+            byte[] sandi = c.doFinal(isi);
+            byte[] hasil = new byte[1 + iv.length + sandi.length];
+            hasil[0] = (byte) iv.length;
+            System.arraycopy(iv, 0, hasil, 1, iv.length);
+            System.arraycopy(sandi, 0, hasil, 1 + iv.length, sandi.length);
+            return hasil;
+        }
+
+        @Override public byte[] dekripsi(byte[] isi) throws Exception {
+            int panjangIv = isi[0] & 0xff;
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, kunci(), new GCMParameterSpec(128, isi, 1, panjangIv));
+            return c.doFinal(isi, 1 + panjangIv, isi.length - 1 - panjangIv);
+        }
+    }
+
+    /* Jembatan ke halaman: hanya bentuk publik konfigurasi yang dikembalikan, token tidak
+       pernah. Permintaan jaringan dikerjakan di thread latar; halaman mengambil jawabannya
+       lewat ambil(id) secara berkala sehingga tidak ada yang membeku menunggu Dapodik. */
+    private static final class NativeDapodikBridge {
+        private final DapodikInti inti;
+        private final ExecutorService pekerja = Executors.newSingleThreadExecutor();
+        private final java.util.Map<String, String> jawaban = new java.util.concurrent.ConcurrentHashMap<>();
+        NativeDapodikBridge(DapodikInti inti) { this.inti = inti; }
+
+        @JavascriptInterface public String loadPublic() { return inti.loadPublic(); }
+        @JavascriptInterface public String save(String baseUrl, String npsn, String semesterId, String token) {
+            java.text.SimpleDateFormat waktu = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.ROOT);
+            waktu.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            return inti.save(baseUrl, npsn, semesterId, token, waktu.format(new java.util.Date()));
+        }
+        @JavascriptInterface public String clear() { return inti.clear(); }
+        @JavascriptInterface public void kirim(final String id, final String method, final String endpoint, final String body) {
+            if (id == null || id.isEmpty()) return;
+            /* Jawaban yang tidak pernah diambil (halaman ditutup) dibuang supaya tidak menumpuk. */
+            if (jawaban.size() > 32) jawaban.clear();
+            pekerja.execute(() -> {
+                String hasil;
+                try { hasil = inti.request(method, endpoint, body); }
+                catch (Throwable t) { hasil = DapodikInti.galat("Permintaan ke Dapodik gagal. Coba lagi."); }
+                jawaban.put(id, hasil);
+            });
+        }
+        /* "MENUNGGU" selama Dapodik belum menjawab; jawaban hanya dapat diambil sekali. */
+        @JavascriptInterface public String ambil(String id) {
+            String hasil = id == null ? null : jawaban.remove(id);
+            return hasil == null ? "MENUNGGU" : hasil;
         }
     }
 }

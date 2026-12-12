@@ -5,13 +5,13 @@ data guru yang sudah tersimpan tidak pernah hilang.
 
 ## Sebelum mulai
 
-- **Sinkronisasi Dapodik hanya berjalan di aplikasi Windows e-Rapor.** Dapodik adalah layanan
-  lokal di komputer sekolah, sehingga browser di HP maupun aplikasi Android tidak dapat
-  menghubunginya. Di perangkat itu menu Dapodik tetap terlihat, tetapi hanya menampilkan
-  arahan ini dan tidak pernah mencoba menghubungi jaringan.
+- **Sinkronisasi Dapodik berjalan di aplikasi Windows dan aplikasi Android e-Rapor** (sejak
+  1.5.7). Browser biasa (termasuk di HP) tetap tidak dapat menghubungi Dapodik; di sana menu
+  Dapodik hanya menampilkan arahan ini dan tidak pernah mencoba menghubungi jaringan.
 - **Token Dapodik adalah kredensial.** Jangan pernah menempelkannya ke tangkapan layar, isu,
   percakapan, email, atau catatan yang dibagikan. Token disimpan terenkripsi oleh Windows dan
-  tidak pernah ditampilkan kembali oleh aplikasi, bahkan kepada Admin.
+  tidak pernah ditampilkan kembali oleh aplikasi, bahkan kepada Admin. Di Android token
+  disimpan terenkripsi oleh Android Keystore dengan aturan yang sama.
 - Sinkronisasi hanya dapat dijalankan oleh **Admin**.
 
 ## Urutan aman
@@ -51,6 +51,21 @@ data guru yang sudah tersimpan tidak pernah hilang.
 9. Bila muncul pesan bahwa bentuk respons tidak didukung, **hentikan proses**. Simpan pesan
    yang tampil apa adanya untuk pemeriksaan teknis; pesan itu memang sudah bebas dari token
    dan identitas siswa.
+
+## Memakai aplikasi Android
+
+Langkahnya sama dengan di atas; yang berbeda hanya cara HP menjangkau komputer Dapodik.
+
+- **IP lokal (paling mudah):** sambungkan HP ke WiFi yang sama dengan komputer Dapodik, lalu isi
+  `http://192.168.x.x:5774` (contoh sekolah: `http://192.168.0.27:5774`). `localhost` tidak
+  dipakai di HP karena Dapodik tidak berjalan di HP.
+- **IP virtual:** Radmin VPN **tidak tersedia untuk Android**, jadi alamat `26.x.x.x` hanya bisa
+  dipakai bila HP tersambung ke jaringan Radmin lewat cara lain; bila tidak, aplikasi menolak
+  dengan pesan "Sambungkan perangkat ini ke Radmin VPN". Untuk dari luar sekolah, pasang
+  **Tailscale** di komputer Dapodik dan di HP (akun yang sama), lalu isi alamat `100.x.x.x`
+  komputer Dapodik.
+- Alamat di internet umum selalu ditolak supaya token tidak pernah terkirim ke luar jaringan
+  sekolah.
 
 ## Yang dijaga aplikasi untuk Anda
 

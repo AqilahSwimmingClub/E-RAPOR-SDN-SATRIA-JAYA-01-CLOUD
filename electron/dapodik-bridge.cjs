@@ -84,7 +84,7 @@ function createDapodikBridge({configStore,client,bridgeToken}){
       /* Pesan store sudah aman dan berguna bagi operator; pesan klien/jaringan diganti pesan
          umum supaya URL maupun kredensial tidak pernah ikut keluar. */
       const message=String((error&&error.message)||'');
-      const aman=/belum dikonfigurasi|Penyimpanan aman|wajib diisi|Konfigurasi Dapodik/.test(message);
+      const aman=/belum dikonfigurasi|Penyimpanan aman|wajib diisi|Konfigurasi Dapodik|harus mengarah ke komputer lokal|Sambungkan komputer ini ke|URL Dapodik tidak valid|harus HTTP atau HTTPS|Nama host Dapodik|Token Dapodik ditolak|tidak menjawab tepat waktu|Tidak dapat terhubung ke Dapodik/.test(message);
       return json(aman?400:502,{error:aman?message:'Permintaan ke Dapodik gagal. Periksa Pengaturan Web Service Dapodik lalu coba lagi.'});
     }
   }
