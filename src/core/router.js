@@ -1,5 +1,5 @@
 import { isInstallationActivated } from '../services/owner-activation.js';
-import { flattenNavigation } from '../data/navigation.js';
+import { flattenNavigation, menuRoleOf } from '../data/navigation.js';
 
 let current='login';
 let listener=()=>{};
@@ -17,11 +17,12 @@ const LEGACY_ALIASES=Object.freeze({
     students:'student-update','completeness-input':'student-update',
     'assessment-check':'teacher-status','class-check':'class-status',progress:'student-progress',
     transcript:'transcript-input',print:'print-report'
-  })
+  }),
+  guruMapel:Object.freeze({})
 });
 
 const ROUTES_BY_ROLE=Object.freeze(Object.fromEntries(
-  ['admin','teacher'].map(role=>[role,new Set(flattenNavigation(role).map(item=>item.route))])
+  ['admin','teacher','guruMapel'].map(role=>[role,new Set(flattenNavigation(role).map(item=>item.route))])
 ));
 
 /* Garis miring di depan ikut dibuang supaya penulisan "#/students" tidak jatuh ke Dashboard.
@@ -36,11 +37,12 @@ export function canonicalRoute(route,role){
 
 export function resolveRoute(route,session){
   const clean=cleanRoute(route);
-  const requested=canonicalRoute(clean,session?.role);
+  const peran=menuRoleOf(session);
+  const requested=canonicalRoute(clean,peran);
   if(requested==='activation')return session?'dashboard':(isInstallationActivated()?'login':'activation');
-  if(!session || !ROUTES_BY_ROLE[session.role]) return 'login';
+  if(!session || !ROUTES_BY_ROLE[peran]) return 'login';
   if(requested==='login') return 'dashboard';
-  return ROUTES_BY_ROLE[session.role].has(requested) ? requested : 'dashboard';
+  return ROUTES_BY_ROLE[peran].has(requested) ? requested : 'dashboard';
 }
 
 export function canAccessRoute(route,role){ return Boolean(ROUTES_BY_ROLE[role]?.has(canonicalRoute(route,role))); }

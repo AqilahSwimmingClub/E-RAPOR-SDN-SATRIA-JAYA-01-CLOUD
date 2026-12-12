@@ -59,6 +59,44 @@ function kunciDalamCakupan(kunci,awalan){
   return teks===awalan||teks.startsWith(`${awalan}|`);
 }
 
+/* ------------------------------------------------------------- AKUN GURU MAPEL (v1.5.9)
+
+   Guru Mapel (PJOK, Agama, dst.) bekerja di BEBERAPA rombel, tetapi hanya pada mapel tugasnya.
+   Izinnya dihitung ulang dari catatan akunnya di dokumen server pada SETIAP permintaan, bukan
+   disimpan di sesi: tugas yang dicabut Admin langsung berlaku tanpa menunggu guru keluar.
+   Aturannya sama dengan src/services/guru-mapel-tugas.js (Genap memakai tugas Ganjil selama
+   Admin belum menyimpan tugas Genap). */
+function tugasGuruMapelDariAkun(akun,academicYear,semester){
+  if(!akun||akun.kind!=='mapel'||akun.active===false)return new Map();
+  const semua=akun.tugas&&typeof akun.tugas==='object'?akun.tugas:{};
+  let daftar=semua[`${academicYear}|${semester}`];
+  if(!Object.hasOwn(semua,`${academicYear}|${semester}`)&&/^Genap\b/.test(String(semester||''))){
+    daftar=semua[`${academicYear}|${String(semester).replace(/^Genap/,'Ganjil')}`];
+  }
+  const hasil=new Map();
+  for(const item of Array.isArray(daftar)?daftar:[]){
+    const kelas=String(item?.classId||'');
+    if(!SET_KELAS.has(kelas))continue;
+    const mapel=(Array.isArray(item.subjectIds)?item.subjectIds:[]).map(String).filter(Boolean);
+    if(mapel.length)hasil.set(kelas,new Set([...(hasil.get(kelas)||[]),...mapel]));
+  }
+  return hasil;
+}
+function izinGuruMapel(doc,session){
+  return tugasGuruMapelDariAkun(doc?.userAccounts?.[session.accountId],session.academicYear,session.semester);
+}
+function daftarIdMapel(doc){
+  const daftar=doc?.masterData?.references?.subjects;
+  return new Set((Array.isArray(daftar)?daftar:[]).map(item=>String(item?.id||'')).filter(Boolean));
+}
+/* Mapel yang disebut di bagian kunci sesudah `tahun|semester|kelas`. */
+function mapelDalamKunci(kunci,semuaMapel){
+  return String(kunci).split('|').slice(3).filter(bagian=>semuaMapel.has(bagian));
+}
+/* Medan akun yang hanya boleh diubah Admin. Guru Mapel boleh menulis catatan akunnya sendiri
+   (jalur Ganti Password), tetapi tidak boleh menambah tugas atau rombelnya sendiri. */
+const MEDAN_AKUN_TERKUNCI=['id','kind','role','username','name','nip','dapodikId','active','tugas','classId'];
+
 /* ------------------------------------------------------------------ PROYEKSI (MEMBACA) */
 
 function akunUntukGuru(semua,accountId){
@@ -75,6 +113,7 @@ function proyeksikan(doc,session){
   if(!doc||typeof doc!=='object')return {};
   if(session.role==='admin')return doc;
 
+  if(session.guruMapel===true)return proyeksiGuruMapel(doc,session);
   const awalan=awalanCakupan(session);
   const hasil={};
   for(const [koleksi,isi] of Object.entries(doc)){
@@ -93,12 +132,74 @@ function proyeksikan(doc,session){
   return hasil;
 }
 
+/* Guru Mapel menerima catatan bersama, ditambah catatan rombel tugasnya. Catatan rombel itu
+   yang menyebut mapel LAIN (nilai, KKTP, deskripsi mapel yang bukan tugasnya) tidak ikut;
+   catatan rombel tanpa mapel (daftar siswa, mapping) ikut karena dibutuhkan untuk menilai. */
+function proyeksiGuruMapel(doc,session){
+  const izin=izinGuruMapel(doc,session);
+  const semuaMapel=daftarIdMapel(doc);
+  const awalanTahun=`${session.academicYear}|${session.semester}|`;
+  const hasil={};
+  for(const [koleksi,isi] of Object.entries(doc)){
+    if(koleksi===KOLEKSI_AKUN){hasil[koleksi]=akunUntukGuru(isi,session.accountId);continue;}
+    if(!isi||typeof isi!=='object'||Array.isArray(isi)){hasil[koleksi]=isi;continue;}
+    const saring={};
+    for(const [kunci,nilai] of Object.entries(isi)){
+      const cakupan=cakupanDariKunci(kunci);
+      if(cakupan===null){saring[kunci]=nilai;continue;}
+      if(!cakupan.startsWith(awalanTahun))continue;
+      const boleh=izin.get(cakupan.slice(awalanTahun.length));
+      if(!boleh)continue;
+      if(mapelDalamKunci(kunci,semuaMapel).every(id=>boleh.has(id)))saring[kunci]=nilai;
+    }
+    hasil[koleksi]=saring;
+  }
+  return hasil;
+}
+
+function periksaGuruMapel(perubahan,session,doc){
+  const izin=izinGuruMapel(doc,session);
+  if(!izin.size)return {boleh:false,alasan:'Akun Guru Mapel ini tidak punya tugas mengajar pada semester sesi ini.'};
+  const semuaMapel=daftarIdMapel(doc);
+  const awalanTahun=`${session.academicYear}|${session.semester}|`;
+  for(const item of perubahan){
+    if(!item||typeof item.koleksi!=='string'||typeof item.kunci!=='string')
+      return {boleh:false,alasan:'Bentuk perubahan tidak dikenali.'};
+    if(item.koleksi===KOLEKSI_AKUN){
+      if(item.kunci!==session.accountId)
+        return {boleh:false,alasan:'Akun pengguna lain tidak dapat diubah dari sesi Guru.'};
+      const lama=doc?.userAccounts?.[session.accountId]||{};
+      const baru=item.nilai;
+      if(!baru||typeof baru!=='object')return {boleh:false,alasan:'Akun Guru Mapel hanya dapat dihapus Admin.'};
+      for(const medan of MEDAN_AKUN_TERKUNCI)
+        if(JSON.stringify(lama[medan]??null)!==JSON.stringify(baru[medan]??null))
+          return {boleh:false,alasan:'Tugas, nama, dan status akun Guru Mapel hanya dapat diubah Admin.'};
+      continue;
+    }
+    const cakupan=cakupanDariKunci(item.kunci);
+    if(cakupan===null)
+      return {boleh:false,alasan:`Data bersama sekolah hanya dapat diubah Admin: ${item.koleksi}.`};
+    if(!cakupan.startsWith(awalanTahun))
+      return {boleh:false,alasan:`Sesi ini masuk pada ${session.semester}, sehingga data semester lain tidak dapat diubah.`};
+    const kelas=cakupan.slice(awalanTahun.length);
+    const boleh=izin.get(kelas);
+    if(!boleh)return {boleh:false,alasan:`Rombel ${kelas} tidak termasuk tugas mengajar Anda.`};
+    /* Hanya catatan yang menyebut mapel tugasnya. Data rombel tanpa mapel (siswa, absensi,
+       catatan wali kelas) tetap milik wali kelas. */
+    const mapel=mapelDalamKunci(item.kunci,semuaMapel);
+    if(!mapel.length)return {boleh:false,alasan:`Data rombel ${kelas} selain mapel tugas Anda hanya dapat diubah wali kelasnya.`};
+    const lain=mapel.find(id=>!boleh.has(id));
+    if(lain)return {boleh:false,alasan:`Mapel ${lain} di rombel ${kelas} tidak termasuk tugas Anda.`};
+  }
+  return {boleh:true};
+}
+
 /* ------------------------------------------------------------------ OTORISASI (MENULIS) */
 
 /* Setiap perubahan diperiksa satu per satu. Satu perubahan yang tidak sah membatalkan SELURUH
    permintaan, bukan hanya perubahan itu: menerima sebagian membuat guru menyimpan sesuatu yang
    separuhnya diam-diam tidak tersimpan. */
-function periksaPerubahan(perubahan,session){
+function periksaPerubahan(perubahan,session,doc=null){
   if(!Array.isArray(perubahan)||!perubahan.length)
     return {boleh:false,alasan:'Tidak ada perubahan yang dikirim.'};
 
@@ -109,6 +210,8 @@ function periksaPerubahan(perubahan,session){
     }
     return {boleh:true};
   }
+
+  if(session.role==='teacher'&&session.guruMapel===true)return periksaGuruMapel(perubahan,session,doc);
 
   if(session.role!=='teacher'||!SET_KELAS.has(session.classId))
     return {boleh:false,alasan:'Peran atau rombel pada sesi ini tidak sah.'};
@@ -159,4 +262,4 @@ function gabungCatatanAkun(lama,baru){
 }
 
 module.exports={proyeksikan,periksaPerubahan,cakupanDariKunci,kunciDalamCakupan,
-  awalanCakupan,gabungCatatanAkun,KELAS_SAH,KOLEKSI_AKUN};
+  awalanCakupan,gabungCatatanAkun,tugasGuruMapelDariAkun,izinGuruMapel,KELAS_SAH,KOLEKSI_AKUN};

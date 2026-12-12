@@ -124,8 +124,31 @@ export const NAVIGATION=Object.freeze({
     group('teacher-account','AKUN','settings',[
       item('account-settings','Pengaturan Akun','settings','account-settings')
     ])
+  ]),
+  /* AKUN GURU MAPEL (v1.5.9), seperti Guru Mapel di e-Rapor Kemendikbud: hanya pekerjaan
+     mapelnya sendiri di rombel yang dipilih lewat Pilih Kelas. Data siswa, absensi, kegiatan,
+     catatan wali kelas, kenaikan kelas, dan cetak rapor tetap milik wali kelas. */
+  guruMapel:Object.freeze([
+    group('main','UTAMA','grid',[
+      item('dashboard','Dashboard','grid','dashboard')
+    ]),
+    group('teacher-learning','1. PEMBELAJARAN','target',[
+      item('objectives','Capaian Pembelajaran','target','objectives'),
+      item('weights','KKTP','sliders','weights'),
+      item('assessment','Penilaian','edit','assessment')
+    ]),
+    group('teacher-report','2. NILAI RAPOR','edit',[
+      item('report-input-form','Input Nilai Rapor','edit','report-input'),
+      item('report-import','Import Nilai Rapor','upload','report-import')
+    ]),
+    group('teacher-account','AKUN','settings',[
+      item('account-settings','Pengaturan Akun','settings','account-settings')
+    ])
   ])
 });
+
+/* Menu dipilih dari jenis sesi: sesi Guru Mapel berperan Guru tetapi memakai menu sendiri. */
+export function menuRoleOf(session){return session?.guruMapel===true?'guruMapel':session?.role;}
 
 export function navigationForRole(role){
   return (NAVIGATION[role]||[]).map(section=>({...section,children:section.children.map(entry=>({...entry}))}));

@@ -87,7 +87,7 @@ function panel(title,subtitle,body,extra=''){
 export function renderDashboard(session){
   const isAdmin=session.role==='admin';
   const school=getSchoolMaster();
-  const profile=isAdmin?getAdminProfile():getTeacherProfile(session.classId);
+  const profile=isAdmin?getAdminProfile():session.guruMapel?session.profile:getTeacherProfile(session.classId);
   const activeSubjects=getSubjectMapping(session).filter(subject=>subject.active).length;
   const students=listStudents(session,{classId:isAdmin?'ALL':session.classId});
   const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);

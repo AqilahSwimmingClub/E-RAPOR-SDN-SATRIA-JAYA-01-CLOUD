@@ -195,6 +195,30 @@ function waliRombelDariDataset(dataset,rombel){
   });
 }
 
+/* Pembelajaran mapel yang diampu guru SELAIN wali kelas rombelnya (v1.5.9) - kolom Guru Mapel
+   pada Data Pembelajaran e-Rapor Kemendikbud, misalnya PJOK kelas 2A oleh guru olahraga.
+   Pembelajaran Guru Kelas tidak punya mapel aplikasi, sehingga tidak ikut dengan sendirinya. */
+function pembelajaranMapelDariDataset(dataset,rombel,petaMapel){
+  const mapelLokal=new Map();
+  for(const item of petaMapel||[])for(const kode of item.candidates||[])if(!mapelLokal.has(kode))mapelLokal.set(kode,item.subjectId);
+  const wali=new Map((dataset.classes||[]).map(kelas=>[kelas.dapodikId,clean(kelas.teacherDapodikId,120)]));
+  const guruById=new Map((dataset.teachers||[]).filter(guru=>guru?.isActive!==false).map(guru=>[clean(guru.dapodikId,120),guru]));
+  const hasil=[],sudah=new Set();
+  for(const ajar of dataset.lessons||[]){
+    if(ajar?.isActive===false)continue;
+    const classId=rombel.get(ajar.classDapodikId);
+    const subjectId=mapelLokal.get(clean(ajar.subjectDapodikId,120));
+    const guruId=clean(ajar.teacherDapodikId,120);
+    const guru=guruById.get(guruId);
+    if(!classId||!subjectId||!guru||guruId===wali.get(ajar.classDapodikId))continue;
+    const kunci=`${classId}|${subjectId}|${guruId}`;
+    if(sudah.has(kunci))continue;
+    sudah.add(kunci);
+    hasil.push(Object.freeze({classId,subjectId,teacherDapodikId:guruId,name:clean(guru.name,150),nip:clean(guru.nip,40)}));
+  }
+  return hasil;
+}
+
 export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='nama'}={}){
   if(!MODE_GURU.includes(modeGuru))throw new Error('Pilihan cara memakai data guru tidak dikenal.');
   assertAdmin(session);
@@ -241,6 +265,7 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
   for(const item of students)counts[item.action]+=1;
   const daftarGuru=daftarGuruDariDataset(dataset);
   const waliRombel=modeGuru==='rombel'?waliRombelDariDataset(dataset,rombel):[];
+  const petaMapel=subjectPreview(dataset);
 
   return Object.freeze({
     previewId:newPreviewId(),
@@ -255,7 +280,8 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
     subjects:Object.freeze([...(dataset.subjects||[])].map(row)),
     lessons:Object.freeze([...(dataset.lessons||[])].map(row)),
     school:Object.freeze(schoolPreview(dataset)),
-    subjectMappings:Object.freeze(subjectPreview(dataset)),
+    subjectMappings:Object.freeze(petaMapel),
+    pembelajaranMapel:Object.freeze(pembelajaranMapelDariDataset(dataset,rombel,petaMapel)),
     extracurriculars:Object.freeze(extracurricularPreview(dataset)),
     counts:Object.freeze(counts)
   });
@@ -360,6 +386,13 @@ function applyAcceptedActions(database,session,preview,accepted){
     if(!database.dapodikSyncState||typeof database.dapodikSyncState!=='object')database.dapodikSyncState={};
     database.dapodikSyncState.daftarGuru={updatedAt:now,items:preview.daftarGuru.map(item=>({...item}))};
     counts.teachers.listed=preview.daftarGuru.length;
+  }
+  /* Pembelajaran guru mapel disimpan per periode sebagai bahan usulan Akun Guru Mapel. Tidak
+     membuat akun apa pun; Admin yang memilih di Akun Guru & Penugasan. */
+  if(Array.isArray(preview.pembelajaranMapel)&&preview.pembelajaranMapel.length){
+    if(!database.dapodikSyncState||typeof database.dapodikSyncState!=='object')database.dapodikSyncState={};
+    database.dapodikSyncState.pembelajaranMapel={...(database.dapodikSyncState.pembelajaranMapel||{}),
+      [`${session.academicYear}|${session.semester}`]:{updatedAt:now,items:preview.pembelajaranMapel.map(item=>({...item}))}};
   }
   /* Mode 'rombel': hanya baris wali kelas yang dicentang Admin yang mengisi identitas
      wali kelas. Foto, kontak, akun, password, dan penugasan mapel tidak disentuh. */

@@ -1,4 +1,4 @@
-import { flattenNavigation, navigationForRole } from '../data/navigation.js';
+import { flattenNavigation, menuRoleOf, navigationForRole } from '../data/navigation.js';
 import { clearSession } from '../services/auth.js';
 import { icon } from './icons.js';
 import { el, escapeHtml } from './dom.js';
@@ -49,10 +49,10 @@ function classPicker(session){
 }
 
 export function renderLayout({session,route,onNavigate,onLogout,onSwitchClass=null,content,licenseNotice=null}){
-  const groups=navigationForRole(session.role);
-  const menu=flattenNavigation(session.role);
+  const groups=navigationForRole(menuRoleOf(session));
+  const menu=flattenNavigation(menuRoleOf(session));
   const school=getSchoolMaster();
-  const bacaProfil=()=>session.role==='admin'?getAdminProfile():getTeacherProfile(session.classId);
+  const bacaProfil=()=>session.role==='admin'?getAdminProfile():session.guruMapel?session.profile:getTeacherProfile(session.classId);
   const profile=bacaProfil();
   const activeTitle=menu.find(item=>item.route===route)?.label||humanize(route);
   const backButton=route!=='dashboard'?'<button class="btn btn-light btn-small global-back" type="button" data-back aria-label="Kembali">← <span>Kembali</span></button>':'';
@@ -69,7 +69,7 @@ export function renderLayout({session,route,onNavigate,onLogout,onSwitchClass=nu
     <main class="main">
       <header class="topbar">
         <div class="topbar-left"><button class="mobile-menu" data-menu aria-label="Buka menu">${icon('menu',21)}</button>${backButton}<div><div class="page-title">${activeTitle}</div><div class="page-sub">${school.name}</div></div></div>
-        <div class="topbar-right"><button class="tombol-tema" type="button" data-tema-buka aria-label="Tema Tampilan" title="Tema Tampilan">${icon('palette',19)}</button>${classPicker(session)}<div class="semester-chip">${session.semester}</div><div class="profile-mini" data-profile-mini>${profileAvatar(profile)}<div class="profile-text"><strong>${profile.name}</strong><span>${session.role==='teacher'?`Kelas ${session.classId}`:session.academicYear}</span></div></div></div>
+        <div class="topbar-right"><button class="tombol-tema" type="button" data-tema-buka aria-label="Tema Tampilan" title="Tema Tampilan">${icon('palette',19)}</button>${classPicker(session)}<div class="semester-chip">${session.semester}</div><div class="profile-mini" data-profile-mini>${profileAvatar(profile)}<div class="profile-text"><strong>${profile.name}</strong><span>${session.guruMapel?`Guru Mapel · Kelas ${session.classId}`:session.role==='teacher'?`Kelas ${session.classId}`:session.academicYear}</span></div></div></div>
       </header>
       <div class="content" data-content>${licenseNotice?`<div class="license-banner" role="status">${escapeHtml(licenseNotice)}</div>`:''}</div>
       <footer class="footer">${escapeHtml(FOOTER_CREDIT)}</footer>
