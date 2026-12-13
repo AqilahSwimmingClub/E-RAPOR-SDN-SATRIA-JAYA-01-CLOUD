@@ -34,11 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.15 uses versionCode 154 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.15');
-  assert.equal(VERSION_CODE,154);
+test('release v1.5.16 uses versionCode 155 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.16');
+  assert.equal(VERSION_CODE,155);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.16: Adapter Dapodik menangkap Kurikulum rombel, Jenis PTK guru, dan Sub Pembelajaran
+       (team teaching), menyamakan tarikan dengan e-Rapor resmi.
      Rilis 1.5.15: License Center - pesan lama di atas halaman dihapus setiap tindakan baru;
        versi yang sudah dihapus/diubah dari tab lain dijelaskan lalu daftar dimuat ulang.
        Masih 1.5.15: confirm/prompt/alert bawaan peramban diganti dialog di dalam halaman (Terbitkan/
@@ -398,10 +400,10 @@ test('release v1.5.15 uses versionCode 154 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.15-LICENSE-CENTER-VERSI');
+  assert.equal(BUILD_TAG,'1.5.16-TARIKAN-DAPODIK');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.14',versionCode:153});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.15',versionCode:154});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

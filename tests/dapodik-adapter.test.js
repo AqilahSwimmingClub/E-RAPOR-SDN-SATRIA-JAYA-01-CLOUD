@@ -65,24 +65,51 @@ test('Sekolah, guru, rombel, mapel, dan pembelajaran dinormalkan dengan peta kol
   const data=normalizeDapodikDataset({
     school:sekolah,
     students:[],
-    teachers:[{ptk_id:'ptk-1',nama:'Ibu Sri',nip:'19800101',jenis_kelamin:'P'}],
-    classes:[{rombongan_belajar_id:'r1',nama:'5B',tingkat_pendidikan_id:'5',ptk_id:'ptk-1'}],
+    teachers:[{ptk_id:'ptk-1',nama:'Ibu Sri',nip:'19800101',jenis_kelamin:'P',jenis_ptk_id_str:'Guru Kelas'}],
+    classes:[{rombongan_belajar_id:'r1',nama:'5B',tingkat_pendidikan_id:'5',ptk_id:'ptk-1',kurikulum_id:'29',kurikulum_id_str:'Merdeka'}],
     subjects:[{mata_pelajaran_id:'mp-1',nama:'Matematika'}],
     lessons:[{pembelajaran_id:'pb-1',rombongan_belajar_id:'r1',mata_pelajaran_id:'mp-1',ptk_id:'ptk-1'}]
   });
   assert.equal(data.teachers[0].dapodikId,'ptk-1');
   assert.equal(data.teachers[0].name,'Ibu Sri');
   assert.equal(data.teachers[0].nip,'19800101');
+  assert.equal(data.teachers[0].jenisPtk,'Guru Kelas');
   assert.equal(data.classes[0].dapodikId,'r1');
   assert.equal(data.classes[0].name,'5B');
   assert.equal(data.classes[0].grade,5);
   assert.equal(data.classes[0].teacherDapodikId,'ptk-1');
+  assert.equal(data.classes[0].curriculumId,'29');
+  assert.equal(data.classes[0].curriculum,'Merdeka');
   assert.equal(data.subjects[0].dapodikId,'mp-1');
   assert.equal(data.subjects[0].name,'Matematika');
   assert.equal(data.lessons[0].dapodikId,'pb-1');
   assert.equal(data.lessons[0].classDapodikId,'r1');
   assert.equal(data.lessons[0].subjectDapodikId,'mp-1');
   assert.equal(data.lessons[0].teacherDapodikId,'ptk-1');
+  assert.equal(data.lessons[0].parentLessonDapodikId,'');
+  assert.equal(data.lessons[0].isSubLesson,false);
+});
+
+test('Adapter menangkap Kurikulum, Jenis PTK, dan Sub Pembelajaran seperti e-Rapor resmi',()=>{
+  const data=normalizeDapodikDataset({
+    school:sekolah,students:[],subjects:[{mata_pelajaran_id:'mp-1',nama:'Matematika'}],
+    teachers:[
+      {ptk_id:'ptk-1',nama:'Ibu Sri',jenis_kelamin:'P',jenis_ptk_id_str:'Guru Kelas'},
+      {ptk_id:'ptk-2',nama:'Pak Budi',jenis_kelamin:'L',jenis_ptk:'Guru Mapel'}
+    ],
+    classes:[{rombongan_belajar_id:'r1',nama:'5B',tingkat_pendidikan_id:'5',ptk_id:'ptk-1',kurikulum_id:'29',kurikulum_id_str:'Merdeka'}],
+    /* Satu mapel diajar dua guru: pembelajaran utama + sub pembelajaran yang menginduk padanya. */
+    lessons:[
+      {pembelajaran_id:'pb-1',rombongan_belajar_id:'r1',mata_pelajaran_id:'mp-1',ptk_id:'ptk-1'},
+      {pembelajaran_id:'pb-2',rombongan_belajar_id:'r1',mata_pelajaran_id:'mp-1',ptk_id:'ptk-2',induk_pembelajaran_id:'pb-1'}
+    ]
+  });
+  assert.deepEqual(data.teachers.map(g=>g.jenisPtk),['Guru Kelas','Guru Mapel']);
+  assert.equal(data.classes[0].curriculum,'Merdeka');
+  const sub=data.lessons.find(l=>l.dapodikId==='pb-2');
+  assert.equal(sub.parentLessonDapodikId,'pb-1');
+  assert.equal(sub.isSubLesson,true);
+  assert.equal(data.lessons.find(l=>l.dapodikId==='pb-1').isSubLesson,false);
 });
 
 test('normalizeSchool menolak sekolah tanpa NPSN dan hanya menyimpan kolom yang dipakai',()=>{
