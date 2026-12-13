@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const root=new URL('../',import.meta.url);
 const read=path=>readFileSync(new URL(path,root),'utf8');
@@ -19,7 +20,9 @@ test('Download Template Nilai Rapor memakai saveFile (berfungsi di Android dan W
 });
 
 test('Tidak ada unduhan blob mentah di luar file-io.js (tidak berfungsi di WebView Android/Electron)',()=>{
-  const pelanggar=semuaJs(new URL('src/',root).pathname)
+  /* fileURLToPath, bukan .pathname: di Windows .pathname menghasilkan '/C:/...' yang tidak dapat dibaca.
+     Garis miring juga diseragamkan karena join() memakai '\\' di Windows. */
+  const pelanggar=semuaJs(fileURLToPath(new URL('src/',root))).map(p=>p.replace(/\\/g,'/'))
     .filter(p=>!p.endsWith('services/file-io.js'))
     .filter(p=>/createObjectURL|\.download=/.test(readFileSync(p,'utf8')));
   assert.deepEqual(pelanggar,[]);

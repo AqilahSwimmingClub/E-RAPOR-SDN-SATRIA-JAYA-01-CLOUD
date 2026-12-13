@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { GIT } from './helpers/git.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { VERSION_CODE } from '../src/data/version.js';
@@ -58,7 +59,7 @@ test('8b. Keempat secret diperiksa lebih dulu dengan pesan yang menunjuk secret 
   assert.match(bagian,/keytool -list -v .*grep -i 'SHA256:'/);assert.match(bagian,/-storepass "\$STORE_PASSWORD"/);
 });
 
-test('8c. gradlew dapat dijalankan di runner Linux',()=>{const mode=execFileSync('git',['ls-files','-s','android/gradlew'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split(/\s+/)[0];assert.equal(mode,'100755');assert.match(alur(),/chmod \+x gradlew\n          \.\/gradlew --no-daemon assembleRelease/);});
+test('8c. gradlew dapat dijalankan di runner Linux',()=>{const mode=execFileSync(GIT,['ls-files','-s','android/gradlew'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split(/\s+/)[0];assert.equal(mode,'100755');assert.match(alur(),/chmod \+x gradlew\n          \.\/gradlew --no-daemon assembleRelease/);});
 
 test('9. APK diperiksa tanda tangan dan versinya, lalu diunggah dengan nama berversi',()=>{const t=alur();assert.match(t,/apksigner" verify --print-certs/);assert.match(t,/aapt" dump badging/);assert.match(t,/E-Rapor-SD-v\$VERSI\.apk/);assert.match(t,/if-no-files-found: error/);});
 

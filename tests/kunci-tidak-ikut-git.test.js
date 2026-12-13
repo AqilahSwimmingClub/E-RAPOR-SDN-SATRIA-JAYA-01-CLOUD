@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { GIT } from './helpers/git.js';
 import { fileURLToPath } from 'node:url';
 
 /* Repository ini publik. Bila keystore, signing.properties, atau catatan password ikut ter-commit,
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
    apa pun sempat terkirim. */
 
 const akar=fileURLToPath(new URL('../',import.meta.url));
-const git=(...argumen)=>execFileSync('git',argumen,{cwd:akar,encoding:'utf8'});
+const git=(...argumen)=>execFileSync(GIT,argumen,{cwd:akar,encoding:'utf8'});
 
 /* Berkas rahasia dikenali dari bentuk namanya, bukan dari daftar nama tetap, supaya salinan
    seperti "erapor-release (1).jks" atau "secret-base64.txt" ikut tertangkap. */

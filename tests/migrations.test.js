@@ -34,11 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.11 uses versionCode 150 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.11');
-  assert.equal(VERSION_CODE,150);
+test('release v1.5.12 uses versionCode 151 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.12');
+  assert.equal(VERSION_CODE,151);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.12: seluruh test juga lulus di laptop Windows (git dicari otomatis bila tidak ada di PATH,
+       jalur folder Windows di test unduhan blob diperbaiki, perintah npm run test:siapkan).
      Rilis 1.5.11: Input Nilai Rapor ala e-Rapor Kemendikbud - nilai + centang ketercapaian TP (Optimal /
        Perlu Peningkatan) atau deskripsi Capaian Tertinggi/Terendah; template impor berkolom TP + Validasi Nilai;
        menu Cek Nilai/Deskripsi Rapor dengan Hapus Semua; dasbor Rincian Kerja Utama.
@@ -384,10 +386,10 @@ test('release v1.5.11 uses versionCode 150 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.11-RAPOR-ALA-KEMENDIKBUD');
+  assert.equal(BUILD_TAG,'1.5.12-UJI-LENGKAP-WINDOWS');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.10',versionCode:149});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.11',versionCode:150});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
