@@ -248,7 +248,7 @@ function mount(requestedRoute){
    halaman untuk menyimpannya adalah menu KKTP milik Guru. Menutupnya sebelum aktivasi membuat
    Admin tidak pernah bisa menekan Aktifkan - butir itu tertahan selamanya. */
 const pengingatSelaras=new Set();
-const RUTE_RAPOR=new Set(['report-input','report-import','homeroom-note','promotion-input','print-report','print-ledger','print-supplement']);
+const RUTE_RAPOR=new Set(['report-input','report-import','saved-scores','saved-descriptions','homeroom-note','promotion-input','print-report','print-ledger','print-supplement']);
 const TEACHER_ALWAYS_OPEN_ROUTES=new Set(['dashboard','profile','account-settings','backup','objectives','weights','about-updates']);
 
 /* Gerbang penugasan memakai daftar yang LEBIH SEMPIT. Capaian Pembelajaran dibiarkan terbuka

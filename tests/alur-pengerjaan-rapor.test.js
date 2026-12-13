@@ -46,7 +46,8 @@ test('E. tidak ada fungsi lain yang hilang: semua route lama (kecuali duplikat) 
     'transcript-settings','transcript-number-import','transcript-input','transcript-import','transcript-print','lan-server','backup','account-settings','about-updates'])
     assert.ok(admin.includes(r),r);
   assert.equal(admin.length,30);
-  assert.equal(rute('teacher').length,20,'menu Guru tidak berkurang');
+  /* v1.5.11: + Cek Nilai Rapor dan Cek Deskripsi Rapor (Nilai Tersimpan, seperti Kemendikbud). */
+  assert.equal(rute('teacher').length,22,'menu Guru tidak berkurang');
 });
 
 const siswa=(o={})=>({categories:{identity:true,religion:true,scores:true,descriptions:true,attendance:true,homeroomNote:true,...o}});

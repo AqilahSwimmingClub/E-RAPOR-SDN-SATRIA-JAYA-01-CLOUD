@@ -113,6 +113,8 @@ export const NAVIGATION=Object.freeze({
     group('teacher-report','5. OLAH RAPOR','edit',[
       item('report-input-form','Input Nilai Rapor','edit','report-input'),
       item('report-import','Import Nilai Rapor','upload','report-import'),
+      item('saved-scores','Cek Nilai Rapor','check','saved-scores'),
+      item('saved-descriptions','Cek Deskripsi Rapor','file','saved-descriptions'),
       item('homeroom-note','Catatan Wali Kelas','edit','homeroom-note'),
       item('promotion-input','Kenaikan Kelas','check','promotion-input')
     ]),
@@ -137,9 +139,21 @@ export const NAVIGATION=Object.freeze({
       item('weights','KKTP','sliders','weights'),
       item('assessment','Penilaian','edit','assessment')
     ]),
-    group('teacher-report','2. NILAI RAPOR','edit',[
+    /* v1.5.14: dikelompokkan persis seperti menu akun guru bidang e-Rapor Kemendikbud:
+       Input Nilai Rapor (Input, Import), Nilai Tersimpan (Cek Nilai, Cek Deskripsi), Cek Penilaian. */
+    group('teacher-report','2. INPUT NILAI RAPOR','edit',[
       item('report-input-form','Input Nilai Rapor','edit','report-input'),
       item('report-import','Import Nilai Rapor','upload','report-import')
+    ]),
+    group('teacher-saved','3. NILAI TERSIMPAN','check',[
+      item('saved-scores','Cek Nilai Rapor','check','saved-scores'),
+      item('saved-descriptions','Cek Deskripsi Rapor','file','saved-descriptions')
+    ]),
+    /* v1.5.13: Cek Penilaian seperti akun guru bidang e-Rapor Kemendikbud. */
+    group('teacher-check','4. CEK PENILAIAN','activity',[
+      item('teacher-status','Status Penilaian','check','teacher-status'),
+      item('teacher-achievement','Capaian Nilai Rapor','activity','teacher-achievement'),
+      item('teacher-score-graph','Grafik Nilai Rapor','activity','teacher-score-graph')
     ]),
     group('teacher-account','AKUN','settings',[
       item('account-settings','Pengaturan Akun','settings','account-settings')

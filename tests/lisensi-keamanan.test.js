@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { GIT } from './helpers/git.js';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { startTestServer } from './helpers/license-server.js';
@@ -69,7 +70,7 @@ test('32. Rahasia server dan password pemilik tidak pernah ditanam di kode',()=>
     assert.ok(abaikan.includes(jalur),`${jalur} diabaikan Git`);
   for(const jalur of ['server/.env','server/secrets/license-signing-key.pem'])
     assert.equal(existsSync(new URL(jalur,root)),false,`${jalur} tidak ikut ter-commit`);
-  const terlacak=execFileSync('git',['ls-files'],{cwd:fileURLToPath(root),encoding:'utf8'});
+  const terlacak=execFileSync(GIT,['ls-files'],{cwd:fileURLToPath(root),encoding:'utf8'});
   for(const pola of [/server\/\.env$/m,/server\/secrets\//,/\.pem$/m])
     assert.doesNotMatch(terlacak,pola,`tidak ada berkas rahasia yang dilacak Git (${pola})`);
 });

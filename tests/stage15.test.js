@@ -6,7 +6,8 @@ import { saveAttendance } from '../src/services/attendance.js';
 import { createExtracurricular, saveHomeroomNote } from '../src/services/completeness.js';
 import { generateReportDescription, saveReportDescription } from '../src/services/descriptions.js';
 import { getDocumentIdentity, getLeger, getReportDocument, legerWorkbookBytes, legerWorkbookRows } from '../src/services/documents.js';
-import { readWorkbookRows } from '../src/services/excel.js';
+import { readWorkbookRows, singkatanMapel } from '../src/services/excel.js';
+import * as XLSX from '../assets/vendor/xlsx.mjs';
 import { createLearningObjective } from '../src/services/objectives.js';
 import { getSchoolMaster, saveSchoolMaster } from '../src/services/master.js';
 import { savePrintSettings } from '../src/services/print-settings.js';
@@ -76,7 +77,34 @@ test('Workbook leger mengikuti judul, identitas sekolah, dan baris rekap referen
   assert.equal(rows.at(-1)[0],'RATA-RATA MAPEL');
   const bytes=legerWorkbookBytes(teacher);
   assert.equal(String.fromCharCode(...new Uint8Array(bytes).slice(0,2)),'PK');
-  assert.equal(readWorkbookRows(bytes)[4][0],'NO');
+  /* v1.5.13: berkas Excel berbentuk leger e-Rapor Kemendikbud. */
+  const lembar=readWorkbookRows(bytes);
+  assert.equal(lembar[0][0],`LEGER NILAI RAPOR SISWA TAHUN PELAJARAN ${ACADEMIC_YEAR} GANJIL`);
+  assert.deepEqual([lembar[1][0],lembar[1][2]],['SEKOLAH',`:  ${getSchoolMaster().name}`]);
+  assert.deepEqual([lembar[2][0],lembar[2][2]],['Kelas',':  Kelas 6A']);
+  assert.deepEqual(lembar[3].slice(0,5),['NO','NAMA SISWA','NISN','NIS','MATA PELAJARAN']);
+  const n=getLeger(teacher).subjects.length;
+  assert.equal(lembar[3][4+n],'Ketidakhadiran');
+  assert.deepEqual(lembar[6].slice(4+n,7+n),['Sakit','Izin','Alpa']);
+  assert.deepEqual(lembar[4].slice(4,4+n),getLeger(teacher).subjects.map(s=>singkatanMapel(s.name)));
+  assert.equal(lembar[7][0],1);assert.equal(lembar[7][1],'Siswa Tahap 1');
+  assert.equal(lembar[7][2],'3127883731','NISN tetap teks');assert.equal(lembar[7][4+n],1,'1 hari sakit');
+  const ket=lembar.findIndex(r=>r[0]==='KETERANGAN MAPEL :');
+  assert.equal(ket,7+1+1,'satu baris kosong setelah data');
+  assert.equal(lembar[ket+1][1],`${singkatanMapel(getLeger(teacher).subjects[0].name)} : ${getLeger(teacher).subjects[0].name}`);
+  const wb=XLSX.read(bytes,{type:'array'});
+  assert.deepEqual(wb.SheetNames,['Worksheet','Rekap']);
+  const gabung=wb.Sheets.Worksheet['!merges'].map(m=>XLSX.utils.encode_range(m));
+  for(const ref of ['A4:A7','B4:B7','C4:C7','D4:D7','E4:'+XLSX.utils.encode_col(3+n)+'4','E5:E7'])assert.ok(gabung.includes(ref),ref);
+  assert.equal(XLSX.utils.sheet_to_json(wb.Sheets.Rekap,{header:1})[4].at(-4),'RANK');
+});
+
+test('Singkatan mapel leger mengikuti e-Rapor Kemendikbud',()=>{
+  assert.equal(singkatanMapel('Pendidikan Agama Islam dan Budi Pekerti'),'PAIDBP');
+  assert.equal(singkatanMapel('Ilmu Pengetahuan Alam dan Sosial (IPAS)'),'IPADSI');
+  assert.equal(singkatanMapel('Pendidikan Jasmani, Olahraga, dan Kesehatan'),'PJODK');
+  assert.equal(singkatanMapel('Bahasa Indonesia'),'BI');
+  assert.equal(singkatanMapel('Matematika'),'MAT');
 });
 
 test('Identitas sekolah lengkap tersimpan dan dipakai halaman Perlengkapan',()=>{

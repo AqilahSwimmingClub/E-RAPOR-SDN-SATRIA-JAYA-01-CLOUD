@@ -8,6 +8,7 @@ import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services
 import { getSubjectMapping } from '../services/storage.js';
 import { salamWaktu } from '../services/theme.js';
 import { listStudents } from '../services/students.js';
+import { rekapGuruMapel } from '../services/dasbor-guru-mapel.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
 import { icon } from '../ui/icons.js';
 import { el, escapeHtml } from '../ui/dom.js';
@@ -67,6 +68,25 @@ function donut(parts){
   return `<div class="dash-donut-wrap"><svg class="dash-donut" viewBox="0 0 42 42" role="img" aria-label="Rekap kehadiran"><circle class="dash-donut-track" cx="21" cy="21" r="15.9155"/>${segments}<text class="dash-donut-total" x="21" y="20.5" text-anchor="middle">${total}</text><text class="dash-donut-cap" x="21" y="25" text-anchor="middle">catatan</text></svg><ul class="dash-legend">${parts.map(part=>`<li><i class="dash-dot-${part.tone}"></i>${escapeHtml(part.name)}<b>${part.value}</b></li>`).join('')}</ul></div>`;
 }
 
+/* RINCIAN KERJA UTAMA (v1.5.11), seperti dasbor e-Rapor Kemendikbud: tabel No · Jenis Kegiatan ·
+   Status Pekerjaan · Progress, lalu satu batang "Progres Kerja Utama". Isinya langkah yang sama
+   dengan Alur Pengerjaan Rapor, sehingga statusnya selalu sama dengan panel itu. */
+const STATUS_KERJA=Object.freeze({selesai:'Sudah dikerjakan',siap:'Sudah dikerjakan',proses:'Sedang dikerjakan',belum:'Belum dikerjakan',tunggu:'Belum dikerjakan',opsional:'Opsional',info:'Periksa'});
+export function rincianKerjaUtama(langkah){
+  const baris=langkah.map((item,index)=>{
+    const progres=item.status==='selesai'||item.status==='siap'?100:item.status==='proses'?item.persen||0:0;
+    return {no:index+1,judul:item.judul,route:item.route,status:item.status,label:STATUS_KERJA[item.status]||'',progres,dihitung:!['opsional','info'].includes(item.status)};
+  });
+  const dihitung=baris.filter(item=>item.dihitung);
+  const total=dihitung.length?Math.round(dihitung.reduce((jumlah,item)=>jumlah+item.progres,0)/dihitung.length):0;
+  return {baris,total};
+}
+function panelRincianKerja(langkah,isAdmin){
+  const {baris,total}=rincianKerjaUtama(langkah);
+  const peran=isAdmin?'Administrator':'Guru dan Wali Kelas';
+  return `<article class="dash-panel rincian-kerja-panel" data-rincian-kerja><div class="dash-panel-head"><div><h3>Rincian Kerja Utama ${peran}</h3><p>Progres Kerja Utama ${peran}: <strong>${total}%</strong></p></div><span class="dash-chip">${total}%</span></div><div class="bar rincian-kerja-total"><span style="width:${total}%"></span></div><div class="table-scroll"><table class="data-table rincian-kerja-table"><thead><tr><th>No</th><th>Jenis Kegiatan ${peran}</th><th>Status Pekerjaan</th><th>Progress</th></tr></thead><tbody>${baris.map(item=>`<tr data-alur-route="${escapeHtml(item.route)}"><td>${item.no}</td><td>${escapeHtml(item.judul)}</td><td><span class="badge ${item.progres>=100?'badge-active':item.dihitung?'badge-inactive':''}">${escapeHtml(item.label)}</span></td><td>${item.dihitung?`<div class="bar"><span style="width:${item.progres}%"></span></div><small>${item.progres}%</small>`:'<small class="muted">—</small>'}</td></tr>`).join('')}</tbody></table></div></article>`;
+}
+
 /* Panel Alur Pengerjaan Rapor (v1.4.58): langkah bernomor sesuai urutan menu, dengan status dari
    data tersimpan. Setiap langkah adalah tombol yang membuka menunya. */
 function panelAlur(langkah,isAdmin){
@@ -84,7 +104,25 @@ function panel(title,subtitle,body,extra=''){
   return `<article class="dash-panel"><div class="dash-panel-head"><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(subtitle)}</p></div>${extra}</div>${body}</article>`;
 }
 
+/* Dasbor akun Guru Mapel (v1.5.13), seperti dasbor guru bidang e-Rapor Kemendikbud: sapaan,
+   Rekap Data, lalu Status Kerja Guru dengan dua pekerjaan utama. Absensi, catatan wali kelas, dan
+   kelengkapan rapor kelas tidak ditampilkan karena bukan pekerjaan guru mapel. */
+function renderDashboardGuruMapel(session){
+  const school=getSchoolMaster();const rekap=rekapGuruMapel(session);const nama=session.profile?.name||session.displayName||'Guru Mapel';
+  const kartu=[['Rombel',rekap.rombel,'school',TONES[0]],['Siswa',rekap.siswa,'users',TONES[1]],['Mapel',rekap.mapel,'book',TONES[2]],['Pembelajaran',rekap.pembelajaran,'target',TONES[3]]]
+    .map(([label,nilai,ikon,tone])=>stat(label,nilai,ikon,label==='Pembelajaran'?'Mapel × rombel yang diampu':label==='Rombel'?'Pilih Kelas di atas untuk berpindah':'Pada semester aktif',tone)).join('');
+  const baris=rekap.kerja.map(item=>`<tr data-alur-route="${escapeHtml(item.route)}"><td>${item.no}</td><td>${escapeHtml(item.judul)}</td><td><span class="badge ${item.sudah?'badge-active':'badge-inactive'}">${item.sudah?'Sudah dikerjakan':'Belum dikerjakan'}</span></td><td><div class="bar"><span style="width:${Math.min(100,item.progres)}%"></span></div><small>${item.progres}%</small></td></tr>`).join('');
+  const root=el(`<div class="dash dash-guru-mapel">
+    <section class="card dash-selamat" data-selamat-guru-mapel><div class="dash-selamat-ikon">${icon('shield',22)}</div><div><h3>Selamat Datang di Halaman Guru Mapel, Aplikasi e-Rapor</h3><p>Anda sedang login sebagai Guru Mapel (${escapeHtml(nama)}) pada ${escapeHtml(school.name||'sekolah')}, Semester ${escapeHtml(session.semester)}.</p></div></section>
+    <section class="dash-panel-grid dash-panel-grid-wide"><article class="dash-panel"><div class="dash-panel-head"><div><h3>Rekap Data</h3><p>Rombel dan mapel yang ditugaskan Admin kepada Anda.</p></div></div><div class="dash-stat-grid">${kartu}</div></article></section>
+    <section class="dash-panel-grid dash-panel-grid-wide"><article class="dash-panel rincian-kerja-panel" data-rincian-kerja><div class="dash-panel-head"><div><h3>Status Kerja Guru Mapel</h3><p>Rincian Kerja Utama Guru Mapel. Ketuk satu baris untuk membuka menunya.</p></div><span class="dash-chip">${rekap.total}%</span></div><div class="table-scroll"><table class="data-table rincian-kerja-table"><thead><tr><th>No</th><th>Jenis Kegiatan Guru Mapel</th><th>Status Pekerjaan</th><th>Progress</th></tr></thead><tbody>${baris}</tbody></table></div><p class="rincian-kerja-label">Progres Kerja Utama Guru Mapel: <strong>${rekap.total}%</strong></p><div class="bar rincian-kerja-total"><span style="width:${Math.min(100,rekap.total)}%"></span></div></article></section>
+  </div>`);
+  root.querySelectorAll('[data-alur-route]').forEach(tombol=>{tombol.onclick=()=>{location.hash=tombol.dataset.alurRoute;};});
+  return root;
+}
+
 export function renderDashboard(session){
+  if(session?.guruMapel===true)return renderDashboardGuruMapel(session);
   const isAdmin=session.role==='admin';
   const school=getSchoolMaster();
   const profile=isAdmin?getAdminProfile():session.guruMapel?session.profile:getTeacherProfile(session.classId);
@@ -185,6 +223,7 @@ export function renderDashboard(session){
       <div class="dash-hero-gauges">${gauges.join('')}</div>
     </section>
     <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-alur">${panelAlur(langkah,isAdmin)}</section>
+    <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-rincian">${panelRincianKerja(langkah,isAdmin)}</section>
     <section class="dash-stat-grid dash-bagian-angka">${stats.join('')}</section>
     <section class="dash-panel-grid dash-bagian-grafik">${chartPanel}${listPanel}</section>
     <section class="dash-panel-grid dash-panel-grid-wide dash-bagian-samping">${sidePanel}</section>

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { GIT } from './helpers/git.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { VERSION_CODE } from '../src/data/version.js';
@@ -58,7 +59,7 @@ test('8b. Keempat secret diperiksa lebih dulu dengan pesan yang menunjuk secret 
   assert.match(bagian,/keytool -list -v .*grep -i 'SHA256:'/);assert.match(bagian,/-storepass "\$STORE_PASSWORD"/);
 });
 
-test('8c. gradlew dapat dijalankan di runner Linux',()=>{const mode=execFileSync('git',['ls-files','-s','android/gradlew'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split(/\s+/)[0];assert.equal(mode,'100755');assert.match(alur(),/chmod \+x gradlew\n          \.\/gradlew --no-daemon assembleRelease/);});
+test('8c. gradlew dapat dijalankan di runner Linux',()=>{const mode=execFileSync(GIT,['ls-files','-s','android/gradlew'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split(/\s+/)[0];assert.equal(mode,'100755');assert.match(alur(),/chmod \+x gradlew\n          \.\/gradlew --no-daemon assembleRelease/);});
 
 test('9. APK diperiksa tanda tangan dan versinya, lalu diunggah dengan nama berversi',()=>{const t=alur();assert.match(t,/apksigner" verify --print-certs/);assert.match(t,/aapt" dump badging/);assert.match(t,/E-Rapor-SD-v\$VERSI\.apk/);assert.match(t,/if-no-files-found: error/);});
 
@@ -82,4 +83,16 @@ test('13. Panduan menaikkan versi menyebut seluruh berkas yang harus ikut beruba
   assert.match(doc,/`APP_SCHEMA_VERSION` \*\*jangan\*\* diubah/,'panduan melarang mengubah schema tanpa alasan');
   assert.match(doc,/apk-android-v\d+\.\d+\.\d+/,'panduan memberi contoh nama artifact berversi');
   assert.ok(VERSION_CODE>0);
+});
+
+/* v1.5.13: `npm test` menyiapkan sendiri hasil rakitan seperti GitHub, sehingga di laptop tidak
+   ada test yang gagal hanya karena dist/aset Android/iOS atau node_modules belum disiapkan. */
+test('8d. npm test menjalankan persiapan otomatis (pretest) yang sama dengan langkah GitHub',()=>{
+  const paket=JSON.parse(readFileSync(new URL('package.json',root),'utf8'));
+  assert.equal(paket.scripts.pretest,'node scripts/siapkan-uji.mjs');
+  const skrip=readFileSync(new URL('scripts/siapkan-uji.mjs',root),'utf8');
+  for(const langkah of ["'ci'","scripts/build-web.mjs","'sync','android'","'copy','ios'"])assert.ok(skrip.includes(langkah),langkah);
+  assert.match(skrip,/process\.env\.CI==='true'/,'dilewati di GitHub karena alur kerja sudah menyiapkannya');
+  assert.match(skrip,/existsSync\(new URL\('\.\.\/node_modules\/'/,'npm ci hanya bila node_modules belum ada');
+  assert.match(alur(),/npm run build\n\s+npx cap sync android\n\s+npx cap copy ios/);
 });

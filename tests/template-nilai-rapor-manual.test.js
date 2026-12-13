@@ -145,7 +145,65 @@ test('12. PATEN: kolom Nama Siswa selalu ada di kolom B, di samping Nilai Manual
   siswa.forEach((s,i)=>assert.equal(baris[i+1].split(',')[1],s.name,`baris ${i+2} memuat nama ${s.name}`));
   /* Nama berkas berbeda dari template lama, sehingga tidak tertukar saat dibuka. */
   const nama=reportTemplateFileName(session,'mtk',new Date(2026,11,4,9,5));
-  assert.equal(nama,`TEMPLATE-NILAI-RAPOR-NAMA-SISWA-5B-mtk-GANJIL-${ACADEMIC_YEAR.replace('/','-')}-20261204-0905.csv`);
+  assert.equal(nama,`TEMPLATE-NILAI-RAPOR-NAMA-SISWA-5B-mtk-GANJIL-${ACADEMIC_YEAR.replace('/','-')}-20261204-0905.xlsx`);
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(new URL('../CLAUDE.md',import.meta.url),'utf8'),/kolom Nama Siswa wajib tetap ada/);
+});
+
+/* v1.5.10: yang diunduh guru adalah Excel berformat (seperti format impor Kemendikbud). */
+test('13. Template Excel rapi: judul, tabel bergaris, Nama Siswa di kolom B, NISN tetap teks, dan dapat diimpor kembali',async()=>{
+  const XLSX=await import('../assets/vendor/xlsx.mjs');
+  const { reportTemplateXlsx, reportImportText } = await import('../src/services/report-import.js');
+  const {session,siswa}=siapkan();
+  const bytes=reportTemplateXlsx(session,'mtk');
+  const wb=XLSX.read(bytes,{type:'array',cellStyles:true});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  assert.equal(wb.SheetNames[0],'Nilai Rapor');
+  assert.match(ws.A1.v,/^FORMAT IMPORT NILAI RAPOR MATEMATIKA - KELAS 5B$/);
+  assert.match(ws.A2.v,/Ganjil/);
+  assert.deepEqual(['A3','B3','C3','D3','E3'].map(a=>ws[a].v),['No','Nama Siswa','NIS','NISN','Nilai Rapor']);
+  /* Seperti format Kemendikbud: kolom ketercapaian per TP, lalu VALIDASI NILAI. */
+  const { daftarTpMapel } = await import('../src/services/ketercapaian-tp.js');
+  const tp=daftarTpMapel(session,'mtk');const n=tp.length;
+  assert.ok(n>=2);
+  const huruf=i=>XLSX.utils.encode_col(i);
+  assert.deepEqual(tp.map((_,i)=>ws[huruf(5+i)+'3'].v),tp.map(item=>item.kode));
+  assert.equal(ws[huruf(5+n)+'3'].v,'Validasi Nilai');
+  assert.equal(wb.SheetNames[1],'Daftar TP');assert.equal(wb.Sheets['Daftar TP'].B4.v,tp[0].teks);
+  assert.equal(ws.B4.v,'Andi Saputra');
+  assert.equal(ws.D4.t,'s');assert.equal(ws.D4.v,'0051234567','nol di depan NISN tidak hilang');
+  assert.deepEqual(ws['!cols'].slice(6+n).map(c=>Boolean(c.hidden)),[true,true,true,true],'kolom identitas disembunyikan');
+  assert.ok(ws['!merges'].some(m=>m.s.r===0&&m.e.c===5+n),'judul digabung selebar tabel');
+  const zip=XLSX.CFB.read(bytes,{type:'array'});
+  const isiBerkas=jalur=>new TextDecoder().decode(zip.FileIndex[zip.FullPaths.findIndex(p=>p.endsWith(`/${jalur}`))].content);
+  const lembar=isiBerkas('xl/worksheets/sheet1.xml');
+  assert.match(lembar,/state="frozen"/);assert.match(lembar,/<dataValidation type="decimal"[^>]*sqref="E4:E6"><formula1>0<\/formula1><formula2>100<\/formula2>/);
+  assert.match(isiBerkas('xl/styles.xml'),/FF4F81BD/);
+  assert.match(lembar,/<dataValidation type="list"[^>]*sqref="F4:F6"><formula1>"Optimal,Perlu Peningkatan"<\/formula1>/);
+  assert.match(lembar,/<f>IF\(E4=&quot;&quot;/);
+  /* Guru mengisi nilai di Excel lalu mengupload berkas yang sama. */
+  ws.E4={t:'n',v:91};ws.E6={t:'n',v:73};ws.F4={t:'s',v:'Optimal'};ws.G4={t:'s',v:'Perlu Peningkatan'};
+  const terisi=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const preview=previewReportImport(session,'mtk',reportImportText({name:'TEMPLATE.xlsx',arrayBuffer:terisi}));
+  assert.equal(preview.invalidCount,0,JSON.stringify(preview.rows.map(r=>r.errors)));
+  assert.deepEqual(preview.rows.map(r=>r.rowNumber),[4,5,6],'nomor baris sama dengan di Excel');
+  commitReportImport(session,preview);
+  assert.deepEqual(siswa.map(s=>nilai(session,s.id)),[91,null,73]);
+  const { getReportDescription } = await import('../src/services/descriptions.js');
+  const desk=getReportDescription(session,'mtk',siswa[0].id);
+  assert.equal(desk.sumber,'KETERCAPAIAN_TP');assert.deepEqual(desk.ketercapaian,{optimal:[tp[0].id],perlu:[tp[1].id]});
+  /* Isi TP yang tidak dikenal ditolak. */
+  ws.F5={t:'s',v:'Bagus'};
+  const salah=previewReportImport(session,'mtk',reportImportText({name:'T.xlsx',arrayBuffer:XLSX.write(wb,{bookType:'xlsx',type:'array'})}));
+  assert.match(salah.rows[1].errors.join(' '),/TP 1: isi "Bagus" tidak dikenal/);
+});
+
+test('14. Template Excel yang disimpan ulang sebagai CSV (judul ikut) tetap dapat diimpor',async()=>{
+  const {session,siswa}=siapkan();
+  const csv=isi(reportTemplateCsv(session,'mtk'),[88]);
+  const denganJudul=`FORMAT IMPORT NILAI RAPOR MATEMATIKA - KELAS 5B,,,,\r\nGanjil. Isi kolom Nilai Manual,,,,\r\n${csv.replace(/^﻿/,'')}`;
+  const preview=previewReportImport(session,'mtk',denganJudul);
+  assert.equal(preview.invalidCount,0,JSON.stringify(preview.rows.map(r=>r.errors)));
+  commitReportImport(session,preview);
+  assert.equal(nilai(session,siswa[0].id),88);
 });
