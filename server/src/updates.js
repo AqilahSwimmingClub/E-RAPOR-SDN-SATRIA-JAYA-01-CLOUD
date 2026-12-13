@@ -85,6 +85,8 @@ export function normalizeVersionInput(input,{hosts=officialHosts()}={}){
 
 export async function createAppVersion(store,input,{actor='owner',hosts=officialHosts()}={}){
   const nilai=normalizeVersionInput(input,{hosts});
+  if(nilai.published&&!nilai.downloadUrl)
+    throw new LicenseError('DOWNLOAD_URL_REQUIRED','Isi alamat unduhan resmi sebelum menerbitkan versi ini.',400);
   const kembar=await store.one('SELECT id FROM app_versions WHERE platform=$1 AND version=$2',
     [nilai.platform,nilai.version]);
   if(kembar)throw new LicenseError('VERSION_EXISTS',`Versi ${nilai.version} untuk ${nilai.platform} sudah terdaftar.`,409);

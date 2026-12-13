@@ -38,6 +38,49 @@ function lapor(teks,jenis='ok'){pesan={teks,jenis};render();}
    pesan merah dari tindakan sebelumnya tidak terlihat seperti hasil tindakan yang baru. */
 function hapusPesan(){pesan=null;app.querySelectorAll('.lc-utama > .msg').forEach(el=>el.remove());}
 
+/* v1.5.15: KONFIRMASI DI DALAM HALAMAN.
+   confirm(), prompt(), dan alert() bawaan peramban dimatikan di sebagian peramban HP/tablet,
+   aplikasi terpasang, dan peramban di dalam aplikasi lain. Di sana confirm() langsung menjawab
+   "Batal" tanpa menampilkan apa pun, sehingga tombol Terbitkan/Tarik/Hapus tampak tidak berbuat
+   apa-apa. Dialog ini digambar oleh panel sendiri, jadi selalu muncul.
+   tanya(teks) -> true/false; tanya(teks,{isian:'Label'}) -> teks isian, atau null bila batal. */
+function tanya(teks,{isian=null,ya='Ya, lanjutkan',bahaya=false}={}){
+  return new Promise(selesai=>{
+    const lapis=document.createElement('div');
+    lapis.className='lc-dialog';
+    lapis.setAttribute('role','dialog');lapis.setAttribute('aria-modal','true');
+    lapis.innerHTML=`<form class="lc-dialog-kotak">
+        <p>${esc(teks)}</p>
+        ${isian!==null?`<label>${esc(isian)}<input name="isian" autocomplete="off"/></label>`:''}
+        <div class="actions"><button type="button" class="btn ghost" data-batal>Batal</button>
+          <button type="submit" class="btn ${bahaya?'danger':''}" data-ya>${esc(ya)}</button></div>
+      </form>`;
+    const tutup=nilai=>{lapis.remove();document.removeEventListener('keydown',esc_);selesai(nilai);};
+    const esc_=event=>{if(event.key==='Escape')tutup(isian!==null?null:false);};
+    lapis.querySelector('[data-batal]').onclick=()=>tutup(isian!==null?null:false);
+    lapis.querySelector('form').onsubmit=event=>{event.preventDefault();
+      tutup(isian!==null?String(event.currentTarget.isian.value||''):true);};
+    document.addEventListener('keydown',esc_);
+    document.body.appendChild(lapis);
+    (lapis.querySelector('input')||lapis.querySelector('[data-ya]')).focus();
+  });
+}
+
+/* v1.5.15: Ringkasan yang BENAR-BENAR diterima aplikasi sekolah, diambil dari endpoint yang sama
+   dengan yang dipanggil aplikasi. Supaya Pemilik langsung tahu bila belum ada versi Diterbitkan. */
+async function ringkasanSekolah(){
+  const baris=await Promise.all(['android','windows'].map(async platform=>{
+    try{
+      const hasil=await api(`/updates/latest?platform=${platform}`);
+      return {platform,versi:hasil.latestVersion||null};
+    }catch{return {platform,versi:undefined};}
+  }));
+  const kosong=baris.some(item=>!item.versi);
+  return `<div class="msg ${kosong?'err':'ok'}" data-ringkasan-sekolah><b>Yang diterima aplikasi sekolah sekarang:</b>
+    ${baris.map(item=>`${item.platform==='android'?'Android':'Windows'} <b>${item.versi?esc(item.versi):item.versi===null?'belum ada versi Diterbitkan':'tidak dapat diperiksa'}</b>`).join(' · ')}
+    ${kosong?'<br/>Aplikasi sekolah hanya melihat versi berstatus <b>Diterbitkan</b> di menu Versi Aplikasi. Tautan Unduhan hanya untuk halaman pembelian.':''}</div>`;
+}
+
 /* --------------------------------------------------------------------------- Masuk */
 
 function tampilanLogin(){
@@ -323,7 +366,7 @@ async function muatPesanan(host){
        dibatalkan tidak lagi dapat diterbitkan tanpa dibuka kembali. */
     const konfirmasi={'issue-license':'Terbitkan License Key untuk pesanan ini? Kunci utuh hanya ditampilkan SEKALI setelah ini.',
       cancel:'Batalkan pesanan ini? Catatannya tetap tersimpan dan dapat dibuka kembali.'}[aksi];
-    if(konfirmasi&&!confirm(konfirmasi))return;
+    if(konfirmasi&&!await tanya(konfirmasi,{bahaya:aksi==='cancel'}))return;
     btn.disabled=true;
     const hasilKotak=host.querySelector('[data-hasil-pesanan]');
     try{
@@ -345,7 +388,8 @@ async function muatPesanan(host){
 
 async function gambarUnduhan(host){
   const {downloads}=await api('/owner/downloads');
-  host.innerHTML=`<section class="card">
+  const ringkasan=await ringkasanSekolah();
+  host.innerHTML=`${ringkasan}<section class="card">
       <h2>Tautan Unduhan Resmi</h2>
       <p class="sub">Alamat berkas pemasang yang ditampilkan di halaman pembelian. Berkasnya sendiri
         tidak disimpan di server ini, sehingga penyimpanannya dapat berpindah tanpa merilis ulang
@@ -459,21 +503,30 @@ async function muatTabel(host,{status='',type=''}={}){
       revoke:'Cabut lisensi ini? Catatannya tetap tersimpan dan masih dapat dipulihkan.',
       reactivate:'Pulihkan lisensi ini sehingga dapat dipakai lagi?',
       recover:'Tampilkan License Key utuh? Tindakan ini tercatat di Riwayat.'}[aksi];
-    if(!window.confirm(konfirmasi))return;
-    const alasan=aksi==='recover'?'':(window.prompt('Alasan (masuk audit log):','')||'');
-    btn.disabled=true;
+    let alasan='';
+    if(aksi==='recover'){if(!await tanya(konfirmasi))return;}
+    else{
+      alasan=await tanya(konfirmasi,{isian:'Alasan (masuk audit log, boleh kosong)',bahaya:aksi==='revoke'});
+      if(alasan===null)return;
+    }
+    btn.disabled=true;hapusPesan();
     try{
       const hasil=await api(`/owner/licenses/${btn.dataset.id}/${aksi}`,{method:'POST',body:{reason:alasan}});
       if(aksi==='recover'){
         const kunci=hasil.recovery.license_key;
-        try{await navigator.clipboard.writeText(kunci);lapor('License Key disalin ke papan klip dan tercatat di audit log.','ok');}
-        catch{window.alert(`License Key:\n\n${kunci}\n\nTindakan ini sudah tercatat di Riwayat.`);lapor('License Key ditampilkan dan tercatat di audit log.','ok');}
+        let tersalin=false;
+        try{await navigator.clipboard.writeText(kunci);tersalin=true;}catch{}
+        lapor(tersalin?'License Key disalin ke papan klip dan tercatat di audit log.':'License Key ditampilkan di bawah dan tercatat di audit log.','ok');
+        /* Ditampilkan di halaman, bukan lewat alert(), yang dapat dimatikan peramban. */
+        const kotak=document.createElement('div');
+        kotak.innerHTML=`<div class="keylist" data-kunci-pulih>${esc(kunci)}</div>`;
+        app.querySelector('.lc-utama > .msg')?.after(kotak.firstElementChild);
       }else lapor('Tindakan berhasil dijalankan.','ok');
     }catch(error){
       btn.disabled=false;
-      /* Daftar di layar sudah basi, mis. versi ini dihapus atau diubah dari tab License Center
-         lain. lapor() menggambar ulang halaman sehingga daftar langsung dimuat ulang. */
-      if(error.code==='NOT_FOUND')lapor('Versi ini sudah tidak ada, kemungkinan sudah dihapus atau diubah dari tab lain. Daftar versi sudah dimuat ulang; periksa lagi sebelum melanjutkan.','err');
+      /* Daftar di layar sudah basi, mis. diubah dari tab License Center lain. lapor() menggambar
+         ulang halaman sehingga daftar langsung dimuat ulang. */
+      if(error.code==='NOT_FOUND')lapor(`${error.message} Daftar sudah dimuat ulang; periksa lagi sebelum melanjutkan.`,'err');
       else lapor(error.message,'err');
     }
   });
@@ -547,10 +600,12 @@ async function gambarPelanggan(host){
    berkas rilis; yang disimpan hanyalah metadata beserta alamat unduhan resmi. */
 
 async function gambarVersi(host){
-  host.innerHTML=`<section class="card">
+  const ringkasan=await ringkasanSekolah();
+  host.innerHTML=`${ringkasan}<section class="card">
       <h2>Tambah Versi Aplikasi</h2>
-      <p class="sub">Alamat unduhan wajib https dari GitHub Release atau Google Drive (bagikan sebagai "Siapa saja yang memiliki link"). Versi baru tersimpan
-        sebagai draf; sekolah hanya menerima versi yang sudah Diterbitkan.</p>
+      <p class="sub">Alamat unduhan wajib https dari GitHub Release atau Google Drive (bagikan sebagai "Siapa saja yang memiliki link"). Sekolah hanya menerima
+        versi yang sudah Diterbitkan. Biarkan "Langsung terbitkan" tercentang, atau hapus centangnya
+        untuk menyimpan sebagai Draf lalu tekan Terbitkan nanti.</p>
       <form class="row" data-tambah style="margin-top:12px">
         <div><label>Platform</label><select name="platform" required>
           <option value="android">android</option><option value="windows">windows</option></select></div>
@@ -562,6 +617,8 @@ async function gambarVersi(host){
           <input name="downloadUrl" placeholder="https://drive.google.com/file/d/…/view"/></div>
         <div style="flex:1 1 100%"><label>Catatan Rilis</label>
           <textarea name="notes" rows="3" placeholder="Ringkasan perubahan yang dibaca sekolah."></textarea></div>
+        <div style="flex:1 1 100%"><label class="lc-centang"><input type="checkbox" name="published" checked/>
+          Langsung terbitkan ke sekolah (alamat unduhan wajib diisi)</label></div>
         <div><button class="btn" type="submit">Simpan Versi</button></div>
       </form>
       <div data-hasil></div>
@@ -576,10 +633,14 @@ async function gambarVersi(host){
       await api('/owner/app-versions',{method:'POST',body:{
         platform:form.platform.value,version:form.version.value,versionCode:form.versionCode.value,
         minSupportedVersion:form.minSupportedVersion.value,releasedAt:form.releasedAt.value,
-        downloadUrl:form.downloadUrl.value,notes:form.notes.value}});
-      host.querySelector('[data-hasil]').innerHTML='<div class="msg ok">Versi tersimpan sebagai draf. Tekan Terbitkan agar sekolah menerimanya.</div>';
-      form.reset();
-      await muatVersi(host);
+        downloadUrl:form.downloadUrl.value,notes:form.notes.value,published:form.published.checked}});
+      const terbit=form.published.checked;
+      /* Digambar ulang seluruhnya supaya ringkasan "yang diterima sekolah" ikut diperbarui. */
+      await gambarVersi(host);
+      host.querySelector('[data-hasil]').innerHTML=terbit
+        ?'<div class="msg ok">Versi tersimpan dan sudah Diterbitkan. Aplikasi sekolah menerimanya pada pemeriksaan pembaruan berikutnya.</div>'
+        :'<div class="msg ok">Versi tersimpan sebagai Draf. Tekan Terbitkan agar sekolah menerimanya.</div>';
+      return;
     }catch(error){host.querySelector('[data-hasil]').innerHTML=`<div class="msg err">${esc(error.message)}</div>`;}
     tombol.disabled=false;
   };
@@ -608,16 +669,16 @@ async function muatVersi(host){
     const konfirmasi={publish:'Terbitkan versi ini ke seluruh sekolah?',
       unpublish:'Tarik versi ini sehingga sekolah tidak lagi menerimanya?',
       delete:'Hapus catatan versi ini secara permanen?'}[aksi];
-    if(!window.confirm(konfirmasi))return;
+    if(!await tanya(konfirmasi,{bahaya:aksi==='delete'}))return;
     btn.disabled=true;hapusPesan();
     try{
       await api(`/owner/app-versions/${btn.dataset.id}/${aksi}`,{method:'POST'});
       lapor('Katalog versi diperbarui.','ok');
     }catch(error){
       btn.disabled=false;
-      /* Daftar di layar sudah basi, mis. versi ini dihapus atau diubah dari tab License Center
-         lain. lapor() menggambar ulang halaman sehingga daftar langsung dimuat ulang. */
-      if(error.code==='NOT_FOUND')lapor('Versi ini sudah tidak ada, kemungkinan sudah dihapus atau diubah dari tab lain. Daftar versi sudah dimuat ulang; periksa lagi sebelum melanjutkan.','err');
+      /* Daftar di layar sudah basi, mis. diubah dari tab License Center lain. lapor() menggambar
+         ulang halaman sehingga daftar langsung dimuat ulang. */
+      if(error.code==='NOT_FOUND')lapor(`${error.message} Daftar sudah dimuat ulang; periksa lagi sebelum melanjutkan.`,'err');
       else lapor(error.message,'err');
     }
   });
