@@ -16,8 +16,8 @@ android {
         applicationId "id.sch.sdn.satriajaya01.erapor"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode = (project.findProperty('ERAPOR_VERSION_CODE') ?: '153').toInteger()
-        versionName = project.findProperty('ERAPOR_VERSION_NAME') ?: '1.5.14'
+        versionCode = (project.findProperty('ERAPOR_VERSION_CODE') ?: '154').toInteger()
+        versionName = project.findProperty('ERAPOR_VERSION_NAME') ?: '1.5.15'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

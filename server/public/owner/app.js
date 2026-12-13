@@ -18,7 +18,10 @@ async function api(path,{method='GET',body=null}={}){
   const data=await res.json().catch(()=>({}));
   if(!res.ok){
     if(res.status===401){token='';sessionStorage.removeItem(SESSION);}
-    throw new Error(data?.error?.message||`Permintaan gagal (${res.status}).`);
+    /* v1.5.15: kode galat ikut dibawa supaya panel dapat menjelaskan sebabnya (mis. NOT_FOUND). */
+    const galat=new Error(data?.error?.message||`Permintaan gagal (${res.status}).`);
+    galat.code=data?.error?.code||'';galat.status=res.status;
+    throw galat;
   }
   return data;
 }
@@ -31,6 +34,9 @@ orders:'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0',customers:'M4 21v-1a5 5 0 0 1 5-5h0a
 const ikon=id=>`<svg class="lc-ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IKON[id]||IKON.dashboard}"/></svg>`;
 const MEREK='<div class="lc-merek"><i>DT</i><span>DjawasTech<small>License Center</small></span></div>';
 function lapor(teks,jenis='ok'){pesan={teks,jenis};render();}
+/* v1.5.15: pesan lama di atas halaman dihapus setiap kali Pemilik memulai tindakan baru, supaya
+   pesan merah dari tindakan sebelumnya tidak terlihat seperti hasil tindakan yang baru. */
+function hapusPesan(){pesan=null;app.querySelectorAll('.lc-utama > .msg').forEach(el=>el.remove());}
 
 /* --------------------------------------------------------------------------- Masuk */
 
@@ -362,7 +368,7 @@ async function gambarUnduhan(host){
   host.querySelectorAll('[data-unduh]').forEach(form=>form.onsubmit=async event=>{
     event.preventDefault();
     const tombol=form.querySelector('button');
-    tombol.disabled=true;
+    tombol.disabled=true;hapusPesan();
     try{
       await api('/owner/downloads',{method:'POST',body:{platform:form.dataset.unduh,
         url:form.url.value,version:form.version.value,sizeText:form.sizeText.value,notes:form.notes.value}});
@@ -463,7 +469,13 @@ async function muatTabel(host,{status='',type=''}={}){
         try{await navigator.clipboard.writeText(kunci);lapor('License Key disalin ke papan klip dan tercatat di audit log.','ok');}
         catch{window.alert(`License Key:\n\n${kunci}\n\nTindakan ini sudah tercatat di Riwayat.`);lapor('License Key ditampilkan dan tercatat di audit log.','ok');}
       }else lapor('Tindakan berhasil dijalankan.','ok');
-    }catch(error){btn.disabled=false;lapor(error.message,'err');}
+    }catch(error){
+      btn.disabled=false;
+      /* Daftar di layar sudah basi, mis. versi ini dihapus atau diubah dari tab License Center
+         lain. lapor() menggambar ulang halaman sehingga daftar langsung dimuat ulang. */
+      if(error.code==='NOT_FOUND')lapor('Versi ini sudah tidak ada, kemungkinan sudah dihapus atau diubah dari tab lain. Daftar versi sudah dimuat ulang; periksa lagi sebelum melanjutkan.','err');
+      else lapor(error.message,'err');
+    }
   });
 }
 
@@ -559,7 +571,7 @@ async function gambarVersi(host){
   host.querySelector('[data-tambah]').onsubmit=async event=>{
     event.preventDefault();
     const form=event.currentTarget,tombol=form.querySelector('button');
-    tombol.disabled=true;
+    tombol.disabled=true;hapusPesan();
     try{
       await api('/owner/app-versions',{method:'POST',body:{
         platform:form.platform.value,version:form.version.value,versionCode:form.versionCode.value,
@@ -597,11 +609,17 @@ async function muatVersi(host){
       unpublish:'Tarik versi ini sehingga sekolah tidak lagi menerimanya?',
       delete:'Hapus catatan versi ini secara permanen?'}[aksi];
     if(!window.confirm(konfirmasi))return;
-    btn.disabled=true;
+    btn.disabled=true;hapusPesan();
     try{
       await api(`/owner/app-versions/${btn.dataset.id}/${aksi}`,{method:'POST'});
       lapor('Katalog versi diperbarui.','ok');
-    }catch(error){btn.disabled=false;lapor(error.message,'err');}
+    }catch(error){
+      btn.disabled=false;
+      /* Daftar di layar sudah basi, mis. versi ini dihapus atau diubah dari tab License Center
+         lain. lapor() menggambar ulang halaman sehingga daftar langsung dimuat ulang. */
+      if(error.code==='NOT_FOUND')lapor('Versi ini sudah tidak ada, kemungkinan sudah dihapus atau diubah dari tab lain. Daftar versi sudah dimuat ulang; periksa lagi sebelum melanjutkan.','err');
+      else lapor(error.message,'err');
+    }
   });
 }
 
