@@ -11,7 +11,7 @@ test('Download Template Nilai Rapor memakai saveFile (berfungsi di Android dan W
   const js=read('src/pages/reports.js');
   const fungsi=js.slice(js.indexOf('async function downloadTemplate()'),js.indexOf('async function uploadCsv()'));
   assert.match(fungsi,/await saveFile\(\{/);
-  assert.match(fungsi,/reportTemplateCsv\(session,subjectId\)/);
+  assert.match(fungsi,/reportTemplateXlsx\(session,subjectId\)/,'yang diunduh template Excel berformat, bukan CSV');
   assert.doesNotMatch(fungsi,/createObjectURL/);
   assert.match(js,/data-upload\]'\)\.onclick=uploadCsv/);
   assert.match(js,/await pickFile\(\{accept:'\.csv,\.xlsx,\.xls,text\/csv,text\/comma-separated-values,/,'CSV dan Excel dapat dipilih');

@@ -2,7 +2,7 @@ import { parseCsv } from './students.js';
 import { listStudents } from './students.js';
 import { saveManualReportScoresBulk } from './report.js';
 import { requireActiveSubject } from './subjects.js';
-import { cellText, isExcelFileName, readWorkbookRows } from './excel.js';
+import { cellText, createTemplateWorkbookBytes, isExcelFileName, readWorkbookRows } from './excel.js';
 
 /* TEMPLATE NILAI RAPOR MANUAL (diperbaiki v1.4.14).
 
@@ -37,14 +37,49 @@ export function reportTemplateCsv(session,subjectId){
   return `\uFEFF${REPORT_CSV_HEADERS.join(',')}\r\n${rows.length?`${rows.join('\r\n')}\r\n`:''}`;
 }
 
+/* TEMPLATE EXCEL BERFORMAT (v1.5.10), menggantikan unduhan CSV.
+
+   CSV tidak membawa lebar kolom, garis, maupun warna: di Excel Windows yang memakai titik koma
+   seluruh isi menumpuk di kolom A. Kini yang diunduh berkas .xlsx rapi seperti format impor
+   e-Rapor Kemendikbud: judul (mapel, kelas, semester), petunjuk singkat, judul tabel biru,
+   garis tiap sel, kolom Nilai Manual berwarna untuk diisi (hanya menerima 0-100), dan NIS/NISN
+   bertipe teks supaya nol di depan tidak hilang.
+
+   Urutan kolom tetap REPORT_CSV_HEADERS (Nama Siswa di kolom B). Mata Pelajaran, Mapel ID,
+   Rombel, dan Semester disembunyikan - isinya sudah tertulis di judul - tetapi tetap dibaca saat
+   impor sebagai pengaman tabrakan nilai. Baris judul di atas tabel dilewati oleh importer. */
+export function reportTemplateXlsx(session,subjectId){
+  const subject=requireActiveSubject(session,subjectId);const namaMapel=subject.name||subjectId;
+  const baris=listStudents(session,{classId:session.classId}).map((student,index)=>
+    [index+1,student.name,student.nis,student.nisn,'',namaMapel,subjectId,session.classId,session.semester]);
+  return createTemplateWorkbookBytes({
+    nama:'Nilai Rapor',
+    judul:`FORMAT IMPORT NILAI RAPOR ${String(namaMapel).toUpperCase().replace(/,/g,'')} - KELAS ${session.classId}`,
+    keterangan:`${session.semester}. Isi kolom Nilai Manual (0-100) yang berwarna. Nilai yang dikosongkan tidak mengubah nilai lama. Jangan mengubah kolom lain.`,
+    kolom:[
+      {judul:'No',lebar:5,rata:'tengah'},
+      {judul:'Nama Siswa',lebar:36,teks:true},
+      {judul:'NIS',lebar:13,teks:true},
+      {judul:'NISN',lebar:14,teks:true},
+      {judul:'Nilai Manual',lebar:14,isian:true},
+      {judul:'Mata Pelajaran',lebar:24,tersembunyi:true},
+      {judul:'Mapel ID',lebar:10,tersembunyi:true},
+      {judul:'Rombel',lebar:8,tersembunyi:true},
+      {judul:'Semester',lebar:18,tersembunyi:true},
+    ],
+    baris,
+    validasiAngka:{kolom:4,min:0,max:100},
+  });
+}
+
 /* NAMA BERKAS TEMPLATE (v1.4.17). Memuat "NAMA-SISWA" dan waktu unduh, sehingga tidak pernah
    sama dengan berkas template lama (yang belum berisi nama siswa). Dulu namanya selalu sama;
    Android menyimpan unduhan baru sebagai "...(1).csv" dan guru tanpa sadar membuka berkas
    lama dari daftar terakhir dibuka di WPS. */
-export function reportTemplateFileName(session,subjectId,waktu=new Date()){
+export function reportTemplateFileName(session,subjectId,waktu=new Date(),ekstensi='xlsx'){
   const dua=n=>String(n).padStart(2,'0');
   const cap=`${waktu.getFullYear()}${dua(waktu.getMonth()+1)}${dua(waktu.getDate())}-${dua(waktu.getHours())}${dua(waktu.getMinutes())}`;
-  return `TEMPLATE-NILAI-RAPOR-NAMA-SISWA-${session.classId}-${subjectId}-${String(session.semester).split(' ')[0].toUpperCase()}-${String(session.academicYear).replace('/','-')}-${cap}.csv`;
+  return `TEMPLATE-NILAI-RAPOR-NAMA-SISWA-${session.classId}-${subjectId}-${String(session.semester).split(' ')[0].toUpperCase()}-${String(session.academicYear).replace('/','-')}-${cap}.${ekstensi}`;
 }
 
 /* "-" dan sel kosong berarti tidak diisi; Excel sering membuang nol di depan NISN. */
@@ -85,14 +120,19 @@ function sejajarkan(cells,lebar,kolomMapel){
 const KOLOM_IDENTITAS=['classId','subjectId','semester'];
 
 export function previewReportImport(session,subjectId,text){
-  requireActiveSubject(session,subjectId);const csvRows=parseCsv(text);if(!csvRows.length)throw new Error('File CSV kosong.');
-  const mapped=csvRows[0].map(value=>FIELDS[header(value)]||null);
+  requireActiveSubject(session,subjectId);const semuaBaris=parseCsv(text);if(!semuaBaris.length)throw new Error('File CSV kosong.');
+  /* Template Excel memuat judul dan petunjuk di atas tabel: baris judul tabel adalah baris
+     pertama yang memuat kolom Nilai Manual sekaligus NIS atau NISN. */
+  const petakan=row=>row.map(value=>FIELDS[header(value)]||null);
+  const awal=Math.max(0,semuaBaris.findIndex(row=>{const m=petakan(row);return m.includes('score')&&(m.includes('nisn')||m.includes('nis'));}));
+  const csvRows=semuaBaris.slice(awal);
+  const mapped=petakan(csvRows[0]);
   const kolomMapel=csvRows[0].findIndex(value=>header(value)==='mata pelajaran');
   for(const [required,label] of [['classId','Rombel'],['nis','NIS'],['nisn','NISN'],['subjectId','Mapel ID'],['score','Nilai Manual']])
     if(!mapped.includes(required))throw new Error(`Kolom wajib ${label} tidak ditemukan. Gunakan tombol Download Template.`);
   const bahan=csvRows.slice(1).map((cells,index)=>{
     const raw={};mapped.forEach((field,column)=>{if(field)raw[field]=String(sejajarkan(cells,mapped.length,kolomMapel)[column]??'').trim();});
-    return {raw,rowNumber:index+2};
+    return {raw,rowNumber:index+2+awal};
   }).filter(({raw})=>kode(raw.nis)||kode(raw.nisn)||String(raw.name||'').trim()||String(raw.score||'').trim());
   /* Identitas berkas: nilai yang benar harus muncul paling sedikit sekali di berkas. */
   const benar={classId:v=>String(v).toUpperCase()===session.classId,subjectId:v=>v===subjectId,semester:v=>samaSemester(v,session.semester)};

@@ -42,6 +42,93 @@ export function createWorkbookBytes(sheetName,rows,{columnWidths=[],textColumns=
   return XLSX.write(workbook,{bookType:'xlsx',type:'array',compression:true});
 }
 
+/* LEMBAR KERJA BERFORMAT (v1.5.10) - untuk template yang dibuka guru di Excel/WPS.
+
+   Pustaka xlsx bawaan tidak dapat menulis warna, garis, dan sel gabungan, sehingga isi berkasnya
+   ditulis langsung (format Office Open XML) lalu dibungkus zip dengan CFB dari pustaka yang sama.
+
+   lembar = {
+     nama, judul, keterangan,
+     kolom:[{judul, lebar, tersembunyi, teks, isian, rata}],   // isian = sel yang diisi guru
+     baris:[[nilai...]],
+     validasiAngka:{kolom, min, max}                          // opsional
+   }
+   Judul dan keterangan digabung selebar kolom yang tampak; baris judul tabel dibekukan. */
+const xmlAman=value=>String(value??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function hurufKolom(index){let n=index+1,s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
+const GAYA={judul:1,keterangan:2,kepala:3,tengah:4,teks:5,isian:6,samar:7};
+const STYLES_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4F81BD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="8">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="49" fontId="4" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+function selXml(alamat,nilai,gaya,teks=false){
+  if(nilai===''||nilai===null||nilai===undefined)return `<c r="${alamat}" s="${gaya}"/>`;
+  if(!teks&&typeof nilai==='number'&&Number.isFinite(nilai))return `<c r="${alamat}" s="${gaya}"><v>${nilai}</v></c>`;
+  return `<c r="${alamat}" s="${gaya}" t="inlineStr"><is><t xml:space="preserve">${xmlAman(nilai)}</t></is></c>`;
+}
+export function createTemplateWorkbookBytes(lembar){
+  const kolom=lembar.kolom||[];const akhir=hurufKolom(kolom.length-1);
+  const tampak=kolom.filter(k=>!k.tersembunyi).length||kolom.length;const akhirTampak=hurufKolom(tampak-1);
+  const BARIS_KEPALA=3;const barisXml=[];
+  barisXml.push(`<row r="1" ht="24" customHeight="1">${selXml('A1',lembar.judul,GAYA.judul,true)}</row>`);
+  barisXml.push(`<row r="2" ht="30" customHeight="1">${selXml('A2',lembar.keterangan,GAYA.keterangan,true)}</row>`);
+  barisXml.push(`<row r="${BARIS_KEPALA}" ht="30" customHeight="1">${kolom.map((k,i)=>selXml(`${hurufKolom(i)}${BARIS_KEPALA}`,k.judul,GAYA.kepala,true)).join('')}</row>`);
+  (lembar.baris||[]).forEach((isi,n)=>{
+    const r=BARIS_KEPALA+1+n;
+    barisXml.push(`<row r="${r}" ht="20" customHeight="1">${kolom.map((k,i)=>{
+      const gaya=k.isian?GAYA.isian:k.tersembunyi?GAYA.samar:k.rata==='tengah'?GAYA.tengah:GAYA.teks;
+      return selXml(`${hurufKolom(i)}${r}`,isi[i],gaya,Boolean(k.teks||k.tersembunyi));
+    }).join('')}</row>`);
+  });
+  const terakhir=Math.max(BARIS_KEPALA,BARIS_KEPALA+(lembar.baris||[]).length);
+  const cols=kolom.map((k,i)=>`<col min="${i+1}" max="${i+1}" width="${k.lebar||12}" customWidth="1"${k.tersembunyi?' hidden="1"':''}${k.teks?' style="5"':''}/>`).join('');
+  const v=lembar.validasiAngka;const kolomValidasi=v?hurufKolom(v.kolom):'';
+  const validasi=v&&terakhir>BARIS_KEPALA?`<dataValidations count="1"><dataValidation type="decimal" allowBlank="1" showErrorMessage="1" errorTitle="Nilai tidak valid" error="Isi nilai ${v.min} sampai ${v.max}." sqref="${kolomValidasi}${BARIS_KEPALA+1}:${kolomValidasi}${terakhir}"><formula1>${v.min}</formula1><formula2>${v.max}</formula2></dataValidation></dataValidations>`:'';
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<dimension ref="A1:${akhir}${terakhir}"/>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="${BARIS_KEPALA}" topLeftCell="A${BARIS_KEPALA+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${kolomValidasi||'A'}${BARIS_KEPALA+1}" sqref="${kolomValidasi||'A'}${BARIS_KEPALA+1}"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols>${cols}</cols>
+<sheetData>${barisXml.join('')}</sheetData>
+<mergeCells count="2"><mergeCell ref="A1:${akhirTampak}1"/><mergeCell ref="A2:${akhirTampak}2"/></mergeCells>
+${validasi}
+<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="portrait"/>
+</worksheet>`;
+  const namaLembar=xmlAman(String(lembar.nama||'Data').replace(/[\\/?*[\]:]/g,' ').slice(0,31));
+  const berkas={
+    '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    '_rels/.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${namaLembar}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml':STYLES_XML,
+    'xl/worksheets/sheet1.xml':sheet,
+  };
+  const zip=XLSX.CFB.utils.cfb_new({fileType:'zip'});const enc=new TextEncoder();
+  for(const [jalur,isi] of Object.entries(berkas))XLSX.CFB.utils.cfb_add(zip,jalur,enc.encode(isi));
+  return new Uint8Array(XLSX.CFB.write(zip,{fileType:'zip',type:'array',compression:true}));
+}
+
 export function readWorkbookRows(data){
   if(!(data instanceof ArrayBuffer)&&!ArrayBuffer.isView(data))throw new Error('Data workbook Excel tidak valid.');
   const workbook=XLSX.read(data,{type:'array',cellDates:true});const sheetName=workbook.SheetNames[0];if(!sheetName)throw new Error('Workbook Excel tidak memiliki worksheet.');
