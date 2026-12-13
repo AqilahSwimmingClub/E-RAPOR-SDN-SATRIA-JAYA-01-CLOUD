@@ -13,6 +13,7 @@ import { listActiveSubjects } from '../services/subjects.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
+import { statusPenilaianGuruMapel } from '../services/dasbor-guru-mapel.js';
 
 function number(value,digits=2){return value===null||value===undefined?'—':Number(value.toFixed(digits)).toLocaleString('id-ID');}
 function subjectOptions(subjects,selected){return subjects.map(subject=>`<option value="${escapeHtml(subject.id)}" ${subject.id===selected?'selected':''}>${escapeHtml(subject.name)}</option>`).join('');}
@@ -348,6 +349,12 @@ function assessmentOverall(summaries){return summaries.length?Math.round(summari
 
 export function renderAssessmentCheck(session,mode='status'){
   const tampilan=Object.hasOwn(ASSESSMENT_CHECK_MODES,mode)?mode:'status';const halaman=ASSESSMENT_CHECK_MODES[tampilan];
+  /* v1.5.14: guru mapel mengajar banyak rombel, jadi Status Penilaian berupa satu tabel seperti
+     akun guru bidang e-Rapor Kemendikbud. */
+  if(tampilan==='status'&&session?.guruMapel===true){
+    const baris=statusPenilaianGuruMapel(session);const sel=(n,s)=>`<span class="badge ${n>=s&&s?'badge-b':'badge-a'}">${n}/${s}</span>`;
+    return el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>Kelengkapan nilai rapor dan deskripsi setiap mata pelajaran di setiap rombel yang Anda ajar.</p></div></div><section class="card wide-table-card"><div class="table-scroll"><table class="data-table" data-status-guru-mapel><thead><tr><th>No</th><th>Nama Mapel</th><th>Rombel</th><th>Nilai Rapor</th><th>Deskripsi</th></tr></thead><tbody>${baris.length?baris.map(item=>`<tr><td>${item.no}</td><td><strong>${escapeHtml(item.mapel)}</strong></td><td>Kelas ${escapeHtml(item.classId)}</td><td>${sel(item.nilai,item.siswa)}</td><td>${sel(item.deskripsi,item.siswa)}</td></tr>`).join(''):'<tr><td colspan="5">Belum ada mata pelajaran yang ditugaskan.</td></tr>'}</tbody></table></div></section></div>`);
+  }
   let selectedId=listActiveSubjects(session)[0]?.id||'';const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div></div><section class="card completion-gauge-row" data-gauge></section><div data-subjects></div><section class="card missing-card" data-missing></section></div>`);const subjectsHost=root.querySelector('[data-subjects]');const missingHost=root.querySelector('[data-missing]');
   if(tampilan!=='status'){
     const summaries=getCompletionSummary(session);

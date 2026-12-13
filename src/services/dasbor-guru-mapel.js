@@ -6,6 +6,7 @@
 import { listStudents } from './students.js';
 import { listActiveSubjects } from './subjects.js';
 import { daftarTpMapel, nilaiTersimpanMapel } from './ketercapaian-tp.js';
+import { getCompletionSummary } from './report.js';
 
 function persen(bagian,total){return total?Math.round(bagian/total*1000)/10:0;}
 
@@ -33,4 +34,17 @@ export function rekapGuruMapel(session){
   ].map(item=>({...item,sudah:item.progres>0}));
   const total=Math.round(kerja.reduce((jumlah,item)=>jumlah+item.progres,0)/kerja.length*10)/10;
   return {rombel:kelas.length,siswa,mapel:mapel.size,pembelajaran:pembelajaran.length,daftarPembelajaran:pembelajaran,kerja,total};
+}
+
+/* STATUS PENILAIAN GURU MAPEL (v1.5.14), seperti menu Cek Penilaian > Status Penilaian akun
+   guru bidang: satu baris per mapel per rombel dengan kolom No, Nama Mapel, Rombel, Nilai Rapor,
+   Deskripsi. Hanya membaca data. */
+export function statusPenilaianGuruMapel(session){
+  const kelas=(Array.isArray(session?.classIds)&&session.classIds.length?session.classIds:[session?.classId]).filter(Boolean);
+  const baris=[];
+  for(const classId of kelas){
+    let ringkas=[];try{ringkas=getCompletionSummary({...session,classId});}catch{ringkas=[];}
+    for(const item of ringkas)baris.push({classId,mapel:item.subject.name,siswa:item.studentCount,nilai:item.scoreComplete,deskripsi:item.descriptionComplete,lengkap:item.status==='COMPLETE'});
+  }
+  return baris.map((item,index)=>({no:index+1,...item}));
 }

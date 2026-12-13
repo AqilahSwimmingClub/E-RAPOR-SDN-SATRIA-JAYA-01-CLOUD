@@ -34,11 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.13 uses versionCode 152 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.13');
-  assert.equal(VERSION_CODE,152);
+test('release v1.5.14 uses versionCode 153 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.14');
+  assert.equal(VERSION_CODE,153);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.14: Unduh Leger Semua Semester (Ganjil dan Genap satu file); menu Guru Mapel
+       dikelompokkan seperti akun guru bidang (Input Nilai Rapor, Nilai Tersimpan, Cek Penilaian);
+       Status Penilaian Guru Mapel berupa tabel No, Nama Mapel, Rombel, Nilai Rapor, Deskripsi.
      Rilis 1.5.13: Leger Excel berbentuk leger e-Rapor Kemendikbud (kepala biru, singkatan mapel,
        Ketidakhadiran, Keterangan Mapel; rekap di lembar kedua); Web Service / Ambil Data / Kirim Nilai
        Dapodik berbentuk seperti aplikasi resmi (token tetap tersembunyi); dasbor dan menu Cek Penilaian
@@ -390,10 +393,10 @@ test('release v1.5.13 uses versionCode 152 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.13-LEGER-DAPODIK-GURU-MAPEL');
+  assert.equal(BUILD_TAG,'1.5.14-LEGER-SEMUA-SEMESTER');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.12',versionCode:151});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.13',versionCode:152});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

@@ -1,6 +1,6 @@
 import { CLASSES } from '../data/constants.js';
 import { phaseForClassId } from '../data/learning-objective-defaults.js';
-import { assertReportPrintable, getDocumentIdentity, getLeger, getReportCompleteness, getReportDocument, legerWorkbookBytes } from '../services/documents.js';
+import { assertReportPrintable, getDocumentIdentity, getLeger, getReportCompleteness, getReportDocument, legerSemuaSemesterBytes, legerWorkbookBytes } from '../services/documents.js';
 import { tataLetakCetakLeger } from '../services/leger-layout.js';
 import { listStudents } from '../services/students.js';
 import { reportSubjectName } from '../services/subjects.js';
@@ -195,8 +195,13 @@ export function renderPrint(session,initialTab='ledger'){
 
   function drawLeger(){
     refresh();const data=getLeger(scope);
-    view.innerHTML=`${toolbar('<span>Leger Kelas · seluruh siswa rombel</span>')}<div class="assessment-summary leger-summary no-print"><article class="stat-card"><div class="stat-label">Jumlah Siswa</div><div class="stat-value">${data.students.length}</div></article><article class="stat-card"><div class="stat-label">Mapel Aktif</div><div class="stat-value">${data.subjects.length}</div></article><article class="stat-card"><div class="stat-label">Rata-rata Kelas</div><div class="stat-value">${number(data.classAverage)}</div></article></div><div class="print-toolbar no-print"><span>Urutan kolom mengikuti Mapping Mata Pelajaran.</span><div class="actions"><button class="btn btn-light" data-excel>${icon('download',16)} Unduh Excel</button><button class="btn btn-light" data-landscape>${showLandscape?'Sembunyikan Tabel Landscape':'Tampilkan Tabel Landscape'}</button></div></div><div class="document-sheet document-leger">${legerHeading(data)}${legerTable(data)}</div><div class="leger-card-list">${data.students.map(row=>`<article class="card"><div><strong>${escapeHtml(row.student.name)}</strong><span>${escapeHtml(row.student.nisn)}</span></div><b>${number(row.average)}</b><small>${row.completeCount}/${row.applicableCount??data.subjects.length} nilai tersedia · Rank ${row.rank??'—'}</small></article>`).join('')}</div>`;
+    view.innerHTML=`${toolbar('<span>Leger Kelas · seluruh siswa rombel</span>')}<div class="assessment-summary leger-summary no-print"><article class="stat-card"><div class="stat-label">Jumlah Siswa</div><div class="stat-value">${data.students.length}</div></article><article class="stat-card"><div class="stat-label">Mapel Aktif</div><div class="stat-value">${data.subjects.length}</div></article><article class="stat-card"><div class="stat-label">Rata-rata Kelas</div><div class="stat-value">${number(data.classAverage)}</div></article></div><div class="print-toolbar no-print"><span>Urutan kolom mengikuti Mapping Mata Pelajaran.</span><div class="actions"><button class="btn btn-light" data-excel>${icon('download',16)} Unduh Excel</button><button class="btn btn-light" data-excel-semua>${icon('download',16)} Unduh Leger Semua Semester</button><button class="btn btn-light" data-landscape>${showLandscape?'Sembunyikan Tabel Landscape':'Tampilkan Tabel Landscape'}</button></div></div><div class="document-sheet document-leger">${legerHeading(data)}${legerTable(data)}</div><div class="leger-card-list">${data.students.map(row=>`<article class="card"><div><strong>${escapeHtml(row.student.name)}</strong><span>${escapeHtml(row.student.nisn)}</span></div><b>${number(row.average)}</b><small>${row.completeCount}/${row.applicableCount??data.subjects.length} nilai tersedia · Rank ${row.rank??'—'}</small></article>`).join('')}</div>`;
     view.querySelector('[data-landscape]').onclick=()=>{showLandscape=!showLandscape;draw();};
+    /* v1.5.14: Leger Semua Semester seperti e-Rapor Kemendikbud: Ganjil dan Genap dalam satu file. */
+    view.querySelector('[data-excel-semua]').onclick=async()=>{
+      try{await saveFile({name:`Leger Semua Semester ${scope.academicYear.replace('/','-')} Kelas ${scope.classId}.xlsx`,mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',data:legerSemuaSemesterBytes(scope)});toast('Leger Semua Semester berhasil disimpan.');}
+      catch(error){toast(error.message,'error');}
+    };
     view.querySelector('[data-excel]').onclick=async()=>{
       try{await saveFile({name:`${documentTitle('Leger')}.xlsx`,mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',data:legerWorkbookBytes(scope)});toast('Leger Excel berhasil disimpan.');}
       catch(error){toast(error.message,'error');}

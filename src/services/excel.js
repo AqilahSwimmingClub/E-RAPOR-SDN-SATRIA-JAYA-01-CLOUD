@@ -271,6 +271,16 @@ export function createLegerWorkbookBytes(leger){
   return paketXlsx(sheets,STYLES_LEGER);
 }
 
+/* Leger Semua Semester (v1.5.14): satu lembar leger per semester, bentuk sama dengan leger
+   satu semester; rekap tiap semester menyusul di lembar "Rekap <semester>".
+   daftar = [{label:'Ganjil', leger:{...seperti createLegerWorkbookBytes}}] */
+export function createLegerSemuaSemesterBytes(daftar){
+  if(!Array.isArray(daftar)||!daftar.length)throw new Error('Belum ada semester yang dapat dibuat legernya.');
+  const sheets=daftar.map(item=>({nama:namaLembarAman(`Semester ${item.label}`),xml:lembarLegerXml(item.leger)}));
+  daftar.forEach(item=>{if(Array.isArray(item.leger.rekap)&&item.leger.rekap.length)sheets.push({nama:namaLembarAman(`Rekap ${item.label}`),xml:lembarRekapXml(item.leger.rekap)});});
+  return paketXlsx(sheets,STYLES_LEGER);
+}
+
 export function readWorkbookRows(data){
   if(!(data instanceof ArrayBuffer)&&!ArrayBuffer.isView(data))throw new Error('Data workbook Excel tidak valid.');
   const workbook=XLSX.read(data,{type:'array',cellDates:true});const sheetName=workbook.SheetNames[0];if(!sheetName)throw new Error('Workbook Excel tidak memiliki worksheet.');

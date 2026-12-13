@@ -7,7 +7,8 @@ import { listStudents } from './students.js';
 import { isReportPublished } from './publications.js';
 import { hasStudentReligion, listActiveSubjects, listSubjectsForStudent } from './subjects.js';
 import { getSchoolMaster, getTeacherProfile } from './master.js';
-import { createLegerWorkbookBytes, singkatanMapel } from './excel.js';
+import { createLegerSemuaSemesterBytes, createLegerWorkbookBytes, singkatanMapel } from './excel.js';
+import { loadDb } from './storage.js';
 
 function clone(value){return JSON.parse(JSON.stringify(value));}
 function assertTeacher(session){if(!session||session.role!=='teacher'||!session.classId)throw new Error('Session dokumen rapor tidak valid.');}
@@ -68,8 +69,27 @@ export function legerWorkbookRows(session){
    Mapel yang tidak berlaku bagi seorang siswa (mis. agama lain) dibiarkan kosong seperti
    leger resmi. */
 export function legerWorkbookBytes(session){
+  return createLegerWorkbookBytes(isiLeger(session));
+}
+
+/* Leger Semua Semester (v1.5.14), seperti tombol "Download Leger Semua Semester" e-Rapor
+   Kemendikbud: Ganjil dan Genap tahun pelajaran aktif dalam satu file. Semester yang belum
+   punya data siswa untuk rombel ini dilewati; pemeriksaannya langsung ke basis data supaya
+   membuat leger tidak ikut menyalin siswa ke semester Genap. */
+export function semesterLegerTersedia(session){
+  assertTeacher(session);const siswa=Object.keys(loadDb().students||{});
+  return ['Ganjil','Genap'].map(label=>({label,semester:`${label} ${session.academicYear}`}))
+    .filter(item=>siswa.some(kunci=>kunci.startsWith(`${session.academicYear}|${item.semester}|${session.classId}|`)));
+}
+export function legerSemuaSemesterBytes(session){
+  const daftar=semesterLegerTersedia(session);
+  if(!daftar.length)throw new Error('Belum ada data siswa pada semester mana pun untuk rombel ini.');
+  return createLegerSemuaSemesterBytes(daftar.map(item=>({label:item.label,leger:isiLeger({...session,semester:item.semester})})));
+}
+
+function isiLeger(session){
   const data=getLeger(session);
-  return createLegerWorkbookBytes({
+  return ({
     judul:`LEGER NILAI RAPOR SISWA TAHUN PELAJARAN ${data.academicYear} ${String(data.semester).split(' ')[0].toUpperCase()}`,
     sekolah:data.school.name||'',kelas:`Kelas ${data.classId}`,
     mapel:data.subjects.map(subject=>({singkat:singkatanMapel(subject.name),nama:subject.name})),
