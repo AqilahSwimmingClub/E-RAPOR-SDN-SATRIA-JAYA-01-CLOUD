@@ -120,6 +120,9 @@ function normalizeTeacher(row,index){
     nip:clean(row.nip,40),
     nuptk:clean(row.nuptk,40),
     gender:clean(row.jenis_kelamin||row.gender,4).toUpperCase(),
+    /* Jenis PTK Dapodik (mis. "Guru Kelas", "Guru Mapel"), seperti kolom e-Rapor resmi. Dipakai
+       kelak untuk membedakan guru kelas dan guru mapel; kosong bila Dapodik tidak melaporkannya. */
+    jenisPtk:first(row,['jenis_ptk_id_str','jenis_ptk_str','jenis_ptk'],60),
     isPrincipal:isPrincipalRow(row),
     isActive:activeFlag(row)
   };
@@ -142,6 +145,10 @@ function normalizeClass(row,index){
     grade:Number.isFinite(grade)?grade:null,
     teacherDapodikId:clean(row.ptk_id,120),
     kind:classKind(row),
+    /* Kurikulum rombel (K13 / Merdeka), seperti kolom Kurikulum di e-Rapor resmi. Bentuk rapor
+       berbeda antar kurikulum, jadi id dan labelnya disimpan; kosong bila Dapodik tidak melapor. */
+    curriculumId:clean(row.kurikulum_id,20),
+    curriculum:first(row,['kurikulum_id_str','nama_kurikulum','kurikulum_str'],80),
     members:anggota.filter(activeFlag).map(item=>clean(item?.peserta_didik_id,120)).filter(Boolean),
     isActive:activeFlag(row)
   };
@@ -161,6 +168,11 @@ function normalizeLesson(row,index){
     classDapodikId:clean(row.rombongan_belajar_id||row.rombel_id,120),
     subjectDapodikId:clean(row.mata_pelajaran_id,120),
     teacherDapodikId:clean(row.ptk_id,120),
+    /* Sub Pembelajaran: pembelajaran yang menginduk ke pembelajaran lain (mis. satu mapel diajar
+       lebih dari satu guru / team teaching), seperti kolom Sub Pembelajaran di e-Rapor resmi.
+       Kosong untuk pembelajaran utama. */
+    parentLessonDapodikId:clean(row.induk_pembelajaran_id,120),
+    isSubLesson:Boolean(clean(row.induk_pembelajaran_id,120)),
     isActive:activeFlag(row)
   };
 }
