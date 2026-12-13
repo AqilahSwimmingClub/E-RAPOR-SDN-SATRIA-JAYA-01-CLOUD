@@ -41,6 +41,9 @@ test('release v1.5.15 uses versionCode 154 and schema 5',()=>{
 
      Rilis 1.5.15: License Center - pesan lama di atas halaman dihapus setiap tindakan baru;
        versi yang sudah dihapus/diubah dari tab lain dijelaskan lalu daftar dimuat ulang.
+       Masih 1.5.15: confirm/prompt/alert bawaan peramban diganti dialog di dalam halaman (Terbitkan/
+       Tarik/Hapus tidak lagi diam di peramban yang mematikannya); ringkasan versi yang diterima
+       sekolah; Tambah Versi dapat langsung diterbitkan; pesan NOT_FOUND Lisensi dibetulkan.
      Rilis 1.5.14: Unduh Leger Semua Semester (Ganjil dan Genap satu file); menu Guru Mapel
        dikelompokkan seperti akun guru bidang (Input Nilai Rapor, Nilai Tersimpan, Cek Penilaian);
        Status Penilaian Guru Mapel berupa tabel No, Nama Mapel, Rombel, Nilai Rapor, Deskripsi.

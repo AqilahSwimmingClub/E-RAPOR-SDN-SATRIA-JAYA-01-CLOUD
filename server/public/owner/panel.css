@@ -70,6 +70,15 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#4a5
 .UNUSED{background:#eef1f8;color:#5b6483}.ACTIVE{background:#e6f7ee;color:var(--ok)}.SUSPENDED{background:#fff3e0;color:var(--amber)}.REVOKED{background:#ffe9ef;color:var(--danger)}
 .msg{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:12.5px;border:1px solid transparent}
 .msg.ok{background:#e6f7ee;color:var(--ok)}.msg.err{background:#ffe9ef;color:var(--danger)}
+/* v1.5.15: dialog konfirmasi di dalam halaman (pengganti confirm/prompt/alert bawaan). */
+.lc-dialog{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.45)}
+.lc-dialog-kotak{width:min(440px,100%);background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(15,23,42,.25);font-size:13.5px}
+.lc-dialog-kotak p{margin:0 0 12px;line-height:1.5}
+.lc-dialog-kotak label{display:block;font-size:12px;color:var(--muted);margin-bottom:12px}
+.lc-dialog-kotak input{display:block;width:100%;margin-top:6px}
+.lc-dialog-kotak .actions{justify-content:flex-end}
+.lc-centang{display:flex;align-items:center;gap:8px;cursor:pointer}
+.lc-centang input{width:auto}
 .keylist{margin:10px 0 0;padding:12px;background:#f4f6fc;border-radius:12px;border:1px solid #e6e9f3;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.8}
 .warn{color:var(--amber);font-size:12px;margin-top:8px}
 .credit{text-align:center;padding:22px 16px 30px;line-height:1.6}
