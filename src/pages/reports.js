@@ -5,6 +5,7 @@ import { previewReportImport, reportImportText, reportTemplateFileName, reportTe
 import { calculateReportSheet, getCompletionSummary, getReportScore, getStoredReportRows, saveManualReportScore, visibleStoredReportRows } from '../services/report.js';
 import { cancelManualReportOverrides, ringkasanDeskripsi, saveAllAutomaticReports, selaraskanRaporTersimpan, simpanImportNilaiDenganDeskripsi, simpanNilaiManualDenganDeskripsi, simpanOtomatisMapelDenganDeskripsi } from '../services/report-bulk.js';
 import { getReportStatistics } from '../services/analytics.js';
+import { hapusDeskripsiTersimpanMapel, hapusNilaiTersimpanMapel, lembarKetercapaianTp, MAKS_DESKRIPSI_CAPAIAN, simpanDeskripsiCapaian, simpanKetercapaianTp } from '../services/ketercapaian-tp.js';
 import { getFormatDeskripsiRapor, PILIHAN_FORMAT_DESKRIPSI, setFormatDeskripsiRapor } from '../services/format-deskripsi.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { listStudents } from '../services/students.js';
@@ -17,14 +18,14 @@ function number(value,digits=2){return value===null||value===undefined?'—':Num
 function subjectOptions(subjects,selected){return subjects.map(subject=>`<option value="${escapeHtml(subject.id)}" ${subject.id===selected?'selected':''}>${escapeHtml(subject.name)}</option>`).join('');}
 function statusBadge(status,label){return `<span class="badge ${status?'badge-active':'badge-inactive'}">${escapeHtml(label)}</span>`;}
 const REPORT_INPUT_MODES=Object.freeze({
-  input:{title:'Input Nilai Rapor',lead:'Hitung atau override nilai tanpa finalisasi otomatis.',tab:'automatic'},
+  input:{title:'Input Nilai Rapor',lead:'Isi nilai dan centang ketercapaian TP seperti e-Rapor Kemendikbud, atau hitung otomatis dari penilaian.',tab:'tp'},
   import:{title:'Import Nilai Rapor',lead:'Unggah berkas CSV Nilai Rapor lalu periksa pratinjaunya sebelum disimpan.',tab:'import'}
 });
 
 export function renderReportInput(session,mode='input'){
   const halaman=REPORT_INPUT_MODES[Object.hasOwn(REPORT_INPUT_MODES,mode)?mode:'input'];
   const subjects=listActiveSubjects(session);let subjectId=subjects[0]?.id||'';let tab=halaman.tab;
-  const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div><div class="actions" data-actions></div></div>${halaman.tab==='import'?'':'<div class="report-tabs"><button class="tab active" data-tab="automatic">Nilai Otomatis</button><button class="tab" data-tab="manual">Input Manual</button></div>'}<section class="card module-filter"><div class="field compact-field"><label for="reportSubject">Mata Pelajaran Aktif</label><select class="input" id="reportSubject" data-subject>${subjectOptions(subjects,subjectId)}</select></div><div class="field compact-field"><label for="reportDescFormat">Format Deskripsi Rapor</label><select class="input" id="reportDescFormat" data-format-deskripsi title="Berlaku untuk semua kelas. Format Dua Bagian memakai nilai per Butir CP; siswa tanpa nilai per butir tetap memakai satu kalimat.">${PILIHAN_FORMAT_DESKRIPSI.map(item=>`<option value="${item.id}" ${item.id===getFormatDeskripsiRapor()?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-view></div></div>`);
+  const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div><div class="actions" data-actions></div></div>${halaman.tab==='import'?'':'<div class="report-tabs"><button class="tab active" data-tab="tp">Nilai &amp; TP</button><button class="tab" data-tab="automatic">Nilai Otomatis</button><button class="tab" data-tab="manual">Input Manual</button></div>'}<section class="card module-filter"><div class="field compact-field"><label for="reportSubject">Mata Pelajaran Aktif</label><select class="input" id="reportSubject" data-subject>${subjectOptions(subjects,subjectId)}</select></div><div class="field compact-field"><label for="reportDescFormat">Format Deskripsi Rapor</label><select class="input" id="reportDescFormat" data-format-deskripsi title="Berlaku untuk semua kelas. Format Dua Bagian memakai nilai per Butir CP; siswa tanpa nilai per butir tetap memakai satu kalimat.">${PILIHAN_FORMAT_DESKRIPSI.map(item=>`<option value="${item.id}" ${item.id===getFormatDeskripsiRapor()?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-view></div></div>`);
   const view=root.querySelector('[data-view]');const actions=root.querySelector('[data-actions]');
   /* FORMAT DESKRIPSI (v1.4.54): pilihan disimpan, lalu deskripsi OTOMATIS rombel ini langsung
      disusun ulang dengan format barunya. Deskripsi yang diedit atau dikunci guru tidak diubah.
@@ -47,7 +48,59 @@ export function renderReportInput(session,mode='input'){
 
   function draw(){
     root.querySelectorAll('[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab===tab));
-    if(tab==='automatic')drawAutomatic();if(tab==='manual')drawManual();if(tab==='import')drawImport();
+    if(tab==='tp')drawTp();if(tab==='automatic')drawAutomatic();if(tab==='manual')drawManual();if(tab==='import')drawImport();
+  }
+  /* NILAI & TP (v1.5.10) - sama dengan Input Nilai Rapor e-Rapor Kemendikbud: nilai 0-100 dan
+     centang TP "Tercapai Optimal" / "Perlu Peningkatan" per siswa; tombol "Lihat dan Edit
+     Deskripsi" membuka Deskripsi Capaian Tertinggi dan Terendah (masing-masing <= 300 huruf).
+     Bila TP (Butir CP aktif) belum ada, langsung dibuka mode deskripsi manual. */
+  let modeTp='centang';
+  function drawTp(){
+    const lembar=lembarKetercapaianTp(session,subjectId);
+    const tanpaTp=!lembar.tp.length;
+    const mode=tanpaTp?'deskripsi':modeTp;
+    actions.innerHTML=`${tanpaTp?'':`<button class="btn btn-light" data-tp-mode>${icon(mode==='centang'?'edit':'check',17)} ${mode==='centang'?'Lihat dan Edit Deskripsi':'Lihat dan Edit Ketercapaian TP'}</button>`}<button class="btn btn-primary" data-tp-save>${icon('save',17)} Simpan Data Nilai</button>`;
+    if(!lembar.baris.length){view.innerHTML='<section class="card empty-state"><h3>Belum ada Data Siswa</h3><p>Tambahkan siswa sebelum mengisi nilai.</p></section>';actions.querySelector('[data-tp-save]').disabled=true;return;}
+    const peringatan=tanpaTp?`<div class="source-banner warning-banner" data-tp-kosong>Data Tujuan Pembelajaran (Butir CP aktif) mapel ini masih kosong, jadi deskripsi diisi secara manual. Tambahkan Butir CP di menu Capaian Pembelajaran bila ingin memakai centang TP.</div>`:'';
+    const daftarTp=tanpaTp?'':`<section class="card tp-daftar"><h3>Tujuan Pembelajaran yang diukur</h3><ol>${lembar.tp.map(item=>`<li><b>${escapeHtml(item.kode)}</b> ${escapeHtml(item.teks)}</li>`).join('')}</ol></section>`;
+    const nilaiInput=row=>`<input class="input score-input" type="text" inputmode="decimal" maxlength="6" data-tp-nilai data-id="${escapeHtml(row.studentId)}" value="${row.nilai===null?'':escapeHtml(String(Math.round(row.nilai*100)/100))}" aria-label="Nilai ${escapeHtml(row.name)}"/>`;
+    const centang=(row,jenis)=>`<div class="tp-centang">${lembar.tp.map(item=>{const aktif=(jenis==='optimal'?row.optimal:row.perlu).includes(item.id);const lawan=(jenis==='optimal'?row.perlu:row.optimal).includes(item.id);return `<label title="${escapeHtml(item.teks)}"><input type="checkbox" data-tp-cek="${jenis}" data-id="${escapeHtml(row.studentId)}" data-tp="${escapeHtml(item.id)}" ${aktif?'checked':''} ${lawan?'disabled':''}/> ${escapeHtml(item.kode)}</label>`;}).join('')}</div>`;
+    const area=(row,jenis)=>{const isi=jenis==='tertinggi'?row.tertinggi:row.terendah;return `<textarea class="input" rows="3" maxlength="${MAKS_DESKRIPSI_CAPAIAN}" data-tp-desk="${jenis}" data-id="${escapeHtml(row.studentId)}" ${row.terkunci?'disabled':''} aria-label="Deskripsi Capaian ${jenis==='tertinggi'?'Tertinggi':'Terendah'} ${escapeHtml(row.name)}">${escapeHtml(isi)}</textarea><small class="muted" data-hitung>${String(isi).length}/${MAKS_DESKRIPSI_CAPAIAN}</small>`;};
+    const kepala=mode==='centang'?'<th>Nilai</th><th>TP yang diukur dan Tercapai dengan Optimal</th><th>TP yang diukur dan Perlu Peningkatan</th>':'<th>Nilai</th><th>Deskripsi Capaian Tertinggi</th><th>Deskripsi Capaian Terendah</th>';
+    const isiBaris=row=>mode==='centang'?`<td data-label="Nilai">${nilaiInput(row)}</td><td data-label="Tercapai dengan Optimal">${centang(row,'optimal')}</td><td data-label="Perlu Peningkatan">${centang(row,'perlu')}</td>`:`<td data-label="Nilai">${nilaiInput(row)}</td><td data-label="Capaian Tertinggi">${area(row,'tertinggi')}</td><td data-label="Capaian Terendah">${area(row,'terendah')}</td>`;
+    view.innerHTML=`${peringatan}${daftarTp}<section class="card tp-kemendikbud-card"><div class="table-scroll"><table class="data-table tp-kemendikbud-table"><thead><tr><th>No</th><th>Nama Siswa</th><th>NISN / NIS</th>${kepala}</tr></thead><tbody>${lembar.baris.map((row,i)=>`<tr data-baris="${escapeHtml(row.studentId)}"><td>${i+1}</td><td data-label="Nama Siswa"><strong>${escapeHtml(row.name)}</strong>${row.terkunci?'<span class="muted">Deskripsi terkunci</span>':''}</td><td data-label="NISN / NIS">${escapeHtml(row.nisn||'-')}<span>${escapeHtml(row.nis||'-')}</span></td>${isiBaris(row)}</tr>`).join('')}</tbody></table></div></section>`;
+    /* Hanya angka 0-100 (seperti validAngka Kemendikbud). */
+    view.querySelectorAll('[data-tp-nilai]').forEach(input=>input.oninput=()=>{const teks=input.value.replace(',','.');if(teks&&(!/^\d{0,3}(\.\d{0,2})?$/.test(teks)||Number(teks)>100)){toast('Hanya boleh diisi angka dan maksimal 100','warning');input.value=input.value.slice(0,-1);}});
+    /* Satu TP tidak boleh dicentang Optimal sekaligus Perlu Peningkatan. */
+    view.querySelectorAll('[data-tp-cek]').forEach(cek=>cek.onchange=()=>{const lawan=cek.dataset.tpCek==='optimal'?'perlu':'optimal';const pasangan=view.querySelector(`[data-tp-cek="${lawan}"][data-id="${CSS.escape(cek.dataset.id)}"][data-tp="${CSS.escape(cek.dataset.tp)}"]`);if(pasangan){pasangan.disabled=cek.checked;if(cek.checked)pasangan.checked=false;}});
+    view.querySelectorAll('[data-tp-desk]').forEach(area=>area.oninput=()=>{const hitung=area.nextElementSibling;if(hitung)hitung.textContent=`${area.value.length}/${MAKS_DESKRIPSI_CAPAIAN}`;});
+    const tombolMode=actions.querySelector('[data-tp-mode]');
+    if(tombolMode)tombolMode.onclick=()=>{modeTp=mode==='centang'?'deskripsi':'centang';drawTp();};
+    actions.querySelector('[data-tp-save]').onclick=async()=>{
+      const tombol=actions.querySelector('[data-tp-save]');const semula=tombol.innerHTML;tombol.disabled=true;tombol.textContent='Menyimpan…';
+      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+      try{
+        const nilaiAwal=new Map(lembar.baris.map(row=>[row.studentId,row.nilai===null?'':String(Math.round(row.nilai*100)/100)]));
+        const entri=lembar.baris.map(row=>{
+          const ambil=sel=>view.querySelector(`${sel}[data-id="${CSS.escape(row.studentId)}"]`);
+          const nilaiTeks=ambil('[data-tp-nilai]')?.value.trim()??'';
+          const nilai=nilaiTeks===nilaiAwal.get(row.studentId)?'':nilaiTeks;
+          if(mode==='centang'){
+            const cek=jenis=>[...view.querySelectorAll(`[data-tp-cek="${jenis}"][data-id="${CSS.escape(row.studentId)}"]:checked`)].map(input=>input.dataset.tp);
+            const optimal=cek('optimal'),perlu=cek('perlu');
+            const sama=(a,b)=>a.length===b.length&&a.every(id=>b.includes(id));
+            const berubah=!(sama(optimal,row.optimal)&&sama(perlu,row.perlu));
+            return {studentId:row.studentId,nilai,optimal:berubah?optimal:[],perlu:berubah?perlu:[]};
+          }
+          return {studentId:row.studentId,nilai,tertinggi:ambil('[data-tp-desk="tertinggi"]')?.value??row.tertinggi,terendah:ambil('[data-tp-desk="terendah"]')?.value??row.terendah};
+        });
+        const hasil=mode==='centang'?simpanKetercapaianTp(session,subjectId,entri):simpanDeskripsiCapaian(session,subjectId,entri);
+        drawTp();
+        const catatan=[`${hasil.nilai} nilai dan ${hasil.deskripsi} deskripsi tersimpan`];
+        if(hasil.terkunci)catatan.push(`${hasil.terkunci} deskripsi terkunci tidak diubah`);
+        toast(catatan.join(' · '),hasil.terkunci?'warning':'success');
+      }catch(error){toast(error.message,'error');if(tombol.isConnected){tombol.disabled=false;tombol.innerHTML=semula;}}
+    };
   }
   function drawAutomatic(){
     const rows=calculateReportSheet(session,subjectId);const complete=rows.filter(row=>row.completionStatus==='COMPLETE').length;actions.innerHTML=`<button class="btn btn-light" data-generate-all title="Susun ulang deskripsi mata pelajaran ini untuk seluruh siswa">${icon('activity',17)} Generate Semua Siswa</button><button class="btn btn-light" data-save-all-auto>Simpan Otomatis Semua Mapel</button><button class="btn btn-primary" data-save-auto>${icon('save',17)} Simpan Hasil Otomatis</button>`;
@@ -261,7 +314,28 @@ export function renderSavedScores(session,mode='scores'){
   const tampilan=Object.hasOwn(SAVED_MODES,mode)?mode:'scores';const halaman=SAVED_MODES[tampilan];
   const subjects=listActiveSubjects(session);let subjectId='ALL';const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div></div><section class="card module-filter"><div class="field compact-field"><label for="savedSubject">Mata Pelajaran</label><select class="input" id="savedSubject" data-subject><option value="ALL">Semua Mapel Aktif</option>${subjectOptions(subjects,'')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-list></div></div>`);const host=root.querySelector('[data-list]');
   function draw(){const all=visibleStoredReportRows(getStoredReportRows(session));const rows=all.filter(row=>subjectId==='ALL'||row.subject.id===subjectId);if(!rows.length){host.innerHTML='<section class="card empty-state"><h3>Belum ada data untuk ditampilkan</h3><p>Pastikan Data Siswa dan Mapping Mata Pelajaran tersedia.</p></section>';return;}host.innerHTML=`<section class="card saved-table-card"><div class="table-scroll"><table class="data-table saved-report-table"><thead><tr><th>Siswa</th><th>Mapel</th>${tampilan==='scores'?'<th>Nilai Akhir</th><th>KKTP</th><th>Ketuntasan</th>':'<th>Deskripsi</th>'}<th>Status</th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${escapeHtml(row.student.name)}</strong><span>${escapeHtml(row.student.nis)}</span></td><td>${escapeHtml(row.subject.name)}</td>${tampilan==='scores'?`<td><strong>${row.score?.finalScore??'—'}</strong>${row.score?.isManualOverride?'<span>Override Manual</span>':''}</td><td>${row.score?.kktp??getAssessmentSettings(session,row.subject.id).kktp}</td><td>${escapeHtml(row.score?.masteryStatus||'—')}</td>`:`<td><span class="description-cell">${escapeHtml(row.description?.text||'Belum ada deskripsi')}</span></td>`}<td>${statusBadge(row.complete,row.complete?'Lengkap':'Belum Lengkap')}</td></tr>`).join('')}</tbody></table></div></section><div class="saved-card-list">${rows.map(row=>`<article class="card saved-mobile-card"><div class="student-card-head"><div><h3>${escapeHtml(row.student.name)}</h3><p>${escapeHtml(row.subject.name)}</p></div>${statusBadge(row.complete,row.complete?'Lengkap':'Belum Lengkap')}</div><div class="report-result-grid"><span><b>Nilai Akhir</b>${row.score?.finalScore??'—'}</span><span><b>KKTP</b>${row.score?.kktp??getAssessmentSettings(session,row.subject.id).kktp}</span><span><b>Ketuntasan</b>${escapeHtml(row.score?.masteryStatus||'—')}</span><span><b>Deskripsi</b>${row.description?.status==='LOCKED'?'Terkunci':row.description?.text?'Tersimpan':'Belum ada'}</span></div><p class="saved-description">${escapeHtml(row.description?.text||'Belum ada deskripsi.')}</p></article>`).join('')}</div>`;}
-  root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};draw();return root;
+  /* HAPUS SEMUA (v1.5.11), seperti menu Nilai Tersimpan e-Rapor Kemendikbud: menghapus nilai
+     (atau deskripsi) tersimpan SATU mapel pada rombel, semester, dan tahun aktif. Deskripsi yang
+     dikunci tidak ikut terhapus. Tombol hanya aktif bila satu mapel dipilih. */
+  const head=root.querySelector('.page-head');
+  const hapus=el(`<div class="actions"><button class="btn btn-light" data-hapus-semua disabled title="Pilih satu mata pelajaran terlebih dahulu">${icon('trash',17)} Hapus Semua</button></div>`);
+  head.append(hapus);
+  const tombolHapus=hapus.querySelector('[data-hapus-semua]');
+  tombolHapus.onclick=async()=>{
+    if(subjectId==='ALL')return;
+    const nama=subjects.find(item=>item.id===subjectId)?.name||subjectId;
+    const apa=tampilan==='scores'?'nilai rapor':'deskripsi rapor';
+    if(!await confirmDialog({title:`Hapus Semua ${tampilan==='scores'?'Nilai':'Deskripsi'}`,
+      message:`Seluruh ${apa} tersimpan mapel ${nama} pada Kelas ${session.classId} · ${session.semester} · ${session.academicYear} akan dihapus. ${tampilan==='scores'?'Nilai penilaian harian tidak terhapus; nilai rapor dapat dihitung atau diisi ulang.':'Deskripsi yang dikunci tidak ikut terhapus.'} Tindakan ini tidak dapat dibatalkan.`,
+      confirmText:'Hapus Semua'}))return;
+    try{
+      const hasil=tampilan==='scores'?hapusNilaiTersimpanMapel(session,subjectId):hapusDeskripsiTersimpanMapel(session,subjectId);
+      draw();
+      toast(`${hasil.dihapus} ${apa} dihapus${hasil.terkunci?` · ${hasil.terkunci} terkunci tidak dihapus`:''}`);
+    }catch(error){toast(error.message,'error');}
+  };
+  const aturTombol=()=>{tombolHapus.disabled=subjectId==='ALL';tombolHapus.title=subjectId==='ALL'?'Pilih satu mata pelajaran terlebih dahulu':'';};
+  root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;aturTombol();draw();};draw();return root;
 }
 
 const ASSESSMENT_CHECK_MODES=Object.freeze({

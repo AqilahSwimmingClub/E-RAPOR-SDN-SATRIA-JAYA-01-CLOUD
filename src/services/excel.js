@@ -81,49 +81,76 @@ function selXml(alamat,nilai,gaya,teks=false){
   if(!teks&&typeof nilai==='number'&&Number.isFinite(nilai))return `<c r="${alamat}" s="${gaya}"><v>${nilai}</v></c>`;
   return `<c r="${alamat}" s="${gaya}" t="inlineStr"><is><t xml:space="preserve">${xmlAman(nilai)}</t></is></c>`;
 }
+function lembarXml({kolom,barisXml,akhir,terakhir,BARIS_KEPALA,akhirTampak,validasi='',beku=true,gabung=true}){
+  const cols=kolom.map((k,i)=>`<col min="${i+1}" max="${i+1}" width="${k.lebar||12}" customWidth="1"${k.tersembunyi?' hidden="1"':''}${k.teks?' style="5"':''}/>`).join('');
+  const kolomAktif=hurufKolom(Math.max(0,kolom.findIndex(k=>k.isian)));
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<dimension ref="A1:${akhir}${terakhir}"/>
+<sheetViews><sheetView workbookViewId="0">${beku?`<pane ySplit="${BARIS_KEPALA}" topLeftCell="A${BARIS_KEPALA+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${kolomAktif}${BARIS_KEPALA+1}" sqref="${kolomAktif}${BARIS_KEPALA+1}"/>`:''}</sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+<cols>${cols}</cols>
+<sheetData>${barisXml.join('')}</sheetData>
+${gabung?`<mergeCells count="2"><mergeCell ref="A1:${akhirTampak}1"/><mergeCell ref="A2:${akhirTampak}2"/></mergeCells>`:''}
+${validasi}
+<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="portrait"/>
+</worksheet>`;
+}
+/* kolom.pilihan  -> daftar pilihan (dropdown) pada sel isian;
+   kolom.rumus(r) -> rumus Excel pada baris r (mis. kolom VALIDASI);
+   lembar.lampiran = {nama, judul, kolom, baris} -> lembar kedua (mis. Daftar TP). */
 export function createTemplateWorkbookBytes(lembar){
   const kolom=lembar.kolom||[];const akhir=hurufKolom(kolom.length-1);
   const tampak=kolom.filter(k=>!k.tersembunyi).length||kolom.length;const akhirTampak=hurufKolom(tampak-1);
   const BARIS_KEPALA=3;const barisXml=[];
   barisXml.push(`<row r="1" ht="24" customHeight="1">${selXml('A1',lembar.judul,GAYA.judul,true)}</row>`);
   barisXml.push(`<row r="2" ht="30" customHeight="1">${selXml('A2',lembar.keterangan,GAYA.keterangan,true)}</row>`);
-  barisXml.push(`<row r="${BARIS_KEPALA}" ht="30" customHeight="1">${kolom.map((k,i)=>selXml(`${hurufKolom(i)}${BARIS_KEPALA}`,k.judul,GAYA.kepala,true)).join('')}</row>`);
+  barisXml.push(`<row r="${BARIS_KEPALA}" ht="${lembar.tinggiKepala||30}" customHeight="1">${kolom.map((k,i)=>selXml(`${hurufKolom(i)}${BARIS_KEPALA}`,k.judul,GAYA.kepala,true)).join('')}</row>`);
   (lembar.baris||[]).forEach((isi,n)=>{
     const r=BARIS_KEPALA+1+n;
     barisXml.push(`<row r="${r}" ht="20" customHeight="1">${kolom.map((k,i)=>{
+      const alamat=`${hurufKolom(i)}${r}`;
+      if(typeof k.rumus==='function')return `<c r="${alamat}" s="${GAYA.tengah}" t="str"><f>${xmlAman(k.rumus(r))}</f></c>`;
       const gaya=k.isian?GAYA.isian:k.tersembunyi?GAYA.samar:k.rata==='tengah'?GAYA.tengah:GAYA.teks;
-      return selXml(`${hurufKolom(i)}${r}`,isi[i],gaya,Boolean(k.teks||k.tersembunyi));
+      return selXml(alamat,isi[i],gaya,Boolean(k.teks||k.tersembunyi));
     }).join('')}</row>`);
   });
   const terakhir=Math.max(BARIS_KEPALA,BARIS_KEPALA+(lembar.baris||[]).length);
-  const cols=kolom.map((k,i)=>`<col min="${i+1}" max="${i+1}" width="${k.lebar||12}" customWidth="1"${k.tersembunyi?' hidden="1"':''}${k.teks?' style="5"':''}/>`).join('');
-  const v=lembar.validasiAngka;const kolomValidasi=v?hurufKolom(v.kolom):'';
-  const validasi=v&&terakhir>BARIS_KEPALA?`<dataValidations count="1"><dataValidation type="decimal" allowBlank="1" showErrorMessage="1" errorTitle="Nilai tidak valid" error="Isi nilai ${v.min} sampai ${v.max}." sqref="${kolomValidasi}${BARIS_KEPALA+1}:${kolomValidasi}${terakhir}"><formula1>${v.min}</formula1><formula2>${v.max}</formula2></dataValidation></dataValidations>`:'';
-  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<dimension ref="A1:${akhir}${terakhir}"/>
-<sheetViews><sheetView workbookViewId="0"><pane ySplit="${BARIS_KEPALA}" topLeftCell="A${BARIS_KEPALA+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${kolomValidasi||'A'}${BARIS_KEPALA+1}" sqref="${kolomValidasi||'A'}${BARIS_KEPALA+1}"/></sheetView></sheetViews>
-<sheetFormatPr defaultRowHeight="15"/>
-<cols>${cols}</cols>
-<sheetData>${barisXml.join('')}</sheetData>
-<mergeCells count="2"><mergeCell ref="A1:${akhirTampak}1"/><mergeCell ref="A2:${akhirTampak}2"/></mergeCells>
-${validasi}
-<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
-<pageSetup paperSize="9" orientation="portrait"/>
-</worksheet>`;
-  const namaLembar=xmlAman(String(lembar.nama||'Data').replace(/[\\/?*[\]:]/g,' ').slice(0,31));
+  const aturan=[];
+  const v=lembar.validasiAngka;
+  if(v&&terakhir>BARIS_KEPALA){const h=hurufKolom(v.kolom);aturan.push(`<dataValidation type="decimal" allowBlank="1" showErrorMessage="1" errorTitle="Nilai tidak valid" error="Isi nilai ${v.min} sampai ${v.max}." sqref="${h}${BARIS_KEPALA+1}:${h}${terakhir}"><formula1>${v.min}</formula1><formula2>${v.max}</formula2></dataValidation>`);}
+  kolom.forEach((k,i)=>{
+    if(!Array.isArray(k.pilihan)||!k.pilihan.length||terakhir<=BARIS_KEPALA)return;
+    const h=hurufKolom(i);
+    aturan.push(`<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pilihan tidak valid" error="Pilih: ${xmlAman(k.pilihan.join(' / '))}." sqref="${h}${BARIS_KEPALA+1}:${h}${terakhir}"><formula1>"${xmlAman(k.pilihan.join(','))}"</formula1></dataValidation>`);
+  });
+  const validasi=aturan.length?`<dataValidations count="${aturan.length}">${aturan.join('')}</dataValidations>`:'';
+  const lembarSatu=lembarXml({kolom,barisXml,akhir,terakhir,BARIS_KEPALA,akhirTampak,validasi});
+  const namaAman=nama=>xmlAman(String(nama||'Data').replace(/[\\/?*[\]:]/g,' ').slice(0,31));
+  const lampiran=lembar.lampiran||null;
+  let lembarDua=null;
+  if(lampiran){
+    const k2=lampiran.kolom||[];const baris2=[];
+    baris2.push(`<row r="1" ht="24" customHeight="1">${selXml('A1',lampiran.judul||lampiran.nama,GAYA.judul,true)}</row>`);
+    baris2.push(`<row r="2" ht="30" customHeight="1">${selXml('A2',lampiran.keterangan||'',GAYA.keterangan,true)}</row>`);
+    baris2.push(`<row r="3" ht="24" customHeight="1">${k2.map((k,i)=>selXml(`${hurufKolom(i)}3`,k.judul,GAYA.kepala,true)).join('')}</row>`);
+    (lampiran.baris||[]).forEach((isi,n)=>{const r=4+n;baris2.push(`<row r="${r}">${k2.map((k,i)=>selXml(`${hurufKolom(i)}${r}`,isi[i],k.rata==='tengah'?GAYA.tengah:GAYA.teks,true)).join('')}</row>`);});
+    lembarDua=lembarXml({kolom:k2,barisXml:baris2,akhir:hurufKolom(Math.max(0,k2.length-1)),terakhir:Math.max(3,3+(lampiran.baris||[]).length),BARIS_KEPALA:3,akhirTampak:hurufKolom(Math.max(0,k2.length-1)),beku:false});
+  }
+  const sheets=[{nama:namaAman(lembar.nama),xml:lembarSatu},...(lembarDua?[{nama:namaAman(lampiran.nama),xml:lembarDua}]:[])];
   const berkas={
     '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
     '_rels/.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     'xl/workbook.xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${namaLembar}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${s.nama}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`,
     'xl/_rels/workbook.xml.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
     'xl/styles.xml':STYLES_XML,
-    'xl/worksheets/sheet1.xml':sheet,
   };
+  sheets.forEach((s,i)=>{berkas[`xl/worksheets/sheet${i+1}.xml`]=s.xml;});
   const zip=XLSX.CFB.utils.cfb_new({fileType:'zip'});const enc=new TextEncoder();
   for(const [jalur,isi] of Object.entries(berkas))XLSX.CFB.utils.cfb_add(zip,jalur,enc.encode(isi));
   return new Uint8Array(XLSX.CFB.write(zip,{fileType:'zip',type:'array',compression:true}));

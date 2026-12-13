@@ -113,6 +113,8 @@ export const NAVIGATION=Object.freeze({
     group('teacher-report','5. OLAH RAPOR','edit',[
       item('report-input-form','Input Nilai Rapor','edit','report-input'),
       item('report-import','Import Nilai Rapor','upload','report-import'),
+      item('saved-scores','Cek Nilai Rapor','check','saved-scores'),
+      item('saved-descriptions','Cek Deskripsi Rapor','file','saved-descriptions'),
       item('homeroom-note','Catatan Wali Kelas','edit','homeroom-note'),
       item('promotion-input','Kenaikan Kelas','check','promotion-input')
     ]),
@@ -139,7 +141,10 @@ export const NAVIGATION=Object.freeze({
     ]),
     group('teacher-report','2. NILAI RAPOR','edit',[
       item('report-input-form','Input Nilai Rapor','edit','report-input'),
-      item('report-import','Import Nilai Rapor','upload','report-import')
+      item('report-import','Import Nilai Rapor','upload','report-import'),
+      /* v1.5.11: Nilai Tersimpan seperti e-Rapor Kemendikbud. */
+      item('saved-scores','Cek Nilai Rapor','check','saved-scores'),
+      item('saved-descriptions','Cek Deskripsi Rapor','file','saved-descriptions')
     ]),
     group('teacher-account','AKUN','settings',[
       item('account-settings','Pengaturan Akun','settings','account-settings')

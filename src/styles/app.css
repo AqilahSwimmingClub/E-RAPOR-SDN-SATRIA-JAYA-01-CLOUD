@@ -1879,3 +1879,29 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 .class-picker{display:inline-flex;align-items:center;gap:6px}
 .class-picker select{border:0;background:transparent;font:inherit;color:inherit;font-weight:700;cursor:pointer}
 
+
+/* NILAI & TP SEPERTI e-RAPOR KEMENDIKBUD (v1.5.10). Satu tabel untuk semua layar: di layar
+   lebar berupa tabel, di HP/tablet portrait setiap siswa menjadi kartu (label dari data-label). */
+.tp-daftar ol{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}
+.tp-daftar li b{margin-right:6px}
+.tp-centang{display:flex;flex-wrap:wrap;gap:6px 12px}
+.tp-centang label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer}
+.tp-centang input:disabled+*,.tp-centang label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.tp-kemendikbud-table td{vertical-align:top}
+.tp-kemendikbud-table td>span{display:block;color:var(--muted,#6b6b6b);font-size:.85em}
+.tp-kemendikbud-table .score-input{width:80px;text-align:center}
+.tp-kemendikbud-table textarea{min-width:220px;width:100%;resize:vertical}
+@media (max-width:1024px){
+  .tp-kemendikbud-table thead{display:none}
+  .tp-kemendikbud-table,.tp-kemendikbud-table tbody,.tp-kemendikbud-table tr,.tp-kemendikbud-table td{display:block;width:100%}
+  .tp-kemendikbud-table tr{border:1px solid var(--line,#e3e3e3);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .tp-kemendikbud-table td{border:0;padding:4px 0}
+  .tp-kemendikbud-table td[data-label]::before{content:attr(data-label);display:block;font-size:.78em;font-weight:600;color:var(--muted,#6b6b6b);margin-bottom:2px}
+  .tp-kemendikbud-table td:first-child{display:none}
+  .tp-kemendikbud-table textarea{min-width:0}
+}
+/* RINCIAN KERJA UTAMA (v1.5.11) - tabel seperti dasbor e-Rapor Kemendikbud. */
+.rincian-kerja-panel .rincian-kerja-total{margin:4px 0 12px}
+.rincian-kerja-table tbody tr{cursor:pointer}
+.rincian-kerja-table td:last-child{min-width:120px}
+.rincian-kerja-table td:last-child small{display:block;margin-top:2px}
