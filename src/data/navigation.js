@@ -146,6 +146,12 @@ export const NAVIGATION=Object.freeze({
       item('saved-scores','Cek Nilai Rapor','check','saved-scores'),
       item('saved-descriptions','Cek Deskripsi Rapor','file','saved-descriptions')
     ]),
+    /* v1.5.13: Cek Penilaian seperti akun guru bidang e-Rapor Kemendikbud. */
+    group('teacher-check','3. CEK PENILAIAN','activity',[
+      item('teacher-status','Status Penilaian','check','teacher-status'),
+      item('teacher-achievement','Capaian Nilai Rapor','activity','teacher-achievement'),
+      item('teacher-score-graph','Grafik Nilai Rapor','activity','teacher-score-graph')
+    ]),
     group('teacher-account','AKUN','settings',[
       item('account-settings','Pengaturan Akun','settings','account-settings')
     ])

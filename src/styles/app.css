@@ -1905,3 +1905,10 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 .rincian-kerja-table tbody tr{cursor:pointer}
 .rincian-kerja-table td:last-child{min-width:120px}
 .rincian-kerja-table td:last-child small{display:block;margin-top:2px}
+/* DASBOR GURU MAPEL (v1.5.13) - seperti dasbor guru bidang e-Rapor Kemendikbud. */
+.dash-selamat{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.dash-selamat h3{margin:0 0 4px;font-size:1rem}
+.dash-selamat p{margin:0;color:var(--muted,#64748b);font-size:.88rem}
+.dash-selamat-ikon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--primary-soft,#e0f2fe);color:var(--primary,#0369a1)}
+.dash-guru-mapel .dash-stat-grid{margin-top:4px}
+.rincian-kerja-label{margin:14px 0 6px;font-size:.88rem}

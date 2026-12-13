@@ -8,6 +8,7 @@ import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services
 import { getSubjectMapping } from '../services/storage.js';
 import { salamWaktu } from '../services/theme.js';
 import { listStudents } from '../services/students.js';
+import { rekapGuruMapel } from '../services/dasbor-guru-mapel.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
 import { icon } from '../ui/icons.js';
 import { el, escapeHtml } from '../ui/dom.js';
@@ -103,7 +104,25 @@ function panel(title,subtitle,body,extra=''){
   return `<article class="dash-panel"><div class="dash-panel-head"><div><h3>${escapeHtml(title)}</h3><p>${escapeHtml(subtitle)}</p></div>${extra}</div>${body}</article>`;
 }
 
+/* Dasbor akun Guru Mapel (v1.5.13), seperti dasbor guru bidang e-Rapor Kemendikbud: sapaan,
+   Rekap Data, lalu Status Kerja Guru dengan dua pekerjaan utama. Absensi, catatan wali kelas, dan
+   kelengkapan rapor kelas tidak ditampilkan karena bukan pekerjaan guru mapel. */
+function renderDashboardGuruMapel(session){
+  const school=getSchoolMaster();const rekap=rekapGuruMapel(session);const nama=session.profile?.name||session.displayName||'Guru Mapel';
+  const kartu=[['Rombel',rekap.rombel,'school',TONES[0]],['Siswa',rekap.siswa,'users',TONES[1]],['Mapel',rekap.mapel,'book',TONES[2]],['Pembelajaran',rekap.pembelajaran,'target',TONES[3]]]
+    .map(([label,nilai,ikon,tone])=>stat(label,nilai,ikon,label==='Pembelajaran'?'Mapel × rombel yang diampu':label==='Rombel'?'Pilih Kelas di atas untuk berpindah':'Pada semester aktif',tone)).join('');
+  const baris=rekap.kerja.map(item=>`<tr data-alur-route="${escapeHtml(item.route)}"><td>${item.no}</td><td>${escapeHtml(item.judul)}</td><td><span class="badge ${item.sudah?'badge-active':'badge-inactive'}">${item.sudah?'Sudah dikerjakan':'Belum dikerjakan'}</span></td><td><div class="bar"><span style="width:${Math.min(100,item.progres)}%"></span></div><small>${item.progres}%</small></td></tr>`).join('');
+  const root=el(`<div class="dash dash-guru-mapel">
+    <section class="card dash-selamat" data-selamat-guru-mapel><div class="dash-selamat-ikon">${icon('shield',22)}</div><div><h3>Selamat Datang di Halaman Guru Mapel, Aplikasi e-Rapor</h3><p>Anda sedang login sebagai Guru Mapel (${escapeHtml(nama)}) pada ${escapeHtml(school.name||'sekolah')}, Semester ${escapeHtml(session.semester)}.</p></div></section>
+    <section class="dash-panel-grid dash-panel-grid-wide"><article class="dash-panel"><div class="dash-panel-head"><div><h3>Rekap Data</h3><p>Rombel dan mapel yang ditugaskan Admin kepada Anda.</p></div></div><div class="dash-stat-grid">${kartu}</div></article></section>
+    <section class="dash-panel-grid dash-panel-grid-wide"><article class="dash-panel rincian-kerja-panel" data-rincian-kerja><div class="dash-panel-head"><div><h3>Status Kerja Guru Mapel</h3><p>Rincian Kerja Utama Guru Mapel. Ketuk satu baris untuk membuka menunya.</p></div><span class="dash-chip">${rekap.total}%</span></div><div class="table-scroll"><table class="data-table rincian-kerja-table"><thead><tr><th>No</th><th>Jenis Kegiatan Guru Mapel</th><th>Status Pekerjaan</th><th>Progress</th></tr></thead><tbody>${baris}</tbody></table></div><p class="rincian-kerja-label">Progres Kerja Utama Guru Mapel: <strong>${rekap.total}%</strong></p><div class="bar rincian-kerja-total"><span style="width:${Math.min(100,rekap.total)}%"></span></div></article></section>
+  </div>`);
+  root.querySelectorAll('[data-alur-route]').forEach(tombol=>{tombol.onclick=()=>{location.hash=tombol.dataset.alurRoute;};});
+  return root;
+}
+
 export function renderDashboard(session){
+  if(session?.guruMapel===true)return renderDashboardGuruMapel(session);
   const isAdmin=session.role==='admin';
   const school=getSchoolMaster();
   const profile=isAdmin?getAdminProfile():session.guruMapel?session.profile:getTeacherProfile(session.classId);

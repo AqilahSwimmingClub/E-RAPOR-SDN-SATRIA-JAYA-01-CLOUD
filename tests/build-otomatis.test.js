@@ -84,3 +84,15 @@ test('13. Panduan menaikkan versi menyebut seluruh berkas yang harus ikut beruba
   assert.match(doc,/apk-android-v\d+\.\d+\.\d+/,'panduan memberi contoh nama artifact berversi');
   assert.ok(VERSION_CODE>0);
 });
+
+/* v1.5.13: `npm test` menyiapkan sendiri hasil rakitan seperti GitHub, sehingga di laptop tidak
+   ada test yang gagal hanya karena dist/aset Android/iOS atau node_modules belum disiapkan. */
+test('8d. npm test menjalankan persiapan otomatis (pretest) yang sama dengan langkah GitHub',()=>{
+  const paket=JSON.parse(readFileSync(new URL('package.json',root),'utf8'));
+  assert.equal(paket.scripts.pretest,'node scripts/siapkan-uji.mjs');
+  const skrip=readFileSync(new URL('scripts/siapkan-uji.mjs',root),'utf8');
+  for(const langkah of ["'ci'","scripts/build-web.mjs","'sync','android'","'copy','ios'"])assert.ok(skrip.includes(langkah),langkah);
+  assert.match(skrip,/process\.env\.CI==='true'/,'dilewati di GitHub karena alur kerja sudah menyiapkannya');
+  assert.match(skrip,/existsSync\(new URL\('\.\.\/node_modules\/'/,'npm ci hanya bila node_modules belum ada');
+  assert.match(alur(),/npm run build\n\s+npx cap sync android\n\s+npx cap copy ios/);
+});

@@ -189,3 +189,18 @@ test('6. Ambil Data Dapodik menyimpan pembelajaran guru mapel, bukan pembelajara
   applyDapodikPreview(admin(),preview,{acceptedActionIds:[]});
   assert.equal(loadDb().dapodikSyncState.pembelajaranMapel[`${ACADEMIC_YEAR}|${GANJIL}`].items.length,1);
 });
+/* v1.5.13: dasbor dan menu Guru Mapel seperti akun guru bidang e-Rapor Kemendikbud. */
+test('12. Dasbor Guru Mapel: Rekap Data dan Status Kerja (Input TP, Input Nilai Mapel); menu Cek Penilaian',async()=>{
+  siapkan();await ensureSecurityBootstrap();
+  const dibuat=await buatPjok();
+  const sesi=await masukPjok(dibuat.temporaryPassword);
+  const { rekapGuruMapel } = await import('../src/services/dasbor-guru-mapel.js');
+  const rekap=rekapGuruMapel(sesi);
+  assert.equal(rekap.rombel,2,'2A dan 4C');
+  assert.equal(rekap.mapel,1,'hanya PJOK');
+  assert.equal(rekap.pembelajaran,2,'PJOK x 2 rombel');
+  assert.deepEqual(rekap.kerja.map(item=>item.judul),['Input Tujuan Pembelajaran','Input Nilai Mata Pelajaran']);
+  assert.ok(rekap.kerja.every(item=>item.progres>=0&&item.progres<=100));
+  const rute=flattenNavigation('guruMapel').map(item=>item.route);
+  for(const ada of ['teacher-status','teacher-achievement','teacher-score-graph','saved-scores','saved-descriptions'])assert.ok(rute.includes(ada),ada);
+});

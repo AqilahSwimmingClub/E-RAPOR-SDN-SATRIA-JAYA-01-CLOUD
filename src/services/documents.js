@@ -7,7 +7,7 @@ import { listStudents } from './students.js';
 import { isReportPublished } from './publications.js';
 import { hasStudentReligion, listActiveSubjects, listSubjectsForStudent } from './subjects.js';
 import { getSchoolMaster, getTeacherProfile } from './master.js';
-import { createWorkbookBytes } from './excel.js';
+import { createLegerWorkbookBytes, singkatanMapel } from './excel.js';
 
 function clone(value){return JSON.parse(JSON.stringify(value));}
 function assertTeacher(session){if(!session||session.role!=='teacher'||!session.classId)throw new Error('Session dokumen rapor tidak valid.');}
@@ -63,9 +63,21 @@ export function legerWorkbookRows(session){
   ];
 }
 
+/* Berkas Excel Leger berbentuk sama dengan leger e-Rapor Kemendikbud (lembar pertama); rekap
+   Jumlah, Rata-rata, Peringkat, dan nilai tertinggi/terendah mapel ada di lembar "Rekap".
+   Mapel yang tidak berlaku bagi seorang siswa (mis. agama lain) dibiarkan kosong seperti
+   leger resmi. */
 export function legerWorkbookBytes(session){
   const data=getLeger(session);
-  return createWorkbookBytes(`Leger ${data.classId}`,legerWorkbookRows(session),{columnWidths:[5,30,16,16,...data.subjects.map(()=>11),9,11,7,7,7,7]});
+  return createLegerWorkbookBytes({
+    judul:`LEGER NILAI RAPOR SISWA TAHUN PELAJARAN ${data.academicYear} ${String(data.semester).split(' ')[0].toUpperCase()}`,
+    sekolah:data.school.name||'',kelas:`Kelas ${data.classId}`,
+    mapel:data.subjects.map(subject=>({singkat:singkatanMapel(subject.name),nama:subject.name})),
+    baris:data.students.map(row=>({nama:row.student.name,nisn:row.student.nisn,nis:row.student.nis,
+      nilai:row.scores.map(item=>item.applicable===false?null:item.score),
+      sakit:row.attendance.Sakit,izin:row.attendance.Izin,alpa:row.attendance.Alpa})),
+    rekap:legerWorkbookRows(session),
+  });
 }
 
 export function getDocumentIdentity(session){
