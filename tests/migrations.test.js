@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.18 uses versionCode 157 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.18');
-  assert.equal(VERSION_CODE,157);
+test('release v1.5.19 uses versionCode 158 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.19');
+  assert.equal(VERSION_CODE,158);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.19: Import Nilai Rapor membaca mapel dari berkas; template Agama Kristen tidak lagi ditolak saat Agama Islam terpilih.
      Rilis 1.5.18: Kolom token di Web Service Dapodik punya tombol lihat/sembunyikan saat mengetik.
      Rilis 1.5.17: Halaman Ambil Data/Kirim Nilai Dapodik memperjelas bahwa kolom URL/Token/NPSN
        hanya tampilan, dengan tombol pintas ke Web Service Dapodik untuk mengisinya.
@@ -403,10 +404,10 @@ test('release v1.5.18 uses versionCode 157 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.18-TOKEN-LIHAT');
+  assert.equal(BUILD_TAG,'1.5.19-IMPORT-MAPEL-BERKAS');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.17',versionCode:156});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.18',versionCode:157});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

@@ -1,7 +1,7 @@
 import { getAssessmentSettings } from '../services/assessment.js';
 import { deskripsiCpBerubah, generateAllReportDescriptions, generateReportDescription, getReportDescription, lockReportDescription, saveReportDescription } from '../services/descriptions.js';
 import { listCpButirForSemester } from '../services/cp-butir.js';
-import { previewReportImport, reportImportText, reportTemplateFileName, reportTemplateXlsx } from '../services/report-import.js';
+import { mapelBerkasImport, previewReportImport, reportImportText, reportTemplateFileName, reportTemplateXlsx } from '../services/report-import.js';
 import { calculateReportSheet, getCompletionSummary, getReportScore, getStoredReportRows, saveManualReportScore, visibleStoredReportRows } from '../services/report.js';
 import { cancelManualReportOverrides, ringkasanDeskripsi, saveAllAutomaticReports, selaraskanRaporTersimpan, simpanImportNilaiDenganDeskripsi, simpanNilaiManualDenganDeskripsi, simpanOtomatisMapelDenganDeskripsi } from '../services/report-bulk.js';
 import { getReportStatistics } from '../services/analytics.js';
@@ -267,11 +267,24 @@ export function renderReportInput(session,mode='input'){
     }catch(error){toast(error.message,'error');}
   }
   async function uploadCsv(){
-    try{const file=await pickFile({accept:'.csv,.xlsx,.xls,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(!file)return;openImportPreview(previewReportImport(session,subjectId,reportImportText(file)),file.name);}
+    try{
+      const file=await pickFile({accept:'.csv,.xlsx,.xls,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(!file)return;
+      const teks=reportImportText(file);
+      /* v1.5.19: berkas membawa mapelnya sendiri (kolom Mapel ID). Bila berbeda dengan pilihan
+         halaman, pilihan dipindahkan ke mapel berkas - asalkan guru memegang mapel itu. */
+      const mapelBerkas=mapelBerkasImport(teks);let catatan='';
+      if(mapelBerkas&&mapelBerkas!==subjectId){
+        const tujuan=subjects.find(subject=>subject.id===mapelBerkas);
+        if(!tujuan)throw new Error(`Berkas ini template mapel "${mapelBerkas}", yang tidak termasuk mata pelajaran Anda di kelas ini. Unduh template dari mapel yang benar.`);
+        subjectId=tujuan.id;root.querySelector('[data-subject]').value=subjectId;
+        catatan=`Berkas ini template ${tujuan.name}; Mata Pelajaran Aktif dipindahkan ke mapel tersebut.`;
+      }
+      openImportPreview(previewReportImport(session,subjectId,teks),file.name,catatan);
+    }
     catch(error){toast(error.message,'error');}
   }
-  function openImportPreview(preview,fileName){
-    const modal=el(`<div class="modal-backdrop"><div class="modal-card modal-extra-wide"><div class="modal-head"><div><h3>Preview Import Nilai Rapor</h3><p>${escapeHtml(fileName)} · ${preview.validCount} valid · ${preview.skippedCount} dikosongkan (dilewati) · ${preview.invalidCount} bermasalah</p></div><button class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div><div class="table-scroll import-preview-table"><table class="data-table"><thead><tr><th>Baris</th><th>NIS</th><th>NISN</th><th>Siswa</th><th>Nilai</th><th>Validasi</th></tr></thead><tbody>${preview.rows.map(row=>`<tr><td>${row.rowNumber}</td><td>${escapeHtml(row.nis)}</td><td>${escapeHtml(row.nisn)}</td><td>${escapeHtml(row.studentName)}</td><td>${row.score??'—'}</td><td>${row.skipped?'<span class="muted">Kosong — dilewati</span>':row.valid?'<span class="status-ok">Valid</span>':`<span class="status-error">${escapeHtml(row.errors.join(' '))}</span>`}</td></tr>`).join('')}</tbody></table></div><div class="modal-actions"><button class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" data-commit ${preview.canCommit?'':'disabled'}>Simpan ${preview.validCount} Nilai</button></div></div></div>`);
+  function openImportPreview(preview,fileName,catatan=''){
+    const modal=el(`<div class="modal-backdrop"><div class="modal-card modal-extra-wide"><div class="modal-head"><div><h3>Preview Import Nilai Rapor</h3><p>${escapeHtml(fileName)} · ${preview.validCount} valid · ${preview.skippedCount} dikosongkan (dilewati) · ${preview.invalidCount} bermasalah</p>${catatan?`<p class="status-ok" data-catatan-mapel>${escapeHtml(catatan)}</p>`:''}</div><button class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div><div class="table-scroll import-preview-table"><table class="data-table"><thead><tr><th>Baris</th><th>NIS</th><th>NISN</th><th>Siswa</th><th>Nilai</th><th>Validasi</th></tr></thead><tbody>${preview.rows.map(row=>`<tr><td>${row.rowNumber}</td><td>${escapeHtml(row.nis)}</td><td>${escapeHtml(row.nisn)}</td><td>${escapeHtml(row.studentName)}</td><td>${row.score??'—'}</td><td>${row.skipped?'<span class="muted">Kosong — dilewati</span>':row.valid?'<span class="status-ok">Valid</span>':`<span class="status-error">${escapeHtml(row.errors.join(' '))}</span>`}</td></tr>`).join('')}</tbody></table></div><div class="modal-actions"><button class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" data-commit ${preview.canCommit?'':'disabled'}>Simpan ${preview.validCount} Nilai</button></div></div></div>`);
     document.body.append(modal);const close=()=>modal.remove();modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;modal.querySelector('[data-commit]').onclick=async()=>{if(!preview.canCommit||!await confirmDialog({title:'Konfirmasi Import Nilai',message:`Simpan ${preview.validCount} nilai sebagai override manual?`,confirmText:'Simpan Import'}))return;try{const {hasilSimpan:saved,deskripsi}=simpanImportNilaiDenganDeskripsi(session,preview);close();toast([`${saved.length} nilai berhasil diimport`,...ringkasanDeskripsi(deskripsi)].join(' · '),deskripsi.perluDiperiksa.length||deskripsi.gagal.length?'warning':undefined);}catch(error){toast(error.message,'error');}};
   }
   function openDescription(studentId){

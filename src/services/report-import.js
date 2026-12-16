@@ -143,6 +143,28 @@ function sejajarkan(cells,lebar,kolomMapel){
 }
 const KOLOM_IDENTITAS=['classId','subjectId','semester'];
 
+/* MAPEL MILIK BERKAS (v1.5.19).
+
+   Halaman Import selalu dibuka dengan mapel pertama (biasanya Agama Islam) terpilih. Guru yang
+   mengunduh template Agama Kristen, mengisinya di Excel, lalu kembali ke aplikasi dulu
+   mengunggahnya saat Agama Islam masih terpilih: seluruh baris ditolak "Mapel ID harus agama."
+   padahal isinya benar. Kini kolom Mapel ID di berkas dibaca lebih dahulu. Bila SELURUH baris
+   menyebut satu mapel yang sama, mapel itulah milik berkas; halaman memindahkan pilihan ke mapel
+   tersebut (bila guru memang memegangnya) sebelum Preview. Pengaman tabrakan nilai tidak berubah:
+   Preview tetap memeriksa setiap baris terhadap mapel, rombel, dan semester yang dipakai. */
+export function mapelBerkasImport(text){
+  const semuaBaris=parseCsv(text);
+  const petakan=row=>row.map(fieldOf);
+  const awal=semuaBaris.findIndex(row=>{const m=petakan(row);return m.includes('score')&&(m.includes('nisn')||m.includes('nis'));});
+  if(awal<0)return null;
+  const kolom=petakan(semuaBaris[awal]).indexOf('subjectId');
+  if(kolom<0)return null;
+  const kolomMapel=semuaBaris[awal].findIndex(value=>header(value)==='mata pelajaran');
+  const lebar=semuaBaris[awal].length;
+  const nilai=new Set(semuaBaris.slice(awal+1).map(cells=>String(sejajarkan(cells,lebar,kolomMapel)[kolom]??'').trim()).filter(Boolean));
+  return nilai.size===1?[...nilai][0]:null;
+}
+
 export function previewReportImport(session,subjectId,text){
   requireActiveSubject(session,subjectId);const semuaBaris=parseCsv(text);if(!semuaBaris.length)throw new Error('File CSV kosong.');
   /* Template Excel memuat judul dan petunjuk di atas tabel: baris judul tabel adalah baris
@@ -170,7 +192,7 @@ export function previewReportImport(session,subjectId,text){
     const errors=[];
     for(const field of KOLOM_IDENTITAS)if(!raw[field]&&terbukti[field])raw[field]=field==='classId'?session.classId:field==='subjectId'?subjectId:session.semester;
     if(String(raw.classId||'').toUpperCase()!==session.classId)errors.push(`Rombel harus ${session.classId}.`);
-    if(raw.subjectId!==subjectId)errors.push(`Mapel ID harus ${subjectId}.`);
+    if(raw.subjectId!==subjectId)errors.push(`Mapel ID harus ${subjectId}.${raw.subjectId?` Berkas ini untuk mapel ${raw.subjectId}; pilih mapel itu pada Mata Pelajaran Aktif lalu upload ulang.`:''}`);
     if(raw.semester&&!samaSemester(raw.semester,session.semester))errors.push(`File ini untuk ${raw.semester}, sedangkan yang dibuka ${session.semester}.`);
     const {student,error}=cariSiswa(students,raw);if(error)errors.push(error);
     if(student&&raw.name&&!namaCocok(raw.name,student.name))errors.push(`Nama "${raw.name}" tidak sesuai dengan siswa ber-NIS/NISN ini (${student.name}).`);
