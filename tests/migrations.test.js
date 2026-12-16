@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.20 uses versionCode 159 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.20');
-  assert.equal(VERSION_CODE,159);
+test('release v1.5.21 uses versionCode 160 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.21');
+  assert.equal(VERSION_CODE,160);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.21: Kolom TP kosong pada templat lama tidak lagi membuat seluruh berkas Nilai Rapor ditolak.
      Rilis 1.5.20: Nilai berupa rumus tanpa hasil di berkas Excel tidak lagi terbaca kosong; ditolak dengan petunjuk.
      Rilis 1.5.19: Import Nilai Rapor membaca mapel dari berkas; template Agama Kristen tidak lagi ditolak saat Agama Islam terpilih.
      Rilis 1.5.18: Kolom token di Web Service Dapodik punya tombol lihat/sembunyikan saat mengetik.
@@ -405,10 +406,10 @@ test('release v1.5.20 uses versionCode 159 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.20-IMPORT-NILAI-RUMUS');
+  assert.equal(BUILD_TAG,'1.5.21-IMPORT-TP-KOSONG');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.19',versionCode:158});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.20',versionCode:159});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

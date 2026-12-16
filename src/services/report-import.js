@@ -176,14 +176,19 @@ export function previewReportImport(session,subjectId,text){
   const kolomMapel=csvRows[0].findIndex(value=>header(value)==='mata pelajaran');
   for(const [required,label] of [['classId','Rombel'],['nis','NIS'],['nisn','NISN'],['subjectId','Mapel ID'],['score','Nilai Manual']])
     if(!mapped.includes(required))throw new Error(`Kolom wajib ${label} tidak ditemukan. Gunakan tombol Download Template.`);
-  const kolomTp=mapped.filter(field=>field?.startsWith('tp:')).map(field=>Number(field.slice(3)));
-  const tpMapel=kolomTp.length?daftarTpMapel(session,subjectId):[];
-  if(kolomTp.some(nomor=>nomor<1||nomor>tpMapel.length))
-    throw new Error('Daftar TP mapel ini sudah berubah sejak templat diunduh. Unduh ulang templat lalu isi kembali.');
+  const semuaKolomTp=mapped.filter(field=>field?.startsWith('tp:')).map(field=>Number(field.slice(3)));
   const bahan=csvRows.slice(1).map((cells,index)=>{
     const raw={};mapped.forEach((field,column)=>{if(field)raw[field]=String(sejajarkan(cells,mapped.length,kolomMapel)[column]??'').trim();});
     return {raw,rowNumber:index+2+awal};
-  }).filter(({raw})=>kode(raw.nis)||kode(raw.nisn)||String(raw.name||'').trim()||String(raw.score||'').trim()||kolomTp.some(n=>String(raw[`tp:${n}`]||'').trim()));
+  }).filter(({raw})=>kode(raw.nis)||kode(raw.nisn)||String(raw.name||'').trim()||String(raw.score||'').trim()||semuaKolomTp.some(n=>String(raw[`tp:${n}`]||'').trim()));
+  /* v1.5.20: hanya kolom TP yang BENAR-BENAR diisi yang diperiksa terhadap daftar TP saat ini.
+     Dulu satu kolom "TP 1" kosong pada templat lama membuat seluruh berkas ditolak ("Daftar TP
+     mapel ini sudah berubah") bila TP mapel itu kemudian dihapus, padahal guru hanya mengisi
+     nilai. Kolom TP yang terisi tetap wajib cocok dengan daftar TP saat ini. */
+  const kolomTp=semuaKolomTp.filter(nomor=>bahan.some(({raw})=>String(raw[`tp:${nomor}`]||'').trim()));
+  const tpMapel=kolomTp.length?daftarTpMapel(session,subjectId):[];
+  if(kolomTp.some(nomor=>nomor<1||nomor>tpMapel.length))
+    throw new Error('Daftar TP mapel ini sudah berubah sejak templat diunduh. Unduh ulang templat lalu isi kembali.');
   /* Identitas berkas: nilai yang benar harus muncul paling sedikit sekali di berkas. */
   const benar={classId:v=>String(v).toUpperCase()===session.classId,subjectId:v=>v===subjectId,semester:v=>samaSemester(v,session.semester)};
   const terbukti=Object.fromEntries(KOLOM_IDENTITAS.map(field=>[field,bahan.some(({raw})=>raw[field]&&benar[field](raw[field]))]));
