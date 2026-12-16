@@ -4,6 +4,7 @@ import { MODE_GURU, applyDapodikPreview, buildDapodikPreview, buildDapodikScoreQ
 import { CLASSES } from '../data/constants.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { navigate } from '../core/router.js';
 
 /* Halaman Dapodik milik Admin. Tiga mode mengikuti tiga entri sidebar.
    Bridge tersedia di aplikasi Windows dan (sejak v1.5.7) aplikasi Android. Di Web/PWA halaman
@@ -77,7 +78,11 @@ export function renderDapodik(session,mode='service'){
   function kartuKoneksi(judul,{proses=false,tombol=''}={}){
     const baca=(label,nilai)=>`<div class="field"><label>${escapeHtml(label)}</label><input class="input" value="${escapeHtml(nilai)}" readonly/></div>`;
     const pilihanProses=proses?`<div class="field form-span-2"><label for="prosesDapodik">Proses :</label><select class="input" id="prosesDapodik" data-proses><option value="tes">Tes Koneksi Dapodik</option><option value="semester">Ambil Semester Saja</option><option value="semua">Ambil Semua Data</option></select></div>`:'';
-    return `<section class="card dapodik-kartu-koneksi" data-kartu-koneksi><div class="section-head"><div><h3>${escapeHtml(judul)}</h3><p class="dapodik-kartu-catatan">Silahkan isi data Web Service Dapodik dengan benar di menu Web Service Dapodik.</p></div></div><div class="form-grid">${baca('URL Dapodik :',config?.baseUrl||'Belum diisi')}${baca('Token / Key :',tokenTertutup())}${baca('NPSN :',config?.npsn||'Belum diisi')}<div class="field"><label>Semester :</label><select class="input" disabled><option>${escapeHtml(namaSemesterAktif())}</option></select></div>${pilihanProses}</div><div class="dapodik-result" data-hasil-kartu>${pesanKartu}</div><div class="actions">${tombol}</div></section>`;
+    const belumTerisi=!config?.baseUrl||!config?.tokenConfigured;
+    const catatan=belumTerisi
+      ? 'Kolom di bawah hanya tampilan dan tidak bisa diketik di sini. Alamat, Token, dan NPSN diisi di menu <strong>Web Service Dapodik</strong> — tekan tombol di bawah.'
+      : 'Kolom di bawah hanya tampilan. Untuk mengubah alamat, token, atau NPSN, buka menu <strong>Web Service Dapodik</strong>.';
+    return `<section class="card dapodik-kartu-koneksi" data-kartu-koneksi><div class="section-head"><div><h3>${escapeHtml(judul)}</h3><p class="dapodik-kartu-catatan">${catatan}</p></div></div><div class="form-grid">${baca('URL Dapodik :',config?.baseUrl||'Belum diisi')}${baca('Token / Key :',tokenTertutup())}${baca('NPSN :',config?.npsn||'Belum diisi')}<div class="field"><label>Semester :</label><select class="input" disabled><option>${escapeHtml(namaSemesterAktif())}</option></select></div>${pilihanProses}</div><div class="dapodik-result" data-hasil-kartu>${pesanKartu}</div><div class="actions"><button class="btn ${belumTerisi?'btn-primary':'btn-light'}" type="button" data-ke-service>${icon('settings',16)} ${belumTerisi?'Isi di Web Service Dapodik':'Ubah di Web Service Dapodik'}</button>${tombol}</div></section>`;
   }
   let pesanKartu='';
   async function tesDariKartu(hasil,{semesterSaja=false}={}){
@@ -229,6 +234,7 @@ export function renderDapodik(session,mode='service'){
       ?(preview?`<section class="card dapodik-summary"><div class="section-head"><div><h3>Pratinjau Perubahan</h3><p>Tidak ada data yang berubah sampai Anda menekan Terapkan Data.</p></div><span class="badge badge-a">${preview.students.length} baris</span></div><div class="assessment-summary">${ACTION_GROUPS.map(([action,judul])=>`<article class="stat-card"><div class="stat-label">${escapeHtml(judul)}</div><div class="stat-value">${preview.counts[action]}</div></article>`).join('')}</div><div class="actions"><button class="btn btn-primary" data-apply>${icon('save',16)} Terapkan Data</button></div></section>${referenceGroups()}${previewGroups()}${previewGuru()}`
         :'<section class="card empty-state"><h3>Belum ada pratinjau</h3><p>Tekan Ambil Data Dapodik untuk menarik data terbaru menjadi pratinjau. Bila ada siswa baru (kelas 1 atau pindahan), cukup tekan lagi kapan saja.</p></section>')
       :lockedNotice());
+    view.querySelector('[data-ke-service]')?.addEventListener('click',()=>navigate('dapodik-service'));
     view.querySelectorAll('[data-rombel-pratinjau]').forEach(tombol=>tombol.onclick=()=>{rombelPratinjau=tombol.dataset.rombelPratinjau;drawPull();});
     view.querySelectorAll('[data-mode-guru]').forEach(radio=>radio.onchange=()=>{
       if(!radio.checked)return;
@@ -322,7 +328,7 @@ export function renderDapodik(session,mode='service'){
 
   function drawPush(){
     const tombolTes=`<button class="btn btn-light" type="button" data-tes-kirim>${icon('shuffle',16)} Tes Koneksi</button>`;
-    if(!connectionMatches){actions.innerHTML='';view.innerHTML=kartuKoneksi('Kirim Data Nilai ke Dapodik',{tombol:tombolTes})+lockedNotice();view.querySelector('[data-tes-kirim]').onclick=async()=>{await tesDariKartu(view.querySelector('[data-hasil-kartu]'));drawPush();};return;}
+    if(!connectionMatches){actions.innerHTML='';view.innerHTML=kartuKoneksi('Kirim Data Nilai ke Dapodik',{tombol:tombolTes})+lockedNotice();view.querySelector('[data-ke-service]')?.addEventListener('click',()=>navigate('dapodik-service'));view.querySelector('[data-tes-kirim]').onclick=async()=>{await tesDariKartu(view.querySelector('[data-hasil-kartu]'));drawPush();};return;}
     const queue=buildDapodikScoreQueue(session);
     const gagal=retryableDapodikScores(session);
     const siap=queue.items.filter(item=>item.status!=='failed');
@@ -330,6 +336,7 @@ export function renderDapodik(session,mode='service'){
     const tombolKartu=tombolTes+`<button class="btn btn-light" data-matev ${queue.items.length?'':'disabled'}>Kirim Matev</button><button class="btn btn-primary" data-push ${siap.length?'':'disabled'}>${icon('upload',16)} Kirim Nilai ke Dapodik</button>${gagal.length?`<button class="btn btn-light" data-retry>Coba Ulang Data Gagal</button>`:''}`;
     const logs=listDapodikSyncLogs(session).filter(item=>item.operation==='push').slice(-10).reverse();
     view.innerHTML=kartuKoneksi('Kirim Data Nilai ke Dapodik',{tombol:tombolKartu})+`<section class="card dapodik-summary"><div class="section-head"><div><h3>Status Pengiriman Nilai</h3><p>Nilai yang sudah berhasil terkirim tidak pernah dikirim ulang. Nilai yang direvisi masuk antrean lagi secara otomatis.</p></div></div>${pushSummaryCards(queue.summary)}</section>${queue.blocked.length?`<section class="card dapodik-group"><div class="section-head"><div><h3>Belum Terpetakan</h3><p>Baris berikut tidak dikirim sampai pemetaannya tersedia.</p></div><span class="badge badge-inactive">${queue.blocked.length} baris</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Kode</th><th>Penjelasan</th><th>Jumlah</th></tr></thead><tbody>${Object.entries(queue.blocked.reduce((acc,item)=>({...acc,[item.reasonCode]:(acc[item.reasonCode]||0)+1}),{})).map(([kode,jumlah])=>`<tr><td><strong>${escapeHtml(kode)}</strong></td><td>${escapeHtml(BLOCK_REASONS[kode]||'Perlu diperiksa.')}</td><td>${jumlah}</td></tr>`).join('')}</tbody></table></div></section>`:''}${logs.length?`<section class="card dapodik-group"><div class="section-head"><div><h3>Riwayat Pengiriman</h3><p>Sepuluh percobaan terakhir.</p></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Waktu</th><th>Status</th><th>Terkirim</th><th>Gagal</th></tr></thead><tbody>${logs.map(item=>`<tr><td>${escapeHtml(String(item.finishedAt||'').replace('T',' ').slice(0,19))}</td><td>${escapeHtml(item.status)}</td><td>${item.counts?.sent?.scores??0}</td><td>${item.counts?.failed?.scores??0}</td></tr>`).join('')}</tbody></table></div></section>`:''}`;
+    view.querySelector('[data-ke-service]')?.addEventListener('click',()=>navigate('dapodik-service'));
     view.querySelector('[data-tes-kirim]').onclick=async()=>{await tesDariKartu(view.querySelector('[data-hasil-kartu]'));drawPush();};
     const tombolMatev=view.querySelector('[data-matev]');
     if(tombolMatev)tombolMatev.onclick=()=>kirimMatev(queue.items);
