@@ -34,11 +34,14 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.16 uses versionCode 155 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.16');
-  assert.equal(VERSION_CODE,155);
+test('release v1.5.18 uses versionCode 157 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.18');
+  assert.equal(VERSION_CODE,157);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.18: Kolom token di Web Service Dapodik punya tombol lihat/sembunyikan saat mengetik.
+     Rilis 1.5.17: Halaman Ambil Data/Kirim Nilai Dapodik memperjelas bahwa kolom URL/Token/NPSN
+       hanya tampilan, dengan tombol pintas ke Web Service Dapodik untuk mengisinya.
      Rilis 1.5.16: Adapter Dapodik menangkap Kurikulum rombel, Jenis PTK guru, dan Sub Pembelajaran
        (team teaching), menyamakan tarikan dengan e-Rapor resmi.
      Rilis 1.5.15: License Center - pesan lama di atas halaman dihapus setiap tindakan baru;
@@ -400,10 +403,10 @@ test('release v1.5.16 uses versionCode 155 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.16-TARIKAN-DAPODIK');
+  assert.equal(BUILD_TAG,'1.5.18-TOKEN-LIHAT');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.15',versionCode:154});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.17',versionCode:156});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
