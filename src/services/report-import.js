@@ -2,7 +2,7 @@ import { parseCsv } from './students.js';
 import { listStudents } from './students.js';
 import { saveManualReportScoresBulk } from './report.js';
 import { requireActiveSubject } from './subjects.js';
-import { cellText, createTemplateWorkbookBytes, isExcelFileName, readWorkbookRows } from './excel.js';
+import { cellText, createTemplateWorkbookBytes, isExcelFileName, readWorkbookRows, SEL_RUMUS_TANPA_NILAI } from './excel.js';
 import { daftarTpMapel, simpanKetercapaianTp } from './ketercapaian-tp.js';
 
 /* TEMPLATE NILAI RAPOR MANUAL (diperbaiki v1.4.14).
@@ -196,11 +196,15 @@ export function previewReportImport(session,subjectId,text){
     if(raw.semester&&!samaSemester(raw.semester,session.semester))errors.push(`File ini untuk ${raw.semester}, sedangkan yang dibuka ${session.semester}.`);
     const {student,error}=cariSiswa(students,raw);if(error)errors.push(error);
     if(student&&raw.name&&!namaCocok(raw.name,student.name))errors.push(`Nama "${raw.name}" tidak sesuai dengan siswa ber-NIS/NISN ini (${student.name}).`);
-    const score=angka(raw.score);
-    if(score!==null&&(!Number.isFinite(score)||score<0||score>100))errors.push('Nilai Manual harus 0 sampai 100.');
+    const rumus=raw.score===SEL_RUMUS_TANPA_NILAI;
+    const score=rumus?null:angka(raw.score);
+    if(rumus)errors.push('Nilai Rapor berupa rumus yang tidak menghasilkan angka (biasanya hasil salin dari berkas lain). Di Excel/WPS pilih kolom nilai, Salin, lalu Tempel Khusus → Nilai saja, simpan, dan upload ulang.');
+    else if(score!==null&&(!Number.isFinite(score)||score<0||score>100))errors.push('Nilai Manual harus 0 sampai 100.');
     const optimal=[],perlu=[];
     for(const nomor of kolomTp){
-      const isi=raw[`tp:${nomor}`];const jenis=ketercapaianDari(isi);
+      const isi=raw[`tp:${nomor}`];
+      if(isi===SEL_RUMUS_TANPA_NILAI){errors.push(`TP ${nomor} berupa rumus yang tidak menghasilkan isi. Tempel sebagai nilai saja lalu upload ulang.`);continue;}
+      const jenis=ketercapaianDari(isi);
       if(jenis===null){errors.push(`TP ${nomor}: isi "${isi}" tidak dikenal. Pilih Optimal atau Perlu Peningkatan.`);continue;}
       if(jenis)(jenis==='optimal'?optimal:perlu).push(tpMapel[nomor-1].id);
     }
@@ -218,7 +222,7 @@ export function previewReportImport(session,subjectId,text){
    pemeriksaan di atas berlaku persis sama, dan Preview dapat dibaca ulang saat Simpan. */
 export function reportImportText(file){
   if(isExcelFileName(file?.name)){
-    const rows=readWorkbookRows(file.arrayBuffer||file.bytes);
+    const rows=readWorkbookRows(file.arrayBuffer||file.bytes,{tandaiRumus:true});
     return rows.map(row=>row.map(value=>csvCell(cellText(value))).join(',')).join('\r\n');
   }
   return String(file?.text??'');

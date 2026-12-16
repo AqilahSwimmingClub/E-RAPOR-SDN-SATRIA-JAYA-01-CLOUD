@@ -281,10 +281,37 @@ export function createLegerSemuaSemesterBytes(daftar){
   return paketXlsx(sheets,STYLES_LEGER);
 }
 
-export function readWorkbookRows(data){
+/* SEL RUMUS TANPA HASIL (v1.5.19). Nilai yang disalin dari berkas lain sering ikut tersalin
+   sebagai rumus yang merujuk ke berkas itu, dan sebagian aplikasi lembar kerja di tablet
+   menyimpan rumus tanpa hasil hitungnya. Sel seperti itu dulu terbaca kosong sehingga nilai
+   diam-diam dilewati. Dengan `tandaiRumus`, sel rumus tanpa hasil dan sel galat (#REF!, #N/A,
+   ...) diganti penanda SEL_RUMUS_TANPA_NILAI supaya importir dapat menjelaskannya. Rumus yang
+   hasilnya tersimpan tetap dibaca hasilnya. */
+export const SEL_RUMUS_TANPA_NILAI='#RUMUS-TANPA-NILAI#';
+export function readWorkbookRows(data,{tandaiRumus=false}={}){
   if(!(data instanceof ArrayBuffer)&&!ArrayBuffer.isView(data))throw new Error('Data workbook Excel tidak valid.');
   const workbook=XLSX.read(data,{type:'array',cellDates:true});const sheetName=workbook.SheetNames[0];if(!sheetName)throw new Error('Workbook Excel tidak memiliki worksheet.');
-  return XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:'',raw:true}).map(row=>row.map(cellValue));
+  const sheet=workbook.Sheets[sheetName];
+  const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true,blankrows:true}).map(row=>row.map(cellValue));
+  if(tandaiRumus&&sheet['!ref']){
+    /* Sel rumus dengan <v> kosong dibuang SheetJS kecuali sheetStubs aktif. Pembacaan kedua ini
+       hanya untuk mencari sel tersebut; isi baris tetap dari pembacaan biasa di atas. */
+    const salinan=XLSX.read(data,{type:'array',cellDates:true,sheetStubs:true}).Sheets[sheetName];
+    const awal=XLSX.utils.decode_range(sheet['!ref']).s;
+    for(const alamat of Object.keys(salinan)){
+      if(alamat.startsWith('!'))continue;
+      const sel=salinan[alamat];
+      /* Rumus tanpa hasil terbaca sebagai sel kosong (t:'z'); galat bertipe 'e'. */
+      const tanpaHasil=(sel?.f&&(sel.t==='z'||sel.v===undefined||sel.v===null||sel.v===''))||sel?.t==='e';
+      if(!tanpaHasil)continue;
+      const {r,c}=XLSX.utils.decode_cell(alamat);const baris=r-awal.r,kolom=c-awal.c;
+      if(baris<0||kolom<0)continue;
+      while(rows.length<=baris)rows.push([]);
+      while(rows[baris].length<=kolom)rows[baris].push('');
+      rows[baris][kolom]=SEL_RUMUS_TANPA_NILAI;
+    }
+  }
+  return rows;
 }
 
 export function isExcelFileName(name){return /\.(xlsx|xls)$/i.test(String(name||''));}
