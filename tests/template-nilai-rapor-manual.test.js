@@ -191,7 +191,8 @@ test('13. Template Excel rapi: judul, tabel bergaris, Nama Siswa di kolom B, NIS
   assert.deepEqual(siswa.map(s=>nilai(session,s.id)),[91,null,73]);
   const { getReportDescription } = await import('../src/services/descriptions.js');
   const desk=getReportDescription(session,'mtk',siswa[0].id);
-  assert.equal(desk.sumber,'KETERCAPAIAN_TP');assert.deepEqual(desk.ketercapaian,{optimal:[tp[0].id],perlu:[tp[1].id]});
+  assert.equal(desk.sumber,'KETERCAPAIAN_TP');assert.deepEqual({optimal:desk.ketercapaian.optimal,perlu:desk.ketercapaian.perlu},{optimal:[tp[0].id],perlu:[tp[1].id]});
+  assert.deepEqual(desk.ketercapaian.urutan,tp.map(item=>item.id),'v1.5.29: urutan TP saat diimport ikut disimpan');
   /* Isi TP yang tidak dikenal ditolak. */
   ws.F5={t:'s',v:'Bagus'};
   const salah=previewReportImport(session,'mtk',reportImportText({name:'T.xlsx',arrayBuffer:XLSX.write(wb,{bookType:'xlsx',type:'array'})}));

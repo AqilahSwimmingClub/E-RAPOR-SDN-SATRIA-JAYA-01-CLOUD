@@ -1,10 +1,11 @@
 import { getAssessmentSettings } from './assessment.js';
 import { kategoriRapor, substansiButir } from './cp-descriptions.js';
-import { listCpButirForSemester } from './cp-butir.js';
+import { listCpButir, listCpButirForSemester, semesterNumberOf } from './cp-butir.js';
 import { calculateReportScore, getReportScore, saveManualReportScoresBulk } from './report.js';
 import { listStudents } from './students.js';
 import { loadDb, satuTulis, scopeKey, updateDb } from './storage.js';
 import { requireActiveSubject } from './subjects.js';
+import { generateReportDescription, simpanDeskripsiOtomatisMassal } from './descriptions.js';
 
 /* INPUT NILAI RAPOR SEPERTI e-RAPOR KEMENDIKBUD (v1.5.10).
 
@@ -165,7 +166,7 @@ function simpanKetercapaianTpLangsung(session,subjectId,entri){
       if(murid.sumber===SUMBER_DESKRIPSI_MANUAL)continue;
       if(murid.terkunci||gabungDeskripsi(kalimat.tertinggi,kalimat.terendah)===murid.deskripsi)continue;
     }
-    deskripsi.push({studentId:murid.studentId,sumber:SUMBER_KETERCAPAIAN,ketercapaian:{optimal,perlu},
+    deskripsi.push({studentId:murid.studentId,sumber:SUMBER_KETERCAPAIAN,ketercapaian:{optimal,perlu,urutan:tp.map(t=>t.id)},
       tertinggi:kalimat.tertinggi,terendah:kalimat.terendah,text:gabungDeskripsi(kalimat.tertinggi,kalimat.terendah),
       butirRapor:[...optimal,...perlu]});
   }
@@ -252,32 +253,86 @@ export function segarkanDeskripsiKetercapaian(session,subjectIds=null){
   }
   if(!perMapel.size)return [];
   const siswa=new Map(listStudents(session,{classId:session.classId}).map(murid=>[murid.id,murid]));
-  const ganti=[];
+  const ganti=[];const otomatis=[];const semesterIni=semesterNumberOf(session);
   for(const [subjectId,daftar] of perMapel){
     let tp=[];try{tp=daftarTpMapel(session,subjectId);}catch{continue;}
     const tpById=new Map(tp.map(item=>[item.id,item]));
+    const urutanBaru=tp.map(item=>item.id);
+    let peta=null;
+    const semuaButir=()=>peta||(peta=(()=>{try{return new Map(listCpButir(session,subjectId).map(item=>[item.id,item]));}catch{return new Map();}})());
     for(const {k,studentId,catatan} of daftar){
       const murid=siswa.get(studentId);if(!murid)continue;
-      const skor=db.reportScores?.[k]?.finalScore;if(skor===null||skor===undefined)continue;
-      const optimal=(catatan.ketercapaian?.optimal||[]).filter(id=>tpById.has(id));
-      const perlu=(catatan.ketercapaian?.perlu||[]).filter(id=>tpById.has(id));
-      if(!optimal.length&&!perlu.length)continue;
+      const lama=catatan.ketercapaian||{};
+      const optimalLama=Array.isArray(lama.optimal)?lama.optimal:[];
+      const perluLama=Array.isArray(lama.perlu)?lama.perlu:[];
+      const urutanLama=Array.isArray(lama.urutan)?lama.urutan:null;
+      /* v1.5.29: TP yang sudah tidak aktif. Bila TP pada NOMOR yang sama kini diganti TP baru
+         (tidak ada di daftar saat dicentang), centangnya ikut pindah ke TP pengganti itu - guru
+         mengisi "TP 1 Optimal" di template, dan TP 1 kini berisi rumusan yang baru. TP yang
+         sekadar dinonaktifkan tanpa pengganti dilepas. */
+      const petakan=id=>{
+        if(tpById.has(id))return id;
+        if(urutanLama){
+          const nomor=urutanLama.indexOf(id);
+          const pengganti=nomor>=0?tp[nomor]:null;
+          return pengganti&&!urutanLama.includes(pengganti.id)?pengganti.id:null;
+        }
+        /* Centang sebelum v1.5.29 belum menyimpan urutan TP. Nomor TP sekolah lama dibaca dari
+           urutanTp-nya; penggantinya harus TP yang baru dibuat SESUDAH centang disimpan. */
+        const butirLama=semuaButir().get(id);
+        if(!butirLama||butirLama.tpSemester!==semesterIni||!Number.isInteger(butirLama.urutanTp))return null;
+        const pengganti=tp[butirLama.urutanTp-1];
+        const dibuat=Date.parse(pengganti?.butir?.createdAt||'');const dicentang=Date.parse(catatan.updatedAt||'');
+        return pengganti&&pengganti.butir?.tpSemester===semesterIni&&dibuat>dicentang?pengganti.id:null;
+      };
+      const optimal=[...new Set(optimalLama.map(petakan).filter(Boolean))];
+      const perlu=[...new Set(perluLama.map(petakan).filter(Boolean))].filter(id=>!optimal.includes(id));
+      if(!optimal.length&&!perlu.length){
+        /* Semua TP yang dicentang sudah diganti/nonaktif: kalimat lama tidak boleh tertinggal
+           di rapor. Deskripsi disusun ulang otomatis dari CP/TP yang aktif sekarang. */
+        if(optimalLama.length||perluLama.length)otomatis.push({k,subjectId,studentId});
+        continue;
+      }
+      let skor=db.reportScores?.[k]?.finalScore;
+      if(skor===null||skor===undefined)skor=nilaiSiswa(session,subjectId,studentId);
+      if(skor===null||skor===undefined)continue;
       const kalimat=kalimatKetercapaian({nama:murid.name,kategori:kategoriNilai(session,subjectId,skor),
         optimal:optimal.map(id=>tpById.get(id).teks),perlu:perlu.map(id=>tpById.get(id).teks)});
       const text=gabungDeskripsi(kalimat.tertinggi,kalimat.terendah);
-      if(!text||text===catatan.text)continue;
-      ganti.push({k,subjectId,studentId,text,tertinggi:kalimat.tertinggi,terendah:kalimat.terendah});
+      if(!text)continue;
+      const centangBerubah=!(samaIsi(optimal,optimalLama)&&samaIsi(perlu,perluLama));
+      const urutanBerubah=!urutanLama||urutanLama.join('|')!==urutanBaru.join('|');
+      if(text===catatan.text&&!centangBerubah&&!urutanBerubah)continue;
+      ganti.push({k,subjectId,studentId,text,tertinggi:kalimat.tertinggi,terendah:kalimat.terendah,
+        ketercapaian:{optimal,perlu,urutan:urutanBaru},teksBerubah:text!==catatan.text});
     }
   }
-  if(!ganti.length)return [];
-  updateDb(data=>{
-    const now=new Date().toISOString();
-    for(const item of ganti){
-      const lama=data.reportDescriptions?.[item.k];
-      if(!lama||lama.locked||lama.sumber!==SUMBER_KETERCAPAIAN)continue;
-      data.reportDescriptions[item.k]={...lama,text:item.text,capaianTertinggi:item.tertinggi,capaianTerendah:item.terendah,updatedAt:now};
+  const hasil=[];
+  if(ganti.length){
+    updateDb(data=>{
+      const now=new Date().toISOString();
+      for(const item of ganti){
+        const lama=data.reportDescriptions?.[item.k];
+        if(!lama||lama.locked||lama.sumber!==SUMBER_KETERCAPAIAN)continue;
+        data.reportDescriptions[item.k]={...lama,text:item.text,capaianTertinggi:item.tertinggi,capaianTerendah:item.terendah,
+          ketercapaian:item.ketercapaian,butirRapor:[...item.ketercapaian.optimal,...item.ketercapaian.perlu],
+          updatedAt:item.teksBerubah?now:(lama.updatedAt||now)};
+      }
+      return data;
+    });
+    for(const item of ganti)if(item.teksBerubah)hasil.push(`${item.subjectId}|${item.studentId}`);
+  }
+  if(otomatis.length){
+    const antrean=[];
+    for(const item of otomatis){
+      try{antrean.push({subjectId:item.subjectId,studentId:item.studentId,
+        dibuat:generateReportDescription(session,item.subjectId,item.studentId)});}
+      catch{/* Mapel tanpa CP aktif: dilaporkan perlu diperiksa oleh penyelarasan rapor. */}
     }
-    return data;
-  });
-  return ganti.map(item=>`${item.subjectId}|${item.studentId}`);
+    if(antrean.length){
+      simpanDeskripsiOtomatisMassal(session,antrean);
+      for(const item of antrean)hasil.push(`${item.subjectId}|${item.studentId}`);
+    }
+  }
+  return hasil;
 }

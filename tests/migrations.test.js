@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.28 uses versionCode 167 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.28');
-  assert.equal(VERSION_CODE,167);
+test('release v1.5.29 uses versionCode 168 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.29');
+  assert.equal(VERSION_CODE,168);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.29: Deskripsi dari kolom TP template Input Manual / centang TP mengikuti CP/TP aktif sesudah diganti; kalimat TP lama tidak menempel.
      Rilis 1.5.28: Tombol Simpan KKTP & Rubrik selalu terlihat; mapel aktif diingat di KKTP, Penilaian, CP, dan Input Nilai Rapor.
      Rilis 1.5.27: Halaman KKTP mengingat mapel yang disunting; simpan KKTP/rubrik langsung menyelaraskan deskripsi rapor.
      Rilis 1.5.26: Deskripsi dari centang TP selalu mengikuti nilai dan centang terbaru; nilai Perlu Bimbingan tidak lagi tertulis "baik".
@@ -413,10 +414,10 @@ test('release v1.5.28 uses versionCode 167 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.28-KKTP-SIMPAN-TERLIHAT');
+  assert.equal(BUILD_TAG,'1.5.29-TP-IKUT-CP-AKTIF');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.27',versionCode:166});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.28',versionCode:167});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

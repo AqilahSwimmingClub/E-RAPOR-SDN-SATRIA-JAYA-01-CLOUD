@@ -11,7 +11,7 @@ import { loadDb, satuTulis, scopeKey } from './storage.js';
 import { generateAttitudeDescription, listStudentAttitudes, saveStudentAttitude } from './attitudes.js';
 import { pesanIntraSemesterSekolah, segarkanIntrakurikulerOtomatis } from './intracurricular.js';
 import { commitReportImport } from './report-import.js';
-import { segarkanDeskripsiKetercapaian } from './ketercapaian-tp.js';
+import { segarkanDeskripsiKetercapaian, SUMBER_KETERCAPAIAN } from './ketercapaian-tp.js';
 import { listStudents } from './students.js';
 import { listActiveSubjects } from './subjects.js';
 
@@ -163,6 +163,9 @@ function selaraskanDeskripsiSetelahSimpanLangsung(session,subjectIds,simpan){
     if(!nilaiBerubah&&catatan?.text)continue;
     if(catatan?.locked||catatan?.status==='EDITED'){
       if(disegarkan.has(`${subjectId}|${murid.id}`))continue;
+      /* v1.5.29: deskripsi dari centang TP (tidak terkunci) selalu disusun dari nilai terbaru oleh
+         segarkanDeskripsiKetercapaian, jadi tidak perlu diperiksa guru. */
+      if(!catatan.locked&&catatan.sumber===SUMBER_KETERCAPAIAN)continue;
       if(lama.kategori!==baru.kategori)deskripsi.perluDiperiksa.push({subjectId,studentId:murid.id,
         name:murid.name,alasan:catatan.locked?'deskripsi terkunci':'deskripsi diedit guru',
         kategoriLama:lama.kategori,kategoriBaru:baru.kategori});
@@ -232,6 +235,7 @@ function selaraskanRaporTersimpanLangsung(session){
           alasan:catatan.locked?'deskripsi terkunci':'deskripsi diedit guru'});
         continue;
       }
+      if(!catatan.locked&&catatan.sumber===SUMBER_KETERCAPAIAN)continue;
       if(ubah&&ubah.sebelum!==null&&ubah.sesudah!==null){
         const {rubric}=(()=>{try{return {rubric:getAssessmentSettings(session,subjectId).rubric};}catch{return {rubric:null};}})();
         if(kategoriRapor(ubah.sebelum,rubric)!==kategoriRapor(ubah.sesudah,rubric))
