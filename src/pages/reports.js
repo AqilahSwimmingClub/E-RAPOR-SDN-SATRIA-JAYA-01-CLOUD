@@ -13,6 +13,7 @@ import { listStudents } from '../services/students.js';
 import { listActiveSubjects } from '../services/subjects.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { bacaMapelAktif, simpanMapelAktif } from '../ui/mapel-aktif.js';
 import { digitalGauge } from '../ui/digital-gauge.js';
 import { statusPenilaianGuruMapel } from '../services/dasbor-guru-mapel.js';
 
@@ -26,7 +27,7 @@ const REPORT_INPUT_MODES=Object.freeze({
 
 export function renderReportInput(session,mode='input'){
   const halaman=REPORT_INPUT_MODES[Object.hasOwn(REPORT_INPUT_MODES,mode)?mode:'input'];
-  const subjects=listActiveSubjects(session);let subjectId=subjects[0]?.id||'';let tab=halaman.tab;
+  const subjects=listActiveSubjects(session);let subjectId=bacaMapelAktif(session,subjects);let tab=halaman.tab;
   const root=el(`<div><div class="page-head"><div><h1>${escapeHtml(halaman.title)}</h1><p>${escapeHtml(halaman.lead)}</p></div><div class="actions" data-actions></div></div>${halaman.tab==='import'?'':'<div class="report-tabs"><button class="tab active" data-tab="tp">Nilai &amp; TP</button><button class="tab" data-tab="automatic">Nilai Otomatis</button><button class="tab" data-tab="manual">Input Manual</button></div>'}<section class="card module-filter"><div class="field compact-field"><label for="reportSubject">Mata Pelajaran Aktif</label><select class="input" id="reportSubject" data-subject>${subjectOptions(subjects,subjectId)}</select></div><div class="field compact-field"><label for="reportDescFormat">Format Deskripsi Rapor</label><select class="input" id="reportDescFormat" data-format-deskripsi title="Berlaku untuk semua kelas. Format Dua Bagian memakai nilai per Butir CP; siswa tanpa nilai per butir tetap memakai satu kalimat.">${PILIHAN_FORMAT_DESKRIPSI.map(item=>`<option value="${item.id}" ${item.id===getFormatDeskripsiRapor()?'selected':''}>${escapeHtml(item.label)}</option>`).join('')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><div data-view></div></div>`);
   const view=root.querySelector('[data-view]');const actions=root.querySelector('[data-actions]');
   /* FORMAT DESKRIPSI (v1.4.54): pilihan disimpan, lalu deskripsi OTOMATIS rombel ini langsung
@@ -286,7 +287,7 @@ export function renderReportInput(session,mode='input'){
       if(mapelBerkas&&mapelBerkas!==subjectId){
         const tujuan=subjects.find(subject=>subject.id===mapelBerkas);
         if(!tujuan)throw new Error(`Berkas ini template mapel "${mapelBerkas}", yang tidak termasuk mata pelajaran Anda di kelas ini. Unduh template dari mapel yang benar.`);
-        subjectId=tujuan.id;root.querySelector('[data-subject]').value=subjectId;
+        subjectId=tujuan.id;root.querySelector('[data-subject]').value=subjectId;simpanMapelAktif(session,subjectId);
         catatan=`Berkas ini template ${tujuan.name}; Mata Pelajaran Aktif dipindahkan ke mapel tersebut.`;
       }
       openImportPreview(previewReportImport(session,subjectId,teks),file.name,catatan,file.lastModified,sidikBerkas(file));
@@ -329,7 +330,7 @@ export function renderReportInput(session,mode='input'){
     modal.querySelector('[data-save-description]').onclick=()=>{try{saveReportDescription(session,subjectId,studentId,values());close();drawAutomatic();toast('Deskripsi rapor berhasil disimpan.');}catch(error){toast(error.message,'error');}};
     modal.querySelector('[data-lock]').onclick=async()=>{if(!await confirmDialog({title:'Kunci Deskripsi',message:'Deskripsi yang terkunci tidak dapat diedit lagi.',confirmText:'Kunci'}))return;try{lockReportDescription(session,subjectId,studentId);close();drawAutomatic();toast('Deskripsi berhasil dikunci.');}catch(error){toast(error.message,'error');}};
   }
-  root.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{tab=button.dataset.tab;draw();});root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};draw();return root;
+  root.querySelectorAll('[data-tab]').forEach(button=>button.onclick=()=>{tab=button.dataset.tab;draw();});root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;simpanMapelAktif(session,subjectId);draw();};draw();return root;
 }
 
 const SAVED_MODES=Object.freeze({

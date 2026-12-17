@@ -5,7 +5,7 @@
    diperbarui WebView masih menjalankan JavaScript lama dari cache dan revisi baru tidak
    pernah muncul. Kini kode aplikasi diambil network-first supaya berkas dari APK terbaru
    selalu menang, sedangkan aset berat tetap cache-first agar offline tetap ringan. */
-const APP_CACHE_VERSION='1.5.27-166';
+const APP_CACHE_VERSION='1.5.28-167';
 const CACHE=`erapor-satria-${APP_CACHE_VERSION}`;
 const OFFLINE_SHELL='./index.html';
 const APP_SHELL=[
@@ -16,7 +16,7 @@ const APP_SHELL=[
   './assets/tema/sakura.svg','./assets/tema/malam.svg','./assets/tema/pantai.svg','./assets/tema/sekolah.svg','./assets/tema/angkasa.svg','./assets/tema/hutan.svg','./assets/tema/batik.svg',
   './assets/tema/peta.svg','./assets/tema/kibor.svg','./assets/tema/citacita.svg','./assets/tema/danau.svg','./assets/tema/pondok.svg','./assets/tema/sains.svg','./assets/tema/kimia.svg','./assets/tema/matematika.svg','./assets/tema/papantulis.svg','./assets/tema/coretan.svg','./assets/tema/doodle.svg','./assets/tema/biruilmu.svg','./assets/tema/purnama.svg','./assets/tema/negeri.svg',
   './src/app.js','./src/core/router.js','./src/data/constants.js','./src/data/navigation.js','./src/data/version.js','./src/data/activity-description.js','./src/data/app-identity.js','./src/data/license-config.js','./src/data/payment-config.js','./src/data/cocurricular.js','./src/data/extracurricular-defaults.js','./src/data/intracurricular-defaults.js','./src/data/curriculum-cp.js','./src/data/curriculum-cp-naskah.js','./src/data/cp-naskah-046-agama-pancasila.js','./src/data/cp-naskah-046-bahasa-matematika.js','./src/data/cp-naskah-046-lainnya.js','./src/data/cp-naskah-046-koding.js','./src/data/cp-naskah-sunda.js','./src/data/learning-objective-defaults.js','./src/data/version-compare.js','./src/data/update-config.js',
-  './src/ui/dom.js','./src/ui/icons.js','./src/ui/layout.js','./src/ui/digital-gauge.js',
+  './src/ui/dom.js','./src/ui/icons.js','./src/ui/mapel-aktif.js','./src/ui/layout.js','./src/ui/digital-gauge.js',
   './src/pages/assessment.js','./src/pages/attendance.js','./src/pages/class-overview.js','./src/pages/cocurricular-input.js','./src/pages/completeness.js','./src/pages/extracurricular-input.js','./src/pages/intracurricular-input.js',
   './src/pages/activation.js','./src/pages/admin-status.js','./src/pages/attitudes.js','./src/pages/cocurricular.js','./src/pages/intracurricular.js','./src/pages/dapodik.js',
   './src/pages/dashboard.js','./src/pages/login.js','./src/pages/objectives.js','./src/pages/tp-semester-ui.js','./src/pages/placeholder.js','./src/pages/license-activation.js','./src/pages/references.js','./src/pages/school-setup.js','./src/pages/student-handover.js','./src/pages/about-updates.js','./src/pages/lan-server.js',

@@ -140,7 +140,7 @@ test('I. Deskripsi dari sebagian TP tidak dilaporkan memakai CP lama',()=>{
 test('J. Halaman KKTP mengingat mapel yang disunting dan langsung menyelaraskan deskripsi saat Simpan',async()=>{
   const { readFileSync }=await import('node:fs');
   const kode=readFileSync(new URL('../src/pages/weights.js',import.meta.url),'utf8');
-  assert.match(kode,/mapelTerakhir\.set\(kunciMapelTerakhir\(session\),subjectId\)/);
+  assert.match(kode,/simpanMapelAktif\(session,subjectId\)/);
   assert.match(kode,/subject\.id===subjectId\?'selected':''/);
   assert.match(kode,/selaraskanRaporTersimpan\(session\)/);
 });

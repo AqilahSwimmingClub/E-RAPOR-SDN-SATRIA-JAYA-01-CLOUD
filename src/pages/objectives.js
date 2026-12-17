@@ -8,6 +8,7 @@ import { listActiveSubjects } from '../services/subjects.js';
 import { bukaEditorTp, imporTp, kartuTpSemester, pakaiTpBawaanUi, unduhTemplateTp, unduhTpBawaan } from './tp-semester-ui.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { bacaMapelAktif, simpanMapelAktif } from '../ui/mapel-aktif.js';
 
 /* Menu Capaian Pembelajaran — SATU TUGAS SAJA: mengelola Butir CP.
 
@@ -31,7 +32,7 @@ import { icon } from '../ui/icons.js';
 
 export function renderObjectives(session){
   const subjects=listActiveSubjects(session);
-  let subjectId=subjects[0]?.id||'';
+  let subjectId=bacaMapelAktif(session,subjects);
   const fase=(()=>{try{return phaseForClass(session.classId);}catch{return '';}})();
   const tingkat=Number.parseInt(String(session.classId||''),10)||'';
   const namaMapel=()=>subjects.find(item=>item.id===subjectId)?.name||'';
@@ -281,7 +282,7 @@ export function renderObjectives(session){
     };
   }
 
-  root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};
+  root.querySelector('[data-subject]').value=subjectId;root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;simpanMapelAktif(session,subjectId);draw();};
   draw();
   return root;
 }
