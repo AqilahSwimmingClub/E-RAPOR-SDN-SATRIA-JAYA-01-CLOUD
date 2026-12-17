@@ -74,3 +74,21 @@ test('E. Halaman Import memindahkan Mata Pelajaran Aktif ke mapel berkas hanya b
   assert.match(upload,/subjects\.find\(subject=>subject\.id===mapelBerkas\)/);
   assert.match(upload,/tidak termasuk mata pelajaran Anda/);
 });
+
+test('F. Preview memperingatkan bila berkas belum berisi satu nilai pun (template kosong terpilih)',()=>{
+  /* Laporan pemilik (v1.5.21, tablet): berkas Seni Rupa yang dipilih di tablet adalah template
+     kosong bernama sama, sedangkan berkas terisi tersimpan di tempat lain. Preview dulu hanya
+     menulis "30 dikosongkan" tanpa penjelasan. */
+  const kode=readFileSync(new URL('../src/pages/reports.js',import.meta.url),'utf8');
+  const pratinjau=kode.slice(kode.indexOf('function openImportPreview'),kode.indexOf('function openDescription'));
+  assert.match(pratinjau,/preview\.skippedCount===preview\.rows\.length/);
+  assert.match(pratinjau,/belum berisi satu nilai pun/);
+});
+
+test('G. Preview menampilkan waktu terakhir berkas disimpan (bila diketahui)',()=>{
+  const io=readFileSync(new URL('../src/services/file-io.js',import.meta.url),'utf8');
+  assert.match(io,/lastModified:file\.lastModified\|\|null/);
+  const kode=readFileSync(new URL('../src/pages/reports.js',import.meta.url),'utf8');
+  assert.match(kode,/openImportPreview\(previewReportImport\(session,subjectId,teks\),file\.name,catatan,file\.lastModified\)/);
+  assert.match(kode,/disimpan \$\{escapeHtml\(waktu\)\}/);
+});
