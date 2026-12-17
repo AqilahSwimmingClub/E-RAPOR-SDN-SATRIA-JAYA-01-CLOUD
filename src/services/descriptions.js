@@ -248,6 +248,13 @@ export function butirRaporAktif(session,subjectId){
 function rata(teks){return String(teks||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 export function deskripsiCpBerubah(session,subjectId,catatan,aktif=null){
   if(!catatan?.text||(catatan.status!=='EDITED'&&catatan.status!=='LOCKED'&&!catatan.locked))return false;
+  /* v1.5.26: deskripsi dari centang TP / Lihat dan Edit Deskripsi memakai SEBAGIAN TP saja.
+     Baru dianggap memakai CP lama bila ada TP tercentang yang sudah tidak aktif - dulu setiap
+     deskripsi yang tidak mencentang semua TP keliru dilaporkan "Butir CP aktif sudah diganti". */
+  if(catatan.sumber==='KETERCAPAIAN_TP'||catatan.sumber==='DESKRIPSI_MANUAL'){
+    let semua=[];try{semua=listCpButirForSemester(session,subjectId).map(item=>item.id);}catch{return false;}
+    return (Array.isArray(catatan.butirRapor)?catatan.butirRapor:[]).some(id=>!semua.includes(id));
+  }
   let butir=[];
   try{butir=butirKalimatRapor(listCpButirForSemester(session,subjectId));}catch{butir=[];}
   if(!butir.length)return false;

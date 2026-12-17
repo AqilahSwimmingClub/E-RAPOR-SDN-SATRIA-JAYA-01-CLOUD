@@ -109,3 +109,38 @@ test('G. Tombol Simpan Data Nilai mengirim centang yang tampil untuk SETIAP sisw
   assert.doesNotMatch(kode,/optimal:berubah\?optimal:\[\]/);
   assert.match(kode,/hasil\.sudahSesuai/);
 });
+
+/* LAPORAN PEMILIK (v1.5.25, halaman KKTP): rubrik diubah (Cukup 65-79, Perlu Bimbingan 0-64)
+   lalu disimpan, tetapi yang tampil lagi angka bawaan dan deskripsi tidak ikut berubah. */
+test('H. Rubrik/KKTP baru: deskripsi otomatis DAN dari centang TP mengikuti kategori barunya',async()=>{
+  const { saveAssessmentSettings, getAssessmentSettings }=await import('../src/services/assessment.js');
+  const {session,siswa,tp}=siapkan();
+  simpanKetercapaianTp(session,'mtk',[{studentId:siswa[0].id,nilai:'65',optimal:semua(tp),perlu:[]}]);
+  simpanNilaiManualDenganDeskripsi(session,[{subjectId:'mtk',studentId:siswa[1].id,value:65},{subjectId:'mtk',studentId:siswa[2].id,value:64}]);
+  assert.match(getReportDescription(session,'mtk',siswa[0].id).text,/mulai berkembang/,'65 masih Perlu Bimbingan pada rubrik bawaan');
+  assert.match(getReportDescription(session,'mtk',siswa[1].id).text,/perlu meningkatkan/);
+  const lama=getAssessmentSettings(session,'mtk');
+  saveAssessmentSettings(session,'mtk',{...lama,kktp:65,rubric:[
+    {category:'SANGAT BAIK',min:90,max:100},{category:'BAIK',min:80,max:89},
+    {category:'CUKUP',min:65,max:79},{category:'PERLU BIMBINGAN',min:0,max:64}]});
+  const hasil=selaraskanRaporTersimpan(session);
+  assert.match(getReportDescription(session,'mtk',siswa[0].id).text,/penguasaan yang cukup/,'centang TP');
+  assert.match(getReportDescription(session,'mtk',siswa[1].id).text,/cukup/,'otomatis 65 -> Cukup');
+  assert.match(getReportDescription(session,'mtk',siswa[2].id).text,/perlu meningkatkan/,'64 tetap Perlu Bimbingan');
+  assert.equal(hasil.deskripsi.perluDiperiksa.length,0,'tidak ada peringatan "Butir CP aktif sudah diganti" yang keliru');
+});
+
+test('I. Deskripsi dari sebagian TP tidak dilaporkan memakai CP lama',()=>{
+  const {session,siswa,tp}=siapkan();
+  simpanKetercapaianTp(session,'mtk',[{studentId:siswa[0].id,nilai:'85',optimal:[tp[0].id],perlu:[]}]);
+  const hasil=selaraskanRaporTersimpan(session);
+  assert.equal(hasil.deskripsi.perluDiperiksa.filter(item=>item.jenis==='cp').length,0);
+});
+
+test('J. Halaman KKTP mengingat mapel yang disunting dan langsung menyelaraskan deskripsi saat Simpan',async()=>{
+  const { readFileSync }=await import('node:fs');
+  const kode=readFileSync(new URL('../src/pages/weights.js',import.meta.url),'utf8');
+  assert.match(kode,/mapelTerakhir\.set\(kunciMapelTerakhir\(session\),subjectId\)/);
+  assert.match(kode,/subject\.id===subjectId\?'selected':''/);
+  assert.match(kode,/selaraskanRaporTersimpan\(session\)/);
+});
