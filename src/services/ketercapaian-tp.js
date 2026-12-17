@@ -65,13 +65,16 @@ export function lembarKetercapaianTp(session,subjectId){
       tertinggi:catatan?.capaianTertinggi??'',
       terendah:catatan?.capaianTerendah??'',
       deskripsi:catatan?.text||'',
+      sumber:catatan?.sumber||'',
       terkunci:Boolean(catatan?.locked),
     };
   });
   return {subject:{id:subject.id,name:subject.name},tp,baris};
 }
 
-const TINGKAT={'SANGAT BAIK':'penguasaan yang sangat baik','BAIK':'penguasaan yang baik','CUKUP':'penguasaan yang cukup'};
+/* v1.5.26: kategori PERLU BIMBINGAN (nilai di bawah rentang Cukup) dulu tidak terdaftar sehingga
+   jatuh ke "penguasaan yang baik" - siswa bernilai 60 tertulis menguasai dengan baik. */
+const TINGKAT={'SANGAT BAIK':'penguasaan yang sangat baik','BAIK':'penguasaan yang baik','CUKUP':'penguasaan yang cukup','PERLU BIMBINGAN':'penguasaan yang mulai berkembang'};
 function rangkai(daftar){
   const isi=daftar.map(teks=>String(teks||'').trim().replace(/[.;]+$/,'')).filter(Boolean)
     .map(teks=>teks.charAt(0).toLowerCase()+teks.slice(1));
@@ -102,6 +105,8 @@ function kategoriNilai(session,subjectId,nilai){
   try{return kategoriRapor(nilai,rubric);}catch{return null;}
 }
 
+function samaIsi(a,b){return a.length===b.length&&a.every(id=>b.includes(id));}
+
 function tulisDeskripsi(session,subjectId,daftar){
   const hasil={tersimpan:0,terkunci:[]};
   if(!daftar.length)return hasil;
@@ -126,14 +131,21 @@ function tulisDeskripsi(session,subjectId,daftar){
 }
 
 /* Menyimpan nilai dan centang TP sekaligus, dalam satu kali tulis.
-   entri: [{studentId, nilai, optimal:[idTp], perlu:[idTp]}]. Nilai kosong tidak mengubah nilai
-   lama; siswa tanpa centang tidak mengubah deskripsinya. */
+   entri: [{studentId, nilai, optimal:[idTp], perlu:[idTp]}] berisi centang yang SEKARANG tampil.
+   Nilai kosong tidak mengubah nilai lama; siswa tanpa centang tidak mengubah deskripsinya.
+
+   v1.5.26: dulu siswa yang centangnya sama dengan yang tersimpan dilewati, sehingga bila nilainya
+   sudah diubah (Input Manual / Import) kalimatnya tetap memakai tingkat penguasaan lama, padahal
+   guru sudah mencentang semua TP dan menekan Simpan - sebagian deskripsi "tidak berubah". Kini
+   kalimat disusun ulang dari centang dan nilai terbaru, dan ditulis bila memang berbeda.
+   Deskripsi yang ditulis sendiri lewat "Lihat dan Edit Deskripsi" tetap dijaga selama centang
+   dan nilainya tidak diubah. */
 export function simpanKetercapaianTp(session,subjectId,entri){return satuTulis(()=>simpanKetercapaianTpLangsung(session,subjectId,entri));}
 function simpanKetercapaianTpLangsung(session,subjectId,entri){
   const {tp,baris}=lembarKetercapaianTp(session,subjectId);
   const tpById=new Map(tp.map(item=>[item.id,item]));
   const siswa=new Map(baris.map(item=>[item.studentId,item]));
-  const nilaiBaru=[];const deskripsi=[];
+  const nilaiBaru=[];const deskripsi=[];let adaCentang=false;
   for(const item of Array.isArray(entri)?entri:[]){
     const murid=siswa.get(item?.studentId);if(!murid)continue;
     const nilai=nilaiAngka(item.nilai);
@@ -143,14 +155,25 @@ function simpanKetercapaianTpLangsung(session,subjectId,entri){
     if(ganda)throw new Error(`${murid.name}: ${tpById.get(ganda).kode} tidak boleh dicentang Optimal sekaligus Perlu Peningkatan.`);
     if(nilai!==null)nilaiBaru.push({subjectId,studentId:murid.studentId,value:nilai});
     if(!optimal.length&&!perlu.length)continue;
+    adaCentang=true;
     const dipakai=nilai??murid.nilai;
     const kalimat=kalimatKetercapaian({nama:murid.name,kategori:kategoriNilai(session,subjectId,dipakai),
       optimal:optimal.map(id=>tpById.get(id).teks),perlu:perlu.map(id=>tpById.get(id).teks)});
+    const centangBerubah=!(samaIsi(optimal,murid.optimal)&&samaIsi(perlu,murid.perlu));
+    const nilaiBerubah=nilai!==null&&nilai!==murid.nilai;
+    if(!centangBerubah&&!nilaiBerubah){
+      if(murid.sumber===SUMBER_DESKRIPSI_MANUAL)continue;
+      if(murid.terkunci||gabungDeskripsi(kalimat.tertinggi,kalimat.terendah)===murid.deskripsi)continue;
+    }
     deskripsi.push({studentId:murid.studentId,sumber:SUMBER_KETERCAPAIAN,ketercapaian:{optimal,perlu},
       tertinggi:kalimat.tertinggi,terendah:kalimat.terendah,text:gabungDeskripsi(kalimat.tertinggi,kalimat.terendah),
       butirRapor:[...optimal,...perlu]});
   }
-  if(!nilaiBaru.length&&!deskripsi.length)throw new Error('Belum ada nilai atau centang TP yang diisi.');
+  if(!nilaiBaru.length&&!deskripsi.length){
+    /* Centang ada tetapi semua kalimat sudah sesuai: bukan galat, tidak ada yang perlu ditulis. */
+    if(adaCentang)return {nilai:0,deskripsi:0,terkunci:0,sudahSesuai:true};
+    throw new Error('Belum ada nilai atau centang TP yang diisi.');
+  }
   const simpanNilai=nilaiBaru.length?saveManualReportScoresBulk(session,nilaiBaru):{saved:0};
   const tulis=tulisDeskripsi(session,subjectId,deskripsi);
   return {nilai:simpanNilai.saved||0,deskripsi:tulis.tersimpan,terkunci:tulis.terkunci.length};
@@ -205,4 +228,56 @@ export function hapusDeskripsiTersimpanMapel(session,subjectId){
   const ids=listStudents(session,{classId:session.classId}).map(student=>student.id);let jumlah=0,terkunci=0;
   updateDb(db=>{for(const id of ids){const k=kunci(session,subjectId,id);const c=db.reportDescriptions?.[k];if(!c)continue;if(c.locked){terkunci+=1;continue;}delete db.reportDescriptions[k];jumlah+=1;}return db;});
   return {dihapus:jumlah,terkunci};
+}
+
+/* DESKRIPSI KETERCAPAIAN MENGIKUTI NILAI TERBARU (v1.5.26).
+
+   Kalimat dari centang TP memuat tingkat penguasaan ("sangat baik" / "baik" / "cukup") yang
+   bergantung pada Nilai Rapor, serta teks TP-nya. Bila nilai diubah lewat Input Manual atau
+   Import, atau teks Butir CP dibetulkan, kalimat itu disusun ulang dari centang yang tersimpan.
+   Hanya deskripsi bersumber centang TP yang belum dikunci; deskripsi yang ditulis sendiri guru
+   tidak disentuh. Seluruh perubahan ditulis sekali. Mengembalikan kunci "mapel|siswa" yang
+   diperbarui. */
+export function segarkanDeskripsiKetercapaian(session,subjectIds=null){
+  const db=loadDb();const prefix=`${scopeKey(session)}|`;
+  const pilihan=subjectIds?new Set(subjectIds):null;
+  const perMapel=new Map();
+  for(const [k,catatan] of Object.entries(db.reportDescriptions||{})){
+    if(!k.startsWith(prefix)||catatan?.sumber!==SUMBER_KETERCAPAIAN||catatan.locked)continue;
+    const sisa=k.slice(prefix.length);const pemisah=sisa.indexOf('|');
+    const subjectId=sisa.slice(0,pemisah),studentId=sisa.slice(pemisah+1);
+    if(pilihan&&!pilihan.has(subjectId))continue;
+    if(!perMapel.has(subjectId))perMapel.set(subjectId,[]);
+    perMapel.get(subjectId).push({k,studentId,catatan});
+  }
+  if(!perMapel.size)return [];
+  const siswa=new Map(listStudents(session,{classId:session.classId}).map(murid=>[murid.id,murid]));
+  const ganti=[];
+  for(const [subjectId,daftar] of perMapel){
+    let tp=[];try{tp=daftarTpMapel(session,subjectId);}catch{continue;}
+    const tpById=new Map(tp.map(item=>[item.id,item]));
+    for(const {k,studentId,catatan} of daftar){
+      const murid=siswa.get(studentId);if(!murid)continue;
+      const skor=db.reportScores?.[k]?.finalScore;if(skor===null||skor===undefined)continue;
+      const optimal=(catatan.ketercapaian?.optimal||[]).filter(id=>tpById.has(id));
+      const perlu=(catatan.ketercapaian?.perlu||[]).filter(id=>tpById.has(id));
+      if(!optimal.length&&!perlu.length)continue;
+      const kalimat=kalimatKetercapaian({nama:murid.name,kategori:kategoriNilai(session,subjectId,skor),
+        optimal:optimal.map(id=>tpById.get(id).teks),perlu:perlu.map(id=>tpById.get(id).teks)});
+      const text=gabungDeskripsi(kalimat.tertinggi,kalimat.terendah);
+      if(!text||text===catatan.text)continue;
+      ganti.push({k,subjectId,studentId,text,tertinggi:kalimat.tertinggi,terendah:kalimat.terendah});
+    }
+  }
+  if(!ganti.length)return [];
+  updateDb(data=>{
+    const now=new Date().toISOString();
+    for(const item of ganti){
+      const lama=data.reportDescriptions?.[item.k];
+      if(!lama||lama.locked||lama.sumber!==SUMBER_KETERCAPAIAN)continue;
+      data.reportDescriptions[item.k]={...lama,text:item.text,capaianTertinggi:item.tertinggi,capaianTerendah:item.terendah,updatedAt:now};
+    }
+    return data;
+  });
+  return ganti.map(item=>`${item.subjectId}|${item.studentId}`);
 }

@@ -89,15 +89,15 @@ export function renderReportInput(session,mode='input'){
           const nilai=nilaiTeks===nilaiAwal.get(row.studentId)?'':nilaiTeks;
           if(mode==='centang'){
             const cek=jenis=>[...view.querySelectorAll(`[data-tp-cek="${jenis}"][data-id="${CSS.escape(row.studentId)}"]:checked`)].map(input=>input.dataset.tp);
-            const optimal=cek('optimal'),perlu=cek('perlu');
-            const sama=(a,b)=>a.length===b.length&&a.every(id=>b.includes(id));
-            const berubah=!(sama(optimal,row.optimal)&&sama(perlu,row.perlu));
-            return {studentId:row.studentId,nilai,optimal:berubah?optimal:[],perlu:berubah?perlu:[]};
+            /* v1.5.26: centang yang tampil selalu dikirim; layanan menyusun ulang kalimat yang
+               sudah tidak sesuai nilai/centang terbaru dan menjaga deskripsi tulisan guru. */
+            return {studentId:row.studentId,nilai,optimal:cek('optimal'),perlu:cek('perlu')};
           }
           return {studentId:row.studentId,nilai,tertinggi:ambil('[data-tp-desk="tertinggi"]')?.value??row.tertinggi,terendah:ambil('[data-tp-desk="terendah"]')?.value??row.terendah};
         });
         const hasil=mode==='centang'?simpanKetercapaianTp(session,subjectId,entri):simpanDeskripsiCapaian(session,subjectId,entri);
         drawTp();
+        if(hasil.sudahSesuai){toast('Tidak ada perubahan: semua deskripsi sudah sesuai nilai dan centang TP terbaru.','success');return;}
         const catatan=[`${hasil.nilai} nilai dan ${hasil.deskripsi} deskripsi tersimpan`];
         if(hasil.terkunci)catatan.push(`${hasil.terkunci} deskripsi terkunci tidak diubah`);
         toast(catatan.join(' · '),hasil.terkunci?'warning':'success');

@@ -11,6 +11,7 @@ import { loadDb, satuTulis, scopeKey } from './storage.js';
 import { generateAttitudeDescription, listStudentAttitudes, saveStudentAttitude } from './attitudes.js';
 import { pesanIntraSemesterSekolah, segarkanIntrakurikulerOtomatis } from './intracurricular.js';
 import { commitReportImport } from './report-import.js';
+import { segarkanDeskripsiKetercapaian } from './ketercapaian-tp.js';
 import { listStudents } from './students.js';
 import { listActiveSubjects } from './subjects.js';
 
@@ -148,6 +149,9 @@ function selaraskanDeskripsiSetelahSimpanLangsung(session,subjectIds,simpan){
     sebelum.set(`${subjectId}|${murid.id}`,kategoriNilaiRapor(session,subjectId,murid.id));
   const hasilSimpan=simpan();
   const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[]};
+  /* v1.5.26: deskripsi dari centang TP ikut menyesuaikan nilai yang baru disimpan. */
+  const disegarkan=new Set(segarkanDeskripsiKetercapaian(session,mapel));
+  deskripsi.diperbarui+=disegarkan.size;
   const antrean=[];
   for(const subjectId of mapel)for(const murid of siswa){
     const lama=sebelum.get(`${subjectId}|${murid.id}`);
@@ -158,6 +162,7 @@ function selaraskanDeskripsiSetelahSimpanLangsung(session,subjectIds,simpan){
     const nilaiBerubah=lama.finalScore!==baru.finalScore;
     if(!nilaiBerubah&&catatan?.text)continue;
     if(catatan?.locked||catatan?.status==='EDITED'){
+      if(disegarkan.has(`${subjectId}|${murid.id}`))continue;
       if(lama.kategori!==baru.kategori)deskripsi.perluDiperiksa.push({subjectId,studentId:murid.id,
         name:murid.name,alasan:catatan.locked?'deskripsi terkunci':'deskripsi diedit guru',
         kategoriLama:lama.kategori,kategoriBaru:baru.kategori});
@@ -205,6 +210,9 @@ function selaraskanRaporTersimpanLangsung(session){
   const nilai=segarkanNilaiRaporTersimpan(session);
   const berubah=new Map(nilai.map(item=>[`${item.subjectId}|${item.studentId}`,item]));
   const deskripsi={diperbarui:0,perluDiperiksa:[],gagal:[],intraButirNonaktif:[]};
+  /* v1.5.26: deskripsi dari centang TP disusun ulang bila nilai/teks TP-nya sudah berubah. */
+  const disegarkan=new Set(segarkanDeskripsiKetercapaian(session));
+  deskripsi.diperbarui+=disegarkan.size;
   const antrean=[];
   const db=loadDb();const prefix=`${scopeKey(session)}|`;
   const siswa=new Map(listStudents(session,{classId:session.classId}).map(murid=>[murid.id,murid]));
@@ -218,6 +226,7 @@ function selaraskanRaporTersimpanLangsung(session){
     if(!aktif.has(subjectId)||!siswa.has(studentId))continue;
     const ubah=berubah.get(`${subjectId}|${studentId}`);
     if(catatan.locked||catatan.status==='EDITED'||catatan.status==='LOCKED'){
+      if(disegarkan.has(`${subjectId}|${studentId}`))continue;
       if(deskripsiCpBerubah(session,subjectId,catatan)){
         deskripsi.perluDiperiksa.push({subjectId,studentId,name:siswa.get(studentId).name,jenis:'cp',
           alasan:catatan.locked?'deskripsi terkunci':'deskripsi diedit guru'});
