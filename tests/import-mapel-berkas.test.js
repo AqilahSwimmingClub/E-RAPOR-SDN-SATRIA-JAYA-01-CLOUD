@@ -92,3 +92,10 @@ test('G. Preview menampilkan waktu terakhir berkas disimpan (bila diketahui)',()
   assert.match(kode,/openImportPreview\(previewReportImport\(session,subjectId,teks\),file\.name,catatan,file\.lastModified\)/);
   assert.match(kode,/disimpan \$\{escapeHtml\(waktu\)\}/);
 });
+
+test('H. Peringatan berkas kosong menyebut berkas kiriman WhatsApp',()=>{
+  /* Alur pemilik: template diunduh, dikirim ke rekan lewat WhatsApp, dikirim balik terisi dengan
+     nama yang sama; berkas terisi ada di WhatsApp Documents, template kosong di Download. */
+  const kode=readFileSync(new URL('../src/pages/reports.js',import.meta.url),'utf8');
+  assert.match(kode,/WhatsApp Documents, bukan Download/);
+});
