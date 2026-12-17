@@ -8,6 +8,7 @@ import { getReportStatistics } from '../services/analytics.js';
 import { hapusDeskripsiTersimpanMapel, hapusNilaiTersimpanMapel, lembarKetercapaianTp, MAKS_DESKRIPSI_CAPAIAN, simpanDeskripsiCapaian, simpanKetercapaianTp } from '../services/ketercapaian-tp.js';
 import { getFormatDeskripsiRapor, PILIHAN_FORMAT_DESKRIPSI, setFormatDeskripsiRapor } from '../services/format-deskripsi.js';
 import { pickFile, saveFile } from '../services/file-io.js';
+import { adaBerkasMasuk, ambilBerkasMasuk, sidikBerkas } from '../services/berkas-masuk.js';
 import { listStudents } from '../services/students.js';
 import { listActiveSubjects } from '../services/subjects.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
@@ -255,6 +256,8 @@ export function renderReportInput(session,mode='input'){
   function drawImport(){
     actions.innerHTML='';const students=listStudents(session,{classId:session.classId});view.innerHTML=`<section class="card import-report-card"><div class="placeholder-icon">${icon('upload',26)}</div><h2>Import Nilai Rapor Manual</h2><p>Unduh template berisi siswa mapel terpilih, isi kolom Nilai Manual 0–100 di samping nama siswa, lalu upload kembali untuk Preview dan Validasi. Template berupa berkas Excel (.xlsx) yang rapi; berkas CSV lama juga tetap dapat diupload. Nilai yang dikosongkan dilewati (nilai lama tetap). Data belum disimpan saat upload.</p><p class="muted" data-template-columns>Kolom template: <strong>No · Nama Siswa · NIS · NISN · Nilai Manual</strong> · Mata Pelajaran · Mapel ID · Rombel · Semester. Bila berkas yang Anda buka tidak memiliki kolom Nama Siswa, itu template lama — unduh ulang.</p><div class="actions"><button class="btn btn-light" data-template>${icon('download',17)} Download Template</button><button class="btn btn-primary" data-upload ${students.length?'':'disabled'}>${icon('upload',17)} Upload File (CSV/Excel)</button></div></section>`;
     view.querySelector('[data-template]').onclick=downloadTemplate;view.querySelector('[data-upload]').onclick=uploadCsv;
+    /* v1.5.24: berkas yang dibuka dengan e-Rapor dari WhatsApp/pengelola berkas langsung diperiksa. */
+    if(adaBerkasMasuk())prosesBerkas(ambilBerkasMasuk());
   }
   /* UNDUH TEMPLATE LEWAT saveFile. Tautan blob + atribut download tidak berfungsi di WebView
      Android maupun Electron Windows, sehingga tombol ini dulu tidak melakukan apa pun di
@@ -269,6 +272,13 @@ export function renderReportInput(session,mode='input'){
   async function uploadCsv(){
     try{
       const file=await pickFile({accept:'.csv,.xlsx,.xls,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(!file)return;
+      prosesBerkas(file);
+    }
+    catch(error){toast(error.message,'error');}
+  }
+  function prosesBerkas(file){
+    if(!file)return;
+    try{
       const teks=reportImportText(file);
       /* v1.5.19: berkas membawa mapelnya sendiri (kolom Mapel ID). Bila berbeda dengan pilihan
          halaman, pilihan dipindahkan ke mapel berkas - asalkan guru memegang mapel itu. */
@@ -279,15 +289,15 @@ export function renderReportInput(session,mode='input'){
         subjectId=tujuan.id;root.querySelector('[data-subject]').value=subjectId;
         catatan=`Berkas ini template ${tujuan.name}; Mata Pelajaran Aktif dipindahkan ke mapel tersebut.`;
       }
-      openImportPreview(previewReportImport(session,subjectId,teks),file.name,catatan,file.lastModified);
+      openImportPreview(previewReportImport(session,subjectId,teks),file.name,catatan,file.lastModified,sidikBerkas(file));
     }
     catch(error){toast(error.message,'error');}
   }
-  function openImportPreview(preview,fileName,catatan='',diubah=null){
+  function openImportPreview(preview,fileName,catatan='',diubah=null,sidik=''){
     /* v1.5.22: waktu terakhir berkas disimpan membantu guru melihat apakah yang terpilih
        template kosong hasil unduhan (waktunya sama dengan saat unduh) atau berkas yang sudah diisi. */
     const waktu=Number.isFinite(diubah)&&diubah>0?new Date(diubah).toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-    const modal=el(`<div class="modal-backdrop"><div class="modal-card modal-extra-wide"><div class="modal-head"><div><h3>Preview Import Nilai Rapor</h3><p>${escapeHtml(fileName)}${waktu?` · disimpan ${escapeHtml(waktu)}`:''} · ${preview.validCount} valid · ${preview.skippedCount} dikosongkan (dilewati) · ${preview.invalidCount} bermasalah</p>${catatan?`<p class="status-ok" data-catatan-mapel>${escapeHtml(catatan)}</p>`:''}${preview.rows.length&&preview.skippedCount===preview.rows.length?`<p class="status-error" data-berkas-kosong>Berkas ini belum berisi satu nilai pun — kemungkinan yang terpilih adalah template kosong hasil unduhan, bukan berkas yang sudah Anda isi. Berkas yang dikirim balik lewat WhatsApp tersimpan di folder WhatsApp Documents, bukan Download, dengan nama yang sama seperti template kosong Anda; Excel/WPS di tablet/HP juga sering menyimpan hasil isian di folder lain. Pilih berkas yang sudah terisi (atau simpan dulu dengan nama baru, mis. ditambah -TERISI) lalu upload ulang.</p>`:''}</div><button class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div><div class="table-scroll import-preview-table"><table class="data-table"><thead><tr><th>Baris</th><th>NIS</th><th>NISN</th><th>Siswa</th><th>Nilai</th><th>Validasi</th></tr></thead><tbody>${preview.rows.map(row=>`<tr><td>${row.rowNumber}</td><td>${escapeHtml(row.nis)}</td><td>${escapeHtml(row.nisn)}</td><td>${escapeHtml(row.studentName)}</td><td>${row.score??'—'}</td><td>${row.skipped?'<span class="muted">Kosong — dilewati</span>':row.valid?'<span class="status-ok">Valid</span>':`<span class="status-error">${escapeHtml(row.errors.join(' '))}</span>`}</td></tr>`).join('')}</tbody></table></div><div class="modal-actions"><button class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" data-commit ${preview.canCommit?'':'disabled'}>Simpan ${preview.validCount} Nilai</button></div></div></div>`);
+    const modal=el(`<div class="modal-backdrop"><div class="modal-card modal-extra-wide"><div class="modal-head"><div><h3>Preview Import Nilai Rapor</h3><p>${escapeHtml(fileName)}${waktu?` · disimpan ${escapeHtml(waktu)}`:''}${sidik?` · <span data-sidik-berkas>${escapeHtml(sidik)}</span>`:''} · ${preview.validCount} valid · ${preview.skippedCount} dikosongkan (dilewati) · ${preview.invalidCount} bermasalah</p>${catatan?`<p class="status-ok" data-catatan-mapel>${escapeHtml(catatan)}</p>`:''}${preview.rows.length&&preview.skippedCount===preview.rows.length?`<p class="status-error" data-berkas-kosong>Berkas ini belum berisi satu nilai pun — kemungkinan yang terpilih adalah template kosong hasil unduhan, bukan berkas yang sudah Anda isi. Berkas yang dikirim balik lewat WhatsApp tersimpan di folder WhatsApp Documents, bukan Download, dengan nama yang sama seperti template kosong Anda; Excel/WPS di tablet/HP juga sering menyimpan hasil isian di folder lain. Pilih berkas yang sudah terisi (atau simpan dulu dengan nama baru, mis. ditambah -TERISI) lalu upload ulang.</p>`:''}</div><button class="btn btn-light btn-icon" data-close aria-label="Tutup">${icon('x',17)}</button></div><div class="table-scroll import-preview-table"><table class="data-table"><thead><tr><th>Baris</th><th>NIS</th><th>NISN</th><th>Siswa</th><th>Nilai</th><th>Validasi</th></tr></thead><tbody>${preview.rows.map(row=>`<tr><td>${row.rowNumber}</td><td>${escapeHtml(row.nis)}</td><td>${escapeHtml(row.nisn)}</td><td>${escapeHtml(row.studentName)}</td><td>${row.score??'—'}</td><td>${row.skipped?'<span class="muted">Kosong — dilewati</span>':row.valid?'<span class="status-ok">Valid</span>':`<span class="status-error">${escapeHtml(row.errors.join(' '))}</span>`}</td></tr>`).join('')}</tbody></table></div><div class="modal-actions"><button class="btn btn-light" data-cancel>Batal</button><button class="btn btn-primary" data-commit ${preview.canCommit?'':'disabled'}>Simpan ${preview.validCount} Nilai</button></div></div></div>`);
     document.body.append(modal);const close=()=>modal.remove();modal.querySelector('[data-close]').onclick=close;modal.querySelector('[data-cancel]').onclick=close;modal.querySelector('[data-commit]').onclick=async()=>{if(!preview.canCommit||!await confirmDialog({title:'Konfirmasi Import Nilai',message:`Simpan ${preview.validCount} nilai sebagai override manual?`,confirmText:'Simpan Import'}))return;try{const {hasilSimpan:saved,deskripsi}=simpanImportNilaiDenganDeskripsi(session,preview);close();toast([`${saved.length} nilai berhasil diimport`,...ringkasanDeskripsi(deskripsi)].join(' · '),deskripsi.perluDiperiksa.length||deskripsi.gagal.length?'warning':undefined);}catch(error){toast(error.message,'error');}};
   }
   function openDescription(studentId){

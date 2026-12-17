@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.23 uses versionCode 162 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.23');
-  assert.equal(VERSION_CODE,162);
+test('release v1.5.24 uses versionCode 163 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.24');
+  assert.equal(VERSION_CODE,163);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.24: Berkas Excel/CSV dapat dibuka langsung dengan e-Rapor dari WhatsApp/pengelola berkas; preview menampilkan ukuran dan kode berkas.
      Rilis 1.5.23: Peringatan berkas tanpa nilai menyebut berkas kiriman WhatsApp yang tersimpan di folder WhatsApp Documents.
      Rilis 1.5.22: Preview Import Nilai Rapor memperingatkan berkas tanpa nilai dan menampilkan waktu berkas disimpan.
      Rilis 1.5.21: Kolom TP kosong pada templat lama tidak lagi membuat seluruh berkas Nilai Rapor ditolak.
@@ -408,10 +409,10 @@ test('release v1.5.23 uses versionCode 162 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.23-IMPORT-BERKAS-WHATSAPP');
+  assert.equal(BUILD_TAG,'1.5.24-BUKA-DENGAN-ERAPOR');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.22',versionCode:161});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.23',versionCode:162});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

@@ -89,7 +89,7 @@ test('G. Preview menampilkan waktu terakhir berkas disimpan (bila diketahui)',()
   const io=readFileSync(new URL('../src/services/file-io.js',import.meta.url),'utf8');
   assert.match(io,/lastModified:file\.lastModified\|\|null/);
   const kode=readFileSync(new URL('../src/pages/reports.js',import.meta.url),'utf8');
-  assert.match(kode,/openImportPreview\(previewReportImport\(session,subjectId,teks\),file\.name,catatan,file\.lastModified\)/);
+  assert.match(kode,/openImportPreview\(previewReportImport\(session,subjectId,teks\),file\.name,catatan,file\.lastModified,sidikBerkas\(file\)\)/);
   assert.match(kode,/disimpan \$\{escapeHtml\(waktu\)\}/);
 });
 
