@@ -11,6 +11,7 @@ import { digitalGauge } from '../ui/digital-gauge.js';
 import { bisaBukaPengaturanPrinter, bukaPengaturanPrinter, ID_GAYA_HALAMAN_CETAK, isDesktop, LANGKAH_PRINTER, petunjukPilihPrinter, platformCetak, printCurrentDocument, showDocumentPreview } from '../services/print-service.js';
 import { getPrintSettings, hasSavedPrintSettings, printLayoutOptions, savePrintSettings } from '../services/print-settings.js';
 import { isReportPublished, publishReport, unpublishReport } from '../services/publications.js';
+import { ISIAN_SURAT_PINDAH, isianSuratPindah, kembalikanSuratPindahOtomatis, simpanSuratPindah, tahunPelajaranDari, tanggalPanjang, tempatTanggalDari } from '../services/surat-pindah.js';
 
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const DOTS='..................................';
@@ -118,20 +119,32 @@ const SUPPLEMENT_VIEWS=[['cover','Cover'],['equipment','Perlengkapan'],['transfe
    MASUK persis seperti lembar rapor cetak sekolah. Nama peserta didik diisi otomatis, atau
    dikosongkan (Blanko) untuk diisi tangan. Isian lain memang ditulis tangan & ditandatangani. */
 const TITIK_TTD='..........................................';
-function tandaTanganPindah({wali=false}={}){
-  return `<div class="sp-ttd"><span class="sp-tempat">.............................,...........</span><span>Kepala Sekolah,</span><span class="sp-garis"></span><span>NIP.</span>${wali?'<span class="sp-wali">Orang Tua/Wali,</span><span class="sp-garis"></span>':''}</div>`;
+function tandaTanganPindah({wali=false,isi=null}={}){
+  const tt=String(isi?.tempatTanggal||'').trim();
+  const tempat=!tt?'.............................,...........':tt.endsWith(',')?`${escapeHtml(tt)} ..............................`:escapeHtml(tt);
+  const nama=value=>value?`<span class="sp-garis sp-bernama"><b>${escapeHtml(value)}</b></span>`:'<span class="sp-garis"></span>';
+  return `<div class="sp-ttd"><span class="sp-tempat">${tempat}</span><span>Kepala Sekolah,</span>${nama(isi?.kepalaSekolah)}<span>NIP.${isi?.nip?` ${escapeHtml(isi.nip)}`:''}</span>${wali?`<span class="sp-wali">Orang Tua/Wali,</span>${nama(isi?.wali)}`:''}</div>`;
 }
 function namaPesertaPindah(nama){
   const isi=String(nama??'').trim();
   return `<p class="sp-nama"><span>Nama Peserta Didik</span><span>:</span><span class="sp-nama-isi">${isi?escapeHtml(isi):TITIK_TTD}</span></p>`;
 }
-export function suratPindahKeluarHtml(nama=''){
-  const baris=[1,2,3].map(()=>`<tr><td></td><td></td><td></td><td class="sp-kolom-ttd">${tandaTanganPindah({wali:true})}</td></tr>`).join('');
+/* isi: isian baris/blok pertama (isianSuratPindah().isi.keluar / .masuk). Baris 2-3 tetap kosong
+   untuk kepindahan berikutnya. Tanpa isi (Blanko) seluruh lembar kosong. */
+export function suratPindahKeluarHtml(nama='',isi=null){
+  const baris=[0,1,2].map(i=>{
+    const data=i===0?isi:null;
+    return `<tr><td class="sp-sel">${data?.tanggal?escapeHtml(tanggalPanjang(data.tanggal)):''}</td><td class="sp-sel">${data?.kelas?escapeHtml(data.kelas):''}</td><td class="sp-sel">${data?.sebab?escapeHtml(data.sebab):''}</td><td class="sp-kolom-ttd">${tandaTanganPindah({wali:true,isi:data})}</td></tr>`;
+  }).join('');
   return `<section class="document-a4 document-sheet surat-pindah" data-surat-pindah="keluar"><h2 class="sp-judul">KETERANGAN PINDAH SEKOLAH</h2>${namaPesertaPindah(nama)}<table class="sp-tabel sp-keluar"><colgroup><col style="width:15%"><col style="width:17%"><col style="width:28%"><col style="width:40%"></colgroup><thead><tr><th colspan="4">KELUAR</th></tr><tr><th>Tanggal</th><th>Kelas yang ditinggalkan</th><th>Sebab-sebab Keluar atau Atas Permintaan (Tertulis)</th><th>Tanda Tangan Kepala Sekolah, Stempel Sekolah, dan Tanda Tangan Orang Tua/Wali</th></tr></thead><tbody>${baris}</tbody></table></section>`;
 }
-const ISIAN_MASUK=[['1.','Nama Siswa',true],['2.','Nomor Induk',true],['3.','Nama Sekolah',true],['4.','Masuk di Sekolah ini:',false],['','a. Tanggal',true],['','b. Di Kelas',true],['5.','Tahun Pelajaran',true]];
-export function suratPindahMasukHtml(nama=''){
-  const blok=[1,2,3].map(()=>`<tr><td class="sp-no">${ISIAN_MASUK.map(([no])=>`<span>${no||'&nbsp;'}</span>`).join('')}</td><td class="sp-label">${ISIAN_MASUK.map(([,label])=>`<span>${escapeHtml(label)}</span>`).join('')}</td><td class="sp-isian">${ISIAN_MASUK.map(([,,garis])=>`<span class="${garis?'sp-isi':''}"></span>`).join('')}</td><td class="sp-kolom-ttd">${tandaTanganPindah()}</td></tr>`).join('');
+const ISIAN_MASUK=[['1.','Nama Siswa','namaSiswa'],['2.','Nomor Induk','nomorInduk'],['3.','Nama Sekolah','namaSekolah'],['4.','Masuk di Sekolah ini:',null],['','a. Tanggal','tanggal'],['','b. Di Kelas','diKelas'],['5.','Tahun Pelajaran','tahunPelajaran']];
+export function suratPindahMasukHtml(nama='',isi=null){
+  const blok=[0,1,2].map(i=>{
+    const data=i===0?isi:null;
+    const nilai=field=>{const v=data?.[field];if(!v)return '';return escapeHtml(field==='tanggal'?tanggalPanjang(v):v);};
+    return `<tr><td class="sp-no">${ISIAN_MASUK.map(([no])=>`<span>${no||'&nbsp;'}</span>`).join('')}</td><td class="sp-label">${ISIAN_MASUK.map(([,label])=>`<span>${escapeHtml(label)}</span>`).join('')}</td><td class="sp-isian">${ISIAN_MASUK.map(([,,field])=>field?`<span class="sp-isi">${nilai(field)}</span>`:'<span></span>').join('')}</td><td class="sp-kolom-ttd">${tandaTanganPindah({isi:data})}</td></tr>`;
+  }).join('');
   return `<section class="document-a4 document-sheet surat-pindah" data-surat-pindah="masuk"><h2 class="sp-judul">KETERANGAN PINDAH SEKOLAH</h2>${namaPesertaPindah(nama)}<table class="sp-tabel sp-masuk"><colgroup><col style="width:7%"><col style="width:27%"><col style="width:30%"><col style="width:36%"></colgroup><thead><tr><th>NO</th><th colspan="3">MASUK</th></tr></thead><tbody>${blok}</tbody></table></section>`;
 }
 
@@ -326,18 +339,73 @@ export function renderPrint(session,initialTab='ledger'){
     bindStudentPicker();bindBulkToggle();bindPublication();bindClassActions(students,'Pelengkap Rapor');
   }
 
+  function suratPindahLengkap(doc){
+    const {isi}=isianSuratPindah(scope,doc);
+    return `${suratPindahKeluarHtml(doc.student.name,isi.keluar)}${suratPindahMasukHtml(doc.student.name,isi.masuk)}`;
+  }
+  function editorSuratPindah(doc){
+    const {otomatis,timpaan,isi}=isianSuratPindah(scope,doc);
+    const kolom=bagian=>ISIAN_SURAT_PINDAH[bagian].map(([nama,label,jenis])=>{
+      const manual=Object.hasOwn(timpaan[bagian],nama);
+      const auto=otomatis[bagian][nama];
+      const nilai=escapeHtml(isi[bagian][nama]||'');
+      const ph=escapeHtml(auto?(jenis==='tanggal'?tanggalPanjang(auto):auto):'Isi manual');
+      const tanda=`data-sp="${bagian}.${nama}"${manual?' data-manual="1"':''}`;
+      const input=nama==='sebab'?`<textarea class="input" rows="2" maxlength="300" ${tanda} placeholder="${ph}">${nilai}</textarea>`
+        :`<input class="input" type="${jenis==='tanggal'?'date':'text'}" ${tanda} value="${nilai}" placeholder="${ph}">`;
+      return `<div class="field sp-field"><label>${escapeHtml(label)} ${manual?'<span class="sp-tanda manual">diubah manual</span>':auto?'<span class="sp-tanda">otomatis</span>':''}</label>${input}</div>`;
+    }).join('');
+    const jumlahManual=Object.keys(timpaan.keluar).length+Object.keys(timpaan.masuk).length;
+    return `<details class="card sp-editor no-print" open data-sp-editor data-kota="${escapeHtml(otomatis.kota||'')}"><summary><strong>Isian Surat Pindah · ${escapeHtml(doc.student.name)}</strong><span>Terisi otomatis dari Data Siswa dan Kepala Sekolah/NIP. Ubah bila perlu, lalu Simpan.${jumlahManual?` ${jumlahManual} isian diubah manual.`:''}</span></summary><div class="sp-editor-grid"><fieldset><legend>KELUAR (baris pertama)</legend>${kolom('keluar')}</fieldset><fieldset><legend>MASUK (blok pertama)</legend>${kolom('masuk')}</fieldset></div><div class="actions"><button class="btn btn-primary" data-sp-simpan>${icon('check',16)} Simpan Isian</button><button class="btn btn-light" data-sp-reset ${jumlahManual?'':'disabled'}>Kembalikan ke Data Otomatis</button></div></details>`;
+  }
+  function bindEditorSuratPindah(doc){
+    const editor=view.querySelector('[data-sp-editor]');if(!editor)return;
+    /* Isian turunan (tempat/tanggal tanda tangan, tahun pelajaran) ikut tanggal yang diganti selama
+       guru tidak menyuntingnya sendiri; isian turunan yang tidak disentuh tidak menjadi timpaan. */
+    const TURUNAN=['keluar.tempatTanggal','masuk.tempatTanggal','masuk.tahunPelajaran'];
+    const medan=nama=>editor.querySelector(`[data-sp="${nama}"]`);
+    TURUNAN.forEach(nama=>{const el=medan(nama);el.dataset.awal=el.value;el.addEventListener('input',()=>{el.dataset.disunting='1';});});
+    const ikutTanggal=bagian=>{
+      const tanggal=medan(`${bagian}.tanggal`).value;
+      const tempat=medan(`${bagian}.tempatTanggal`);
+      if(!tempat.dataset.manual&&!tempat.dataset.disunting){tempat.value=tempatTanggalDari(editor.dataset.kota,tanggal);tempat.dataset.awal=tempat.value;}
+      const tahun=bagian==='masuk'?medan('masuk.tahunPelajaran'):null;
+      if(tahun&&!tahun.dataset.manual&&!tahun.dataset.disunting&&tahunPelajaranDari(tanggal)){tahun.value=tahunPelajaranDari(tanggal);tahun.dataset.awal=tahun.value;}
+    };
+    ['keluar','masuk'].forEach(bagian=>medan(`${bagian}.tanggal`).addEventListener('change',()=>ikutTanggal(bagian)));
+    editor.querySelector('[data-sp-simpan]').onclick=()=>{
+      const input={keluar:{},masuk:{}};
+      editor.querySelectorAll('[data-sp]').forEach(el=>{
+        if(TURUNAN.includes(el.dataset.sp)&&!el.dataset.manual&&!el.dataset.disunting)return;
+        const [bagian,nama]=el.dataset.sp.split('.');input[bagian][nama]=el.value;
+      });
+      try{const {diubah}=simpanSuratPindah(scope,doc,input);previewed=false;draw();toast(diubah?`Isian Surat Pindah tersimpan (${diubah} isian manual).`:'Isian Surat Pindah tersimpan: semua mengikuti data otomatis.');}
+      catch(error){toast(error.message,'error');}
+    };
+    editor.querySelector('[data-sp-reset]').onclick=async()=>{
+      if(!await confirmDialog({title:'Kembalikan ke Data Otomatis',message:'Semua isian manual Surat Pindah siswa ini dihapus dan kembali mengikuti Data Siswa serta Kepala Sekolah/NIP. Lanjutkan?',confirmText:'Kembalikan'}))return;
+      try{kembalikanSuratPindahOtomatis(scope,doc.student.id);previewed=false;draw();toast('Isian Surat Pindah kembali mengikuti data otomatis.');}
+      catch(error){toast(error.message,'error');}
+    };
+  }
   function drawTransfer(){
     const students=refresh();
     if(!students.length&&!suratBlanko){emptyClass();return;}
-    const blanko=`<label class="sp-blanko"><input type="checkbox" data-blanko ${suratBlanko?'checked':''}> Blanko (nama dikosongkan)</label>`;
+    const blanko=`<label class="sp-blanko"><input type="checkbox" data-blanko ${suratBlanko?'checked':''}> Blanko (semua dikosongkan)</label>`;
     if(bulkMode&&!suratBlanko){
-      view.innerHTML=`${bulkToolbar('Cetak Semua Surat Pindah',students.length)}${bulkSheets(students,doc=>`${suratPindahKeluarHtml(doc.student.name)}${suratPindahMasukHtml(doc.student.name)}`)}`;
+      view.innerHTML=`${bulkToolbar('Cetak Semua Surat Pindah',students.length)}${bulkSheets(students,suratPindahLengkap)}`;
       bindBulkToggle();return;
     }
-    const student=students.find(item=>item.id===studentId);
-    const nama=suratBlanko?'':student?.name||'';
-    view.innerHTML=`${toolbar(`${suratBlanko?'<span>Surat Pindah · Blanko</span>':studentPicker(students)}${blanko}`,{bulk:!suratBlanko&&students.length>1})}${suratPindahKeluarHtml(nama)}${suratPindahMasukHtml(nama)}`;
+    let lembar,editor='',doc=null;
+    if(suratBlanko)lembar=`${suratPindahKeluarHtml('')}${suratPindahMasukHtml('')}`;
+    else{
+      doc=getReportDocument(scope,studentId);
+      lembar=suratPindahLengkap(doc);
+      if(session.role==='teacher')editor=editorSuratPindah(doc);
+    }
+    view.innerHTML=`${toolbar(`${suratBlanko?'<span>Surat Pindah · Blanko</span>':studentPicker(students)}${blanko}`,{bulk:!suratBlanko&&students.length>1})}${editor}${lembar}`;
     bindStudentPicker();bindBulkToggle();
+    if(doc&&editor)bindEditorSuratPindah(doc);
     view.querySelector('[data-blanko]').onchange=event=>{suratBlanko=event.target.checked;bulkMode=false;previewed=false;draw();};
   }
 

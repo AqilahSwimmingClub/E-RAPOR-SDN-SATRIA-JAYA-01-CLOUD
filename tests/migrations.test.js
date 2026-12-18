@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.30 uses versionCode 169 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.30');
-  assert.equal(VERSION_CODE,169);
+test('release v1.5.31 uses versionCode 170 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.31');
+  assert.equal(VERSION_CODE,170);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.31: Surat Pindah terisi otomatis dari Data Siswa & Kepala Sekolah/NIP, tetap dapat diedit manual per siswa.
      Rilis 1.5.30: Pelengkap Rapor punya tab Surat Pindah (Keterangan Pindah Sekolah KELUAR & MASUK, per siswa, semua siswa, atau blanko).
      Rilis 1.5.29: Deskripsi dari kolom TP template Input Manual / centang TP mengikuti CP/TP aktif sesudah diganti; kalimat TP lama tidak menempel.
      Rilis 1.5.28: Tombol Simpan KKTP & Rubrik selalu terlihat; mapel aktif diingat di KKTP, Penilaian, CP, dan Input Nilai Rapor.
@@ -415,10 +416,10 @@ test('release v1.5.30 uses versionCode 169 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.30-SURAT-PINDAH');
+  assert.equal(BUILD_TAG,'1.5.31-SURAT-PINDAH-OTOMATIS');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.29',versionCode:168});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.30',versionCode:169});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
