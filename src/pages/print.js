@@ -112,7 +112,28 @@ const PRINT_MODES=Object.freeze({
   supplement:{title:'Pelengkap Rapor',lead:'Cover, perlengkapan rapor, dan pemeriksaan kelengkapan sebelum cetak final.'},
   report:{title:'Nilai Rapor',lead:'Cetak Rapor A4 per siswa atau satu rombel penuh dari data tersimpan.'}
 });
-const SUPPLEMENT_VIEWS=[['cover','Cover'],['equipment','Perlengkapan'],['completeness','Kelengkapan Rapor']];
+const SUPPLEMENT_VIEWS=[['cover','Cover'],['equipment','Perlengkapan'],['transfer','Surat Pindah'],['completeness','Kelengkapan Rapor']];
+
+/* SURAT PINDAH (v1.5.30) - permintaan pemilik: blanko "Keterangan Pindah Sekolah" KELUAR dan
+   MASUK persis seperti lembar rapor cetak sekolah. Nama peserta didik diisi otomatis, atau
+   dikosongkan (Blanko) untuk diisi tangan. Isian lain memang ditulis tangan & ditandatangani. */
+const TITIK_TTD='..........................................';
+function tandaTanganPindah({wali=false}={}){
+  return `<div class="sp-ttd"><span class="sp-tempat">.............................,...........</span><span>Kepala Sekolah,</span><span class="sp-garis"></span><span>NIP.</span>${wali?'<span class="sp-wali">Orang Tua/Wali,</span><span class="sp-garis"></span>':''}</div>`;
+}
+function namaPesertaPindah(nama){
+  const isi=String(nama??'').trim();
+  return `<p class="sp-nama"><span>Nama Peserta Didik</span><span>:</span><span class="sp-nama-isi">${isi?escapeHtml(isi):TITIK_TTD}</span></p>`;
+}
+export function suratPindahKeluarHtml(nama=''){
+  const baris=[1,2,3].map(()=>`<tr><td></td><td></td><td></td><td class="sp-kolom-ttd">${tandaTanganPindah({wali:true})}</td></tr>`).join('');
+  return `<section class="document-a4 document-sheet surat-pindah" data-surat-pindah="keluar"><h2 class="sp-judul">KETERANGAN PINDAH SEKOLAH</h2>${namaPesertaPindah(nama)}<table class="sp-tabel sp-keluar"><colgroup><col style="width:15%"><col style="width:17%"><col style="width:28%"><col style="width:40%"></colgroup><thead><tr><th colspan="4">KELUAR</th></tr><tr><th>Tanggal</th><th>Kelas yang ditinggalkan</th><th>Sebab-sebab Keluar atau Atas Permintaan (Tertulis)</th><th>Tanda Tangan Kepala Sekolah, Stempel Sekolah, dan Tanda Tangan Orang Tua/Wali</th></tr></thead><tbody>${baris}</tbody></table></section>`;
+}
+const ISIAN_MASUK=[['1.','Nama Siswa',true],['2.','Nomor Induk',true],['3.','Nama Sekolah',true],['4.','Masuk di Sekolah ini:',false],['','a. Tanggal',true],['','b. Di Kelas',true],['5.','Tahun Pelajaran',true]];
+export function suratPindahMasukHtml(nama=''){
+  const blok=[1,2,3].map(()=>`<tr><td class="sp-no">${ISIAN_MASUK.map(([no])=>`<span>${no||'&nbsp;'}</span>`).join('')}</td><td class="sp-label">${ISIAN_MASUK.map(([,label])=>`<span>${escapeHtml(label)}</span>`).join('')}</td><td class="sp-isian">${ISIAN_MASUK.map(([,,garis])=>`<span class="${garis?'sp-isi':''}"></span>`).join('')}</td><td class="sp-kolom-ttd">${tandaTanganPindah()}</td></tr>`).join('');
+  return `<section class="document-a4 document-sheet surat-pindah" data-surat-pindah="masuk"><h2 class="sp-judul">KETERANGAN PINDAH SEKOLAH</h2>${namaPesertaPindah(nama)}<table class="sp-tabel sp-masuk"><colgroup><col style="width:7%"><col style="width:27%"><col style="width:30%"><col style="width:36%"></colgroup><thead><tr><th>NO</th><th colspan="3">MASUK</th></tr></thead><tbody>${blok}</tbody></table></section>`;
+}
 
 export function renderPrint(session,initialTab='ledger'){
   const mode=Object.hasOwn(PRINT_MODES,initialTab)?initialTab:'ledger';const halaman=PRINT_MODES[mode];
@@ -156,7 +177,7 @@ export function renderPrint(session,initialTab='ledger'){
 
   /* Cetak massal: seluruh siswa rombel aktif dirender sekaligus, tiap siswa mulai di halaman
      baru. Pilihan cetak satu siswa tetap tersedia lewat pemilih siswa di atas. */
-  let bulkMode=false;
+  let bulkMode=false;let suratBlanko=false;
   function bulkToolbar(label,count){
     return `<section class="card report-print-control bulk-print-control no-print"><span>${escapeHtml(label)} · ${count} siswa</span><button class="btn btn-light" data-bulk-toggle>${bulkMode?'Kembali ke Satu Siswa':'Semua Siswa'}</button><button class="btn btn-light" data-print>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf>${icon('download',16)} Simpan PDF</button><button class="btn btn-light btn-small" data-printer-help>Printer tidak muncul?</button></section>`;
   }
@@ -303,6 +324,21 @@ export function renderPrint(session,initialTab='ledger'){
     const student=students.find(item=>item.id===studentId);
     view.innerHTML=`${toolbar(studentPicker(students),{bulk:true})}<section class="card report-print-control no-print"><span>Pelengkap rapor · ${students.length} siswa</span><button class="btn btn-light" data-class-generate>${icon('file',16)} Generate Pelengkap Kelas Ini</button><button class="btn btn-primary" data-class-print>${icon('printer',16)} Cetak Langsung Pelengkap</button>${student?publicationButton(student,'supplement'):''}</section>${schoolSheet(doc)}${studentIdentitySheet(doc)}${transferOutSheet(doc)}${transferInSheet(doc)}`;
     bindStudentPicker();bindBulkToggle();bindPublication();bindClassActions(students,'Pelengkap Rapor');
+  }
+
+  function drawTransfer(){
+    const students=refresh();
+    if(!students.length&&!suratBlanko){emptyClass();return;}
+    const blanko=`<label class="sp-blanko"><input type="checkbox" data-blanko ${suratBlanko?'checked':''}> Blanko (nama dikosongkan)</label>`;
+    if(bulkMode&&!suratBlanko){
+      view.innerHTML=`${bulkToolbar('Cetak Semua Surat Pindah',students.length)}${bulkSheets(students,doc=>`${suratPindahKeluarHtml(doc.student.name)}${suratPindahMasukHtml(doc.student.name)}`)}`;
+      bindBulkToggle();return;
+    }
+    const student=students.find(item=>item.id===studentId);
+    const nama=suratBlanko?'':student?.name||'';
+    view.innerHTML=`${toolbar(`${suratBlanko?'<span>Surat Pindah · Blanko</span>':studentPicker(students)}${blanko}`,{bulk:!suratBlanko&&students.length>1})}${suratPindahKeluarHtml(nama)}${suratPindahMasukHtml(nama)}`;
+    bindStudentPicker();bindBulkToggle();
+    view.querySelector('[data-blanko]').onchange=event=>{suratBlanko=event.target.checked;bulkMode=false;previewed=false;draw();};
   }
 
   /* ------------------------------------------------------- Kelengkapan */
@@ -498,6 +534,7 @@ export function renderPrint(session,initialTab='ledger'){
     if(tab==='leger'){drawLeger();bindActions('Leger');return;}
     if(tab==='cover'){drawCover();bindActions('Cover Rapor',{student:listStudents(scope,{classId}).find(item=>item.id===studentId)});return;}
     if(tab==='equipment'){drawEquipment();bindActions('Perlengkapan Rapor',{student:listStudents(scope,{classId}).find(item=>item.id===studentId)});return;}
+    if(tab==='transfer'){drawTransfer();bindActions(suratBlanko?'Surat Pindah Blanko':'Surat Pindah',{student:suratBlanko?null:listStudents(scope,{classId}).find(item=>item.id===studentId)});return;}
     if(tab==='completeness'){drawCompleteness();completenessHeading();bindCompletenessNavigation();bindActions('Kelengkapan Rapor');return;}
     drawReport();bindActions('Rapor',{student:listStudents(scope,{classId}).find(item=>item.id===studentId),onPreview:openPreview});
   }
