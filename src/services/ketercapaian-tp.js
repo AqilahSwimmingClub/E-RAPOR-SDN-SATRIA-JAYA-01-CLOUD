@@ -43,7 +43,10 @@ export function daftarTpMapel(session,subjectId){
   let butir=[];
   try{butir=listCpButirForSemester(session,subjectId);}catch{butir=[];}
   /* teks: rumusan TP yang ditampilkan; frasa: bentuk yang dipakai di dalam kalimat deskripsi. */
-  return butir.map((item,index)=>({id:item.id,nomor:index+1,kode:`TP ${index+1}`,teks:substansiButir(item,'teori')||String(item.nama||item.name||'').trim(),
+  /* v1.5.32: TP yang rumusannya otomatis ditampilkan persis seperti tulisan guru (bukan
+     "cara ..." yang terpotong sebelum "melalui"). */
+  return butir.map((item,index)=>({id:item.id,nomor:index+1,kode:`TP ${index+1}`,
+    teks:(rumusanOtomatisDari(item)?String(item.name||'').trim():'')||substansiButir(item,'teori')||String(item.nama||item.name||'').trim(),
     frasa:frasaTpDeskripsi(item)||substansiButir(item,'teori')||String(item.nama||item.name||'').trim(),butir:item}));
 }
 

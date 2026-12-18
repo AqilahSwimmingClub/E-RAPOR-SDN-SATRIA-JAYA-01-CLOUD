@@ -103,3 +103,9 @@ test('I. TP tulisan guru yang memuat "melalui ..." masuk deskripsi UTUH; TP berk
   const d=simpan(session,andi,90,[tp[0],tp[1]],[tp[2]]);
   assert.equal(d,'Ananda Andi menunjukkan penguasaan yang sangat baik dalam menjelaskan hubungan pecahan, desimal, dan persen melalui pengamatan benda konkret dan garis bilangan secara mandiri; serta membaca jam. Ananda Andi perlu bimbingan dalam mengukur panjang benda.');
 });
+
+test('J. Daftar "Tujuan Pembelajaran yang diukur" menampilkan TP persis tulisan guru',()=>{
+  const tpPanjang='Menjelaskan hubungan pecahan, desimal, dan persen melalui pengamatan benda konkret';
+  const {tp}=siapkan([tpPanjang,'Mengenal pecahan senilai']);
+  assert.deepEqual(tp.map(t=>t.teks),[tpPanjang,'Mengenal pecahan senilai']);
+});
