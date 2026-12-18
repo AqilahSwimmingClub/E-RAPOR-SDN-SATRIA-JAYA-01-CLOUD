@@ -68,7 +68,7 @@ for(const lama of [false,true]){
     assert.doesNotMatch(d.text,/membaca bilangan sampai 1\.000/i,'kalimat TP lama tidak boleh menempel');
     assert.match(d.text,/sangat baik|baik/);
     assert.match(d.text,/pecahan sederhana/);
-    assert.match(d.text,/perlu bimbingan dalam cara menjumlah dua bilangan/);
+    assert.match(d.text,/perlu bimbingan dalam menjumlah dua bilangan/);
     assert.equal(teksRapor(session,andi),d.text,'Cetak Rapor sama dengan deskripsi tersimpan');
     const baris=lembarKetercapaianTp(session,'mtk').baris[0];
     const tp=lembarKetercapaianTp(session,'mtk').tp;
@@ -131,7 +131,7 @@ test('E: TP dinonaktifkan tanpa pengganti - centangnya dilepas, tidak pindah ke 
   const d=getReportDescription(session,'mtk',andi.id).text;
   assert.doesNotMatch(d,/membaca bilangan/i);
   assert.doesNotMatch(d,/mengukur panjang/i,'TP yang tidak pernah dinilai tidak boleh ikut tercantum');
-  assert.match(d,/perlu bimbingan dalam cara menjumlah dua bilangan/);
+  assert.match(d,/perlu bimbingan dalam menjumlah dua bilangan/);
 });
 
 test('F: deskripsi terkunci dan deskripsi tulisan guru tidak diubah',()=>{
@@ -172,7 +172,7 @@ test('H: import ulang yang mengubah kategori nilai tidak memunculkan peringatan 
   const {deskripsi}=simpanImportUlang(session,60);
   assert.deepEqual(deskripsi.perluDiperiksa,[],'deskripsi centang TP diperbarui sendiri, bukan dilaporkan');
   const d=getReportDescription(session,'mtk',andi.id).text;
-  assert.match(d,/mulai berkembang/);
+  assert.match(d,/mulai menunjukkan penguasaan/);
   assert.match(d,new RegExp(tp[0].teks.split(' ').slice(-2).join(' ')));
 });
 

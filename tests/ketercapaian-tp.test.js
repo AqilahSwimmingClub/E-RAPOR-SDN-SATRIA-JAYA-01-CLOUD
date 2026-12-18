@@ -57,19 +57,20 @@ test('3. Satu TP tidak boleh Optimal sekaligus Perlu Peningkatan; nilai di luar 
   assert.throws(()=>simpanKetercapaianTp(session,'mtk',[{studentId:siswa[0].id,nilai:''}]),/Belum ada nilai/);
 });
 
-test('4. Deskripsi manual Capaian Tertinggi/Terendah, masing-masing paling banyak 300 huruf',()=>{
+test('4. Deskripsi manual Capaian Tertinggi/Terendah, masing-masing paling banyak 700 huruf',()=>{
   const {session,siswa}=siapkan();
   simpanDeskripsiCapaian(session,'mtk',[{studentId:siswa[1].id,nilai:'78',tertinggi:'Ananda Bunga sangat baik dalam pecahan.',terendah:'Ananda Bunga perlu bimbingan dalam pengukuran.'}]);
   const desk=getReportDescription(session,'mtk',siswa[1].id);
   assert.equal(desk.text,'Ananda Bunga sangat baik dalam pecahan. Ananda Bunga perlu bimbingan dalam pengukuran.');
   assert.equal(getReportScore(session,'mtk',siswa[1].id).finalScore,78);
-  assert.throws(()=>simpanDeskripsiCapaian(session,'mtk',[{studentId:siswa[1].id,tertinggi:'x'.repeat(MAKS_DESKRIPSI_CAPAIAN+1)}]),/melebihi 300 huruf/);
+  assert.throws(()=>simpanDeskripsiCapaian(session,'mtk',[{studentId:siswa[1].id,tertinggi:'x'.repeat(MAKS_DESKRIPSI_CAPAIAN+1)}]),/melebihi 700 huruf/);
 });
 
-test('5. Kalimat dari centang tidak pernah melebihi 300 huruf',()=>{
-  const panjang='memahami '+'konsep bilangan '.repeat(40);
-  const k=kalimatKetercapaian({nama:'Andi',kategori:'BAIK',optimal:[panjang,panjang],perlu:[panjang]});
-  assert.ok(k.tertinggi.length<=300&&k.terendah.length<=300);
+test('5. Kalimat dari centang tidak pernah melebihi batas 700 huruf per bagian',()=>{
+  const panjang='memahami '+'konsep bilangan '.repeat(60);
+  const k=kalimatKetercapaian({nama:'Andi',kategori:'BAIK',optimal:[panjang,panjang+'x'],perlu:[panjang]});
+  assert.equal(MAKS_DESKRIPSI_CAPAIAN,700);
+  assert.ok(k.tertinggi.length<=700&&k.terendah.length<=700);
 });
 
 test('6. Nilai Tersimpan: cek nilai dan deskripsi, lalu Hapus Semua per mapel',()=>{

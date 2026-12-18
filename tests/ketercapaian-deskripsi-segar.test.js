@@ -99,7 +99,7 @@ test('F. Nilai di bawah rentang Cukup tidak lagi tertulis "penguasaan yang baik"
   simpanKetercapaianTp(session,'mtk',[{studentId:siswa[0].id,nilai:'60',optimal:semua(tp),perlu:[]}]);
   const teks=getReportDescription(session,'mtk',siswa[0].id).text;
   assert.doesNotMatch(teks,/penguasaan yang baik/);
-  assert.match(teks,/penguasaan yang mulai berkembang/);
+  assert.match(teks,/mulai menunjukkan penguasaan/);
 });
 
 test('G. Tombol Simpan Data Nilai mengirim centang yang tampil untuk SETIAP siswa (tidak dibuang bila sama)',async()=>{
@@ -117,7 +117,7 @@ test('H. Rubrik/KKTP baru: deskripsi otomatis DAN dari centang TP mengikuti kate
   const {session,siswa,tp}=siapkan();
   simpanKetercapaianTp(session,'mtk',[{studentId:siswa[0].id,nilai:'65',optimal:semua(tp),perlu:[]}]);
   simpanNilaiManualDenganDeskripsi(session,[{subjectId:'mtk',studentId:siswa[1].id,value:65},{subjectId:'mtk',studentId:siswa[2].id,value:64}]);
-  assert.match(getReportDescription(session,'mtk',siswa[0].id).text,/mulai berkembang/,'65 masih Perlu Bimbingan pada rubrik bawaan');
+  assert.match(getReportDescription(session,'mtk',siswa[0].id).text,/mulai menunjukkan penguasaan/,'65 masih Perlu Bimbingan pada rubrik bawaan');
   assert.match(getReportDescription(session,'mtk',siswa[1].id).text,/perlu meningkatkan/);
   const lama=getAssessmentSettings(session,'mtk');
   saveAssessmentSettings(session,'mtk',{...lama,kktp:65,rubric:[

@@ -1,6 +1,6 @@
 import { getAssessmentSettings } from './assessment.js';
-import { kategoriRapor, substansiButir } from './cp-descriptions.js';
-import { listCpButir, listCpButirForSemester, semesterNumberOf } from './cp-butir.js';
+import { frasaKompetensiTp, kategoriRapor, substansiButir } from './cp-descriptions.js';
+import { listCpButir, listCpButirForSemester, rumusanDariNama, semesterNumberOf } from './cp-butir.js';
 import { calculateReportScore, getReportScore, saveManualReportScoresBulk } from './report.js';
 import { listStudents } from './students.js';
 import { loadDb, satuTulis, scopeKey, updateDb } from './storage.js';
@@ -14,14 +14,16 @@ import { generateReportDescription, simpanDeskripsiOtomatisMassal } from './desc
    - centang TP yang "diukur dan Tercapai dengan Optimal" serta TP yang "diukur dan Perlu
      Peningkatan" (satu TP tidak boleh dicentang di keduanya);
    - atau, lewat "Lihat dan Edit Deskripsi", menulis sendiri Deskripsi Capaian Tertinggi dan
-     Deskripsi Capaian Terendah (masing-masing paling banyak 300 huruf).
+     Deskripsi Capaian Terendah (masing-masing paling banyak MAKS_DESKRIPSI_CAPAIAN huruf).
 
    Di aplikasi ini TP-nya adalah BUTIR CP AKTIF semester berjalan (menu Capaian Pembelajaran).
    Hasilnya disimpan sebagai Nilai Rapor manual dan Deskripsi Rapor berstatus EDITED, sehingga
    Generate/Simpan Otomatis tidak pernah menimpanya. Centangnya ikut tersimpan di catatan
    deskripsi yang sama (bukan koleksi baru), jadi cadangan, LAN, dan cetak rapor tidak berubah. */
 
-export const MAKS_DESKRIPSI_CAPAIAN=300;
+/* v1.5.32: dulu 300 huruf per bagian, sehingga kalimat dengan banyak TP terpotong dan TP ke-3 dst.
+   hilang. Kini 700 per bagian (dua bagian + spasi tetap di bawah 1.500 huruf deskripsi rapor). */
+export const MAKS_DESKRIPSI_CAPAIAN=700;
 export const SUMBER_KETERCAPAIAN='KETERCAPAIAN_TP';
 export const SUMBER_DESKRIPSI_MANUAL='DESKRIPSI_MANUAL';
 
@@ -40,7 +42,23 @@ export function daftarTpMapel(session,subjectId){
   requireActiveSubject(session,subjectId);
   let butir=[];
   try{butir=listCpButirForSemester(session,subjectId);}catch{butir=[];}
-  return butir.map((item,index)=>({id:item.id,nomor:index+1,kode:`TP ${index+1}`,teks:substansiButir(item,'teori')||String(item.nama||item.name||'').trim(),butir:item}));
+  /* teks: rumusan TP yang ditampilkan; frasa: bentuk yang dipakai di dalam kalimat deskripsi. */
+  return butir.map((item,index)=>({id:item.id,nomor:index+1,kode:`TP ${index+1}`,teks:substansiButir(item,'teori')||String(item.nama||item.name||'').trim(),
+    frasa:frasaTpDeskripsi(item)||substansiButir(item,'teori')||String(item.nama||item.name||'').trim(),butir:item}));
+}
+
+/* v1.5.32 - permintaan pemilik: TP tulisan guru masuk deskripsi UTUH. Rumusan otomatis yang
+   diturunkan dari nama TP memotong cara belajar ("... melalui pengamatan ..."), jadi untuk TP
+   yang rumusannya otomatis kalimat deskripsi memakai nama TP itu sendiri. Rumusan tulisan guru
+   sendiri dan butir bawaan (yang rumusannya disusun lengkap) tetap dipakai apa adanya. */
+function rumusanOtomatisDari(item){
+  if(item?.rumusanOtomatis===true)return true;
+  if(item?.isDefault===true||!item?.name)return false;
+  const auto=rumusanDariNama(item.name);
+  return (item.teori??null)===(auto.teori??null)&&(item.praktik??null)===(auto.praktik??null);
+}
+function frasaTpDeskripsi(item){
+  return rumusanOtomatisDari(item)?frasaKompetensiTp({name:item.name}):frasaKompetensiTp(item);
 }
 
 function nilaiSiswa(session,subjectId,studentId){
@@ -75,12 +93,18 @@ export function lembarKetercapaianTp(session,subjectId){
 
 /* v1.5.26: kategori PERLU BIMBINGAN (nilai di bawah rentang Cukup) dulu tidak terdaftar sehingga
    jatuh ke "penguasaan yang baik" - siswa bernilai 60 tertulis menguasai dengan baik. */
-const TINGKAT={'SANGAT BAIK':'penguasaan yang sangat baik','BAIK':'penguasaan yang baik','CUKUP':'penguasaan yang cukup','PERLU BIMBINGAN':'penguasaan yang mulai berkembang'};
+const TINGKAT={'SANGAT BAIK':'menunjukkan penguasaan yang sangat baik','BAIK':'menunjukkan penguasaan yang baik','CUKUP':'menunjukkan penguasaan yang cukup','PERLU BIMBINGAN':'mulai menunjukkan penguasaan'};
 function rangkai(daftar){
   const isi=daftar.map(teks=>String(teks||'').trim().replace(/[.;]+$/,'')).filter(Boolean)
-    .map(teks=>teks.charAt(0).toLowerCase()+teks.slice(1));
-  if(isi.length<=1)return isi[0]||'';
-  return `${isi.slice(0,-1).join(', ')} dan ${isi[isi.length-1]}`;
+    .map(teks=>/^[A-Z][a-z]/.test(teks)?teks.charAt(0).toLowerCase()+teks.slice(1):teks);
+  const unik=[...new Set(isi)];
+  if(unik.length<=1)return unik[0]||'';
+  /* EYD: "A dan B"; tiga atau lebih "A, B, dan C". Semua TP yang dicentang disebut. */
+  /* TP yang di dalamnya sudah memuat koma dipisah titik koma, supaya batas antar-TP tetap jelas
+     ("A, B, dan C; serta D"). */
+  if(unik.some(teks=>teks.includes(',')))return `${unik.slice(0,-1).join('; ')}; serta ${unik[unik.length-1]}`;
+  if(unik.length===2)return `${unik[0]} dan ${unik[1]}`;
+  return `${unik.slice(0,-1).join(', ')}, dan ${unik[unik.length-1]}`;
 }
 function pangkas(kalimat){
   const teks=bersih(kalimat,10000);
@@ -91,10 +115,13 @@ function pangkas(kalimat){
 /* Kalimat Capaian Tertinggi dan Terendah dari TP yang dicentang. */
 export function kalimatKetercapaian({nama='',kategori=null,optimal=[],perlu=[]}={}){
   const siswa=String(nama||'').trim()||'siswa';
-  const tingkat=TINGKAT[kategori]||'penguasaan yang baik';
+  const tingkat=TINGKAT[kategori]||TINGKAT.BAIK;
   const tinggi=rangkai(optimal);const rendah=rangkai(perlu);
+  /* Kurikulum Merdeka: Capaian Tertinggi menyebut SEMUA TP yang tercapai optimal, Capaian Terendah
+     menyebut SEMUA TP yang perlu ditingkatkan, dengan kalimat positif. Jumlah di tiap bagian
+     mengikuti centang guru apa adanya (2 tercapai -> 2 disebut; 1 tercapai + 2 perlu -> 1 dan 2). */
   return {
-    tertinggi:tinggi?pangkas(`Ananda ${siswa} menunjukkan ${tingkat} dalam ${tinggi}.`):'',
+    tertinggi:tinggi?pangkas(`Ananda ${siswa} ${tingkat} dalam ${tinggi}.`):'',
     terendah:rendah?pangkas(`Ananda ${siswa} perlu bimbingan dalam ${rendah}.`):'',
   };
 }
@@ -159,7 +186,7 @@ function simpanKetercapaianTpLangsung(session,subjectId,entri){
     adaCentang=true;
     const dipakai=nilai??murid.nilai;
     const kalimat=kalimatKetercapaian({nama:murid.name,kategori:kategoriNilai(session,subjectId,dipakai),
-      optimal:optimal.map(id=>tpById.get(id).teks),perlu:perlu.map(id=>tpById.get(id).teks)});
+      optimal:optimal.map(id=>tpById.get(id).frasa),perlu:perlu.map(id=>tpById.get(id).frasa)});
     const centangBerubah=!(samaIsi(optimal,murid.optimal)&&samaIsi(perlu,murid.perlu));
     const nilaiBerubah=nilai!==null&&nilai!==murid.nilai;
     if(!centangBerubah&&!nilaiBerubah){
@@ -180,7 +207,7 @@ function simpanKetercapaianTpLangsung(session,subjectId,entri){
   return {nilai:simpanNilai.saved||0,deskripsi:tulis.tersimpan,terkunci:tulis.terkunci.length};
 }
 
-/* "Lihat dan Edit Deskripsi": guru menulis sendiri kedua kalimat (masing-masing <= 300 huruf).
+/* "Lihat dan Edit Deskripsi": guru menulis sendiri kedua kalimat (masing-masing <= MAKS_DESKRIPSI_CAPAIAN huruf).
    entri: [{studentId, nilai, tertinggi, terendah}]. */
 export function simpanDeskripsiCapaian(session,subjectId,entri){return satuTulis(()=>simpanDeskripsiCapaianLangsung(session,subjectId,entri));}
 function simpanDeskripsiCapaianLangsung(session,subjectId,entri){
@@ -297,7 +324,7 @@ export function segarkanDeskripsiKetercapaian(session,subjectIds=null){
       if(skor===null||skor===undefined)skor=nilaiSiswa(session,subjectId,studentId);
       if(skor===null||skor===undefined)continue;
       const kalimat=kalimatKetercapaian({nama:murid.name,kategori:kategoriNilai(session,subjectId,skor),
-        optimal:optimal.map(id=>tpById.get(id).teks),perlu:perlu.map(id=>tpById.get(id).teks)});
+        optimal:optimal.map(id=>tpById.get(id).frasa),perlu:perlu.map(id=>tpById.get(id).frasa)});
       const text=gabungDeskripsi(kalimat.tertinggi,kalimat.terendah);
       if(!text)continue;
       const centangBerubah=!(samaIsi(optimal,optimalLama)&&samaIsi(perlu,perluLama));

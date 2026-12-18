@@ -55,7 +55,7 @@ export function renderReportInput(session,mode='input'){
   }
   /* NILAI & TP (v1.5.10) - sama dengan Input Nilai Rapor e-Rapor Kemendikbud: nilai 0-100 dan
      centang TP "Tercapai Optimal" / "Perlu Peningkatan" per siswa; tombol "Lihat dan Edit
-     Deskripsi" membuka Deskripsi Capaian Tertinggi dan Terendah (masing-masing <= 300 huruf).
+     Deskripsi" membuka Deskripsi Capaian Tertinggi dan Terendah (masing-masing <= MAKS_DESKRIPSI_CAPAIAN huruf).
      Bila TP (Butir CP aktif) belum ada, langsung dibuka mode deskripsi manual. */
   let modeTp='centang';
   function drawTp(){
