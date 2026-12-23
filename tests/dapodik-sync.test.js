@@ -56,11 +56,19 @@ test('Siswa manual yang tidak ada di Dapodik tidak pernah diarsipkan',()=>{
 test('Siswa asal Dapodik yang hilang dari respons ditandai archive, bukan dihapus',()=>{
   useMemoryStorage();
   seedStudent({id:'imported-1',dapodikId:'pd-9',nisn:'0012345681',name:'Siswa Impor',origin:'dapodik',classId:'5B'});
-  const preview=buildDapodikPreview(admin,dataset({students:[]}),konteks);
+  const preview=buildDapodikPreview(admin,dataset({students:[{dapodikId:'pd-lain',nisn:'0012345699',name:'Siswa Lain',gender:'P',classDapodikId:'rombel-5b',isActive:true}]}),konteks);
   const baris=preview.students.find(item=>item.localId==='imported-1');
   assert.equal(baris.action,'archive');
   assert.equal(preview.counts.archive,1);
   assert.equal(preview.students.some(item=>item.action==='delete'),false,'preview tidak pernah menawarkan penghapusan');
+});
+
+test('v1.5.34: daftar siswa kosong dari Dapodik tidak mengarsipkan siapa pun',()=>{
+  useMemoryStorage();
+  seedStudent({id:'imported-1',dapodikId:'pd-9',nisn:'0012345681',name:'Siswa Impor',origin:'dapodik',classId:'5B'});
+  const preview=buildDapodikPreview(admin,dataset({students:[]}),konteks);
+  assert.equal(preview.counts.archive,0);
+  assert.ok(preview.peringatan.some(teks=>/tidak mengirim satu pun siswa/.test(teks)));
 });
 
 test('NISN kembar dengan identitas Dapodik yang tidak cocok menjadi conflict',()=>{
@@ -155,7 +163,7 @@ test('Konflik yang disetujui menghentikan penerapan sebelum ada perubahan',()=>{
 test('Archive menonaktifkan record Dapodik tanpa menghapusnya',()=>{
   useMemoryStorage();
   seedStudent({id:'imported-1',dapodikId:'pd-9',nisn:'0012345681',name:'Siswa Impor',origin:'dapodik',classId:'5B'});
-  const preview=buildDapodikPreview(admin,dataset({students:[]}),konteks);
+  const preview=buildDapodikPreview(admin,dataset({students:[{dapodikId:'pd-lain',nisn:'0012345699',name:'Siswa Lain',gender:'P',classDapodikId:'rombel-5b',isActive:true}]}),konteks);
   applyDapodikPreview(admin,preview,terima(preview));
   const saved=Object.values(loadDb().students).find(item=>item.id==='imported-1');
   assert.ok(saved,'record tetap ada');

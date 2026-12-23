@@ -87,6 +87,8 @@ test('Uji koneksi membaca identitas sekolah lebih dulu',async()=>{
 /* Dapodik tiruan dengan bentuk jawaban yang dipakai e-Rapor SD 2025.1 resmi. */
 function fakeDapodik({matev=[],nilai=[],tolak=()=>false}={}){
   const log=[];
+  /* v1.5.34: nilai baru dianggap berhasil bila terbaca kembali, jadi tiruan ini menyimpannya. */
+  const tersimpan=nilai.map(row=>({...row}));
   const fetchImpl=async(url,options)=>{
     const u=new URL(String(url));
     const body=options.body?JSON.parse(options.body):null;
@@ -101,8 +103,12 @@ function fakeDapodik({matev=[],nilai=[],tolak=()=>false}={}){
         {rombongan_belajar_id:'rb-eks',nama:'Pramuka',jenis_rombel:'51',anggota_rombel:[{anggota_rombel_id:'ar-x',peserta_didik_id:'pd-1'}],pembelajaran:[]}
       ]});
       case '/WebService/getMatevNilai':return jsonResponse({...ok,rows:matev});
-      case '/WebService/getNilai':return jsonResponse({...ok,rows:nilai.filter(row=>row.id_evaluasi===u.searchParams.get('id_evaluasi'))});
-      default:return jsonResponse(tolak(u.pathname,body)?{success:false,http_code:422,message:'ditolak'}:ok);
+      case '/WebService/getNilai':return jsonResponse({...ok,rows:tersimpan.filter(row=>row.id_evaluasi===u.searchParams.get('id_evaluasi'))});
+      default:{
+        if(tolak(u.pathname,body))return jsonResponse({success:false,http_code:422,message:'ditolak'});
+        if(u.pathname==='/WebService/postNilai'){const i=tersimpan.findIndex(row=>row.nilai_id===body.nilai_id);if(i<0)tersimpan.push(body);else tersimpan[i]=body;}
+        return jsonResponse(ok);
+      }
     }
   };
   return {log,client:createDapodikClient({lookup:loopback,timeoutMs:1000,fetchImpl})};
@@ -175,6 +181,7 @@ test('Mapel tanpa pembelajaran sendiri menumpang pembelajaran Guru Kelas seperti
       anggota_rombel:[{anggota_rombel_id:'ar-1',peserta_didik_id:'pd-1'}],
       pembelajaran:[{pembelajaran_id:'pb-pjok',mata_pelajaran_id:'mp-pjok',ptk_id:'ptk-pjok',nama_mata_pelajaran:'PJOK'},{pembelajaran_id:'pb-kelas',mata_pelajaran_id:'mp-gurukelas',ptk_id:'ptk-wali',nama_mata_pelajaran:'Guru Kelas SD'}]}]});
     if(u.pathname==='/WebService/getMataPelajaran')return jsonResponse({...ok,rows:[{mata_pelajaran_id:'mp-mtk',nama:'Matematika (Umum)'}]});
+    if(u.pathname==='/WebService/getNilai')return jsonResponse({...ok,rows:log.filter(item=>item.path==='/WebService/postNilai'&&item.body.id_evaluasi===u.searchParams.get('id_evaluasi')).map(item=>item.body)});
     return jsonResponse({...ok,rows:[]});
   }});
   const hasil=await client.push(config,{scores:[

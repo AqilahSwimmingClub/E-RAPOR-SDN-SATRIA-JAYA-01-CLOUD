@@ -88,7 +88,7 @@ test('Layar Kirim menyediakan kartu status dan tombol coba ulang bersyarat',()=>
   assert.match(page,/recordDapodikPushResult/);
   assert.match(page,/retryableDapodikScores/);
   /* Pengiriman pertama wajib dikonfirmasi dengan jumlahnya. */
-  assert.match(page,/Kirim \$\{daftar\.length\} Nilai Rapor ke Dapodik/);
+  assert.match(page,/Kirim \$\{daftar\.length\} Nilai Rapor Kelas \$\{kelasKirim\} ke Dapodik/);
   assert.match(page,/STUDENT_NOT_MAPPED/);
   assert.match(page,/SUBJECT_NOT_MAPPED/);
 });

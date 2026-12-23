@@ -29,7 +29,7 @@ function seedMapping(){
 }
 function seedMappedReportScores(){
   seedMapping();
-  seedStudent({id:'s-1',dapodikId:'pd-1',nisn:'0012345678',name:'Alya',origin:'dapodik'});
+  seedStudent({id:'s-1',dapodikId:'pd-1',nisn:'0012345678',name:'Alya',religion:'Islam',origin:'dapodik'});
   seedScore('s-1','agama',85);
   seedScore('s-1','matematika',90);
 }
@@ -62,7 +62,7 @@ test('Antrean memblokir siswa lokal tanpa pemetaan siswa Dapodik',()=>{
 
 test('Mapel tanpa pemetaan Dapodik diblokir terpisah',()=>{
   useMemoryStorage();
-  seedStudent({id:'s-1',dapodikId:'pd-1',nisn:'0012345678',name:'Alya',origin:'dapodik'});
+  seedStudent({id:'s-1',dapodikId:'pd-1',nisn:'0012345678',name:'Alya',religion:'Islam',origin:'dapodik'});
   seedScore('s-1','agama',85);
   const queue=buildDapodikScoreQueue(admin);
   assert.equal(queue.items.length,0);
