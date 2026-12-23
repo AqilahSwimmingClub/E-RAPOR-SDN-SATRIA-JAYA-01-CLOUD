@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.34 uses versionCode 173 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.34');
-  assert.equal(VERSION_CODE,173);
+test('release v1.5.35 uses versionCode 174 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.35');
+  assert.equal(VERSION_CODE,174);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.35: Kirim Nilai Dapodik tahan sambungan tersendat, menampilkan kemajuan, dan tidak dapat berjalan dua kali sekaligus.
      Rilis 1.5.34: tarik data dan Kirim Nilai Dapodik diperbaiki (NIS, semester, nilai kosong, kirim per kelas, nilai agama sesuai agama siswa).
      Rilis 1.5.33: daftar TP di tab Nilai & TP dan template ditampilkan persis tulisan guru.
      Rilis 1.5.32: TP manual hingga 1000 huruf dan masuk deskripsi utuh; deskripsi menyebut tepat TP yang dicentang tercapai/perlu, kalimat Kurikulum Merdeka.
@@ -419,10 +420,10 @@ test('release v1.5.34 uses versionCode 173 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.34-DAPODIK-AMAN');
+  assert.equal(BUILD_TAG,'1.5.35-KIRIM-DAPODIK-TAHAN-MACET');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.33',versionCode:172});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.34',versionCode:173});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
