@@ -93,7 +93,8 @@ function normalizeStudent(row,index){
   return {
     dapodikId:requireId(row.peserta_didik_id||row.id,'Siswa',index),
     nisn:digits(row.nisn),
-    nis:clean(row.nis,40),
+    /* Dapodik menamai NIS sebagai "nipd" (kolom NIS/NIPD). */
+    nis:clean(row.nipd||row.nis,40),
     name:requireName(row.nama||row.name,'siswa',index),
     gender:clean(row.jenis_kelamin||row.gender,4).toUpperCase(),
     classDapodikId:clean(row.rombongan_belajar_id||row.rombel_id,120),
@@ -190,6 +191,18 @@ function nestedLessons(payload){
     .map(item=>({...item,rombongan_belajar_id:item?.rombongan_belajar_id||rombel?.rombongan_belajar_id})));
 }
 
+/* getSekolah tidak selalu menyebut semester. Bila kosong, semester dibaca dari baris rombel atau
+   siswa, dan hanya dipakai bila SEMUA baris menyebut semester yang sama. */
+function semesterDariBaris(...daftarPayload){
+  for(const payload of daftarPayload){
+    let rows;try{rows=normalizeDapodikEnvelope(payload);}catch{continue;}
+    const kode=new Set(rows.filter(activeFlag).map(row=>digits(row?.semester_id,5)).filter(item=>/^\d{4}[12]$/.test(item)));
+    if(kode.size===1)return [...kode][0];
+    if(kode.size>1)return '';
+  }
+  return '';
+}
+
 export function normalizeDapodikDataset(payload){
   if(!isObject(payload))throw new Error('Format respons Dapodik tidak didukung.');
   const classes=normalizeList(payload.classes,normalizeClass,'Rombel');
@@ -202,8 +215,10 @@ export function normalizeDapodikDataset(payload){
   for(const lesson of [...normalizeList(payload.lessons,normalizeLesson,'Pembelajaran'),...nestedLessons(payload.classes).map((row,index)=>normalizeLesson(row,index))]){
     if(!lessons.has(lesson.dapodikId))lessons.set(lesson.dapodikId,lesson);
   }
+  const school=normalizeSchool(payload.school);
+  if(!school.semesterId)school.semesterId=semesterDariBaris(payload.classes,payload.students);
   return {
-    school:normalizeSchool(payload.school),
+    school,
     teachers:normalizeList(payload.teachers,normalizeTeacher,'Guru'),
     students,
     classes,
