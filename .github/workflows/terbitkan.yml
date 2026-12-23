@@ -1,0 +1,83 @@
+# Menerbitkan hasil build "Rilis Aplikasi" ke halaman Releases supaya tidak hilang setelah 30 hari.
+#
+# Tidak membangun apa pun: APK dan installer diambil apa adanya dari build yang sudah lulus test.
+# Dijalankan manual dari tab Actions. Isi nomor build dengan angka panjang di akhir alamat halaman
+# build, misalnya .../actions/runs/51291274158 -> 51291274158.
+#
+# Repository ini publik, jadi berkas yang diterbitkan dapat diunduh siapa pun tanpa login.
+name: Terbitkan ke Releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      nomor_build:
+        description: Nomor build (angka di akhir alamat halaman build)
+        type: string
+        required: true
+
+# Izin tulis hanya ada di sini. rilis.yml, yang memegang keystore, tetap hanya membaca.
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  terbitkan:
+    name: Terbitkan APK dan installer
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NOMOR: ${{ inputs.nomor_build }}
+    steps:
+      - name: Periksa build yang dipilih
+        id: build
+        run: |
+          set -euo pipefail
+          if ! [[ "$NOMOR" =~ ^[0-9]+$ ]]; then
+            echo "::error::Nomor build harus berupa angka saja."
+            exit 1
+          fi
+          jalur="$(gh api "repos/$GH_REPO/actions/runs/$NOMOR" --jq .path)"
+          hasil="$(gh api "repos/$GH_REPO/actions/runs/$NOMOR" --jq .conclusion)"
+          commit="$(gh api "repos/$GH_REPO/actions/runs/$NOMOR" --jq .head_sha)"
+          if [[ "$jalur" != .github/workflows/rilis.yml* ]] || [ "$hasil" != "success" ]; then
+            echo "::error::Build itu bukan Rilis Aplikasi yang berhasil."
+            exit 1
+          fi
+          posisi="$(gh api "repos/$GH_REPO/compare/main...$commit" --jq .status)"
+          if [ "$posisi" != "behind" ] && [ "$posisi" != "identical" ]; then
+            echo "::error::Kode build itu belum digabungkan ke main."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Ambil APK dan installer dari build itu
+        id: berkas
+        run: |
+          set -euo pipefail
+          gh run download "$NOMOR" --dir unduhan
+          mkdir terbit
+          find unduhan -type f \( -name 'E-Rapor-SD-v*.apk' -o -name 'E-Rapor-SD-v*-Setup.exe' \) -exec cp {} terbit/ \;
+          cd terbit
+          versi="$(ls E-Rapor-SD-v*.apk | sed -E 's/^E-Rapor-SD-v([0-9]+\.[0-9]+\.[0-9]+)\.apk$/\1/')"
+          if ! [[ "$versi" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [ ! -f "E-Rapor-SD-v$versi-Setup.exe" ] || [ "$(ls | wc -l)" -ne 2 ]; then
+            echo "::error::Build harus memuat tepat satu APK dan satu installer dengan versi yang sama."
+            ls -l
+            exit 1
+          fi
+          sha256sum E-Rapor-SD-v* | tee SHA256.txt
+          echo "versi=$versi" >> "$GITHUB_OUTPUT"
+
+      # Versi yang sudah terbit tidak pernah ditimpa: gh berhenti bila rilisnya sudah ada.
+      - name: Terbitkan
+        env:
+          VERSI: ${{ steps.berkas.outputs.versi }}
+          COMMIT: ${{ steps.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' \
+            "**Android:** unduh \`E-Rapor-SD-v$VERSI.apk\`." \
+            "**Windows:** unduh \`E-Rapor-SD-v$VERSI-Setup.exe\`." \
+            "" \
+            "Buat Backup Data dahulu, lalu pasang menimpa versi lama. Jangan menghapus aplikasi lama." > catatan.md
+          gh release create "v$VERSI" terbit/* --target "$COMMIT" --title "e-Rapor SD v$VERSI" --notes-file catatan.md --latest
