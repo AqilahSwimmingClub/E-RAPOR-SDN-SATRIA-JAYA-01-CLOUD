@@ -84,5 +84,5 @@ export function saveDapodikConfig(input){return defaultBridge.saveConfig(input);
 export function clearDapodikConfig(){return defaultBridge.clearConfig();}
 export function testDapodikConnection(){return defaultBridge.test();}
 export function pullDapodikData(input){return defaultBridge.pull(input);}
-export function pushDapodikValues(payload){return defaultBridge.push(payload);}
+export function pushDapodikValues(payload,kemajuan){return defaultBridge.push(payload,kemajuan);}
 export function discoverDapodik(){return defaultBridge.discover();}
