@@ -82,7 +82,7 @@ function createDapodikBridge({configStore,client,bridgeToken}){
         /* Token diambil di sini, di proses utama. Browser tidak pernah mengirim atau melihatnya. */
         const config=configStore.loadWithToken();
         if(action==='test')return json(200,await client.test(config));
-        if(action==='pull')return json(200,await client.pull(config));
+        if(action==='pull')return json(200,await client.pull(config,{semesterId:body.value.semesterId}));
         return json(200,await client.push(config,body.value));
       }
       return json(404,{error:'Endpoint bridge tidak ditemukan.'});
@@ -90,7 +90,7 @@ function createDapodikBridge({configStore,client,bridgeToken}){
       /* Pesan store sudah aman dan berguna bagi operator; pesan klien/jaringan diganti pesan
          umum supaya URL maupun kredensial tidak pernah ikut keluar. */
       const message=String((error&&error.message)||'');
-      const aman=/belum dikonfigurasi|Penyimpanan aman|wajib diisi|Konfigurasi Dapodik|harus mengarah ke komputer lokal|Sambungkan komputer ini ke|URL Dapodik tidak valid|harus HTTP atau HTTPS|Nama host Dapodik|Token Dapodik ditolak|tidak menjawab tepat waktu|Tidak dapat terhubung ke Dapodik/.test(message);
+      const aman=/belum dikonfigurasi|Penyimpanan aman|wajib diisi|Konfigurasi Dapodik|harus mengarah ke komputer lokal|Sambungkan komputer ini ke|URL Dapodik tidak valid|harus HTTP atau HTTPS|Nama host Dapodik|Token Dapodik ditolak|tidak menjawab tepat waktu|Tidak dapat terhubung ke Dapodik|^Endpoint Dapodik tidak ditemukan|^Dapodik menolak permintaan \(kode \d+\)|^Respons Dapodik /.test(message);
       return json(aman?400:502,{error:aman?message:'Permintaan ke Dapodik gagal. Periksa Pengaturan Web Service Dapodik lalu coba lagi.'});
     }
   }
