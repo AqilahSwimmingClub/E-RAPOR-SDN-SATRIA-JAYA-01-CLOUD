@@ -4,14 +4,18 @@ import { defaultReportRubric, NILAI_MAKSIMUM, NILAI_MINIMUM, normalizeReportRubr
   REPORT_CATEGORIES, rubricConsistency, suggestReportRubricForKktp } from '../services/report-rubric.js';
 import { ATTENDANCE_CONVERSION_DEFAULT, calculateReportSheet, getAttendanceConversion, getDailyAttendanceMode, resetAttendanceConversion, saveAttendanceConversion, saveDailyAttendanceMode } from '../services/report.js';
 import { listActiveSubjects } from '../services/subjects.js';
+import { ringkasanDeskripsi, selaraskanRaporTersimpan } from '../services/report-bulk.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { bacaMapelAktif, simpanMapelAktif } from '../ui/mapel-aktif.js';
 
 export function renderWeights(session){
-  const subjects=listActiveSubjects(session);let subjectId=subjects[0]?.id||'';
+  const subjects=listActiveSubjects(session);
+  /* v1.5.28: mapel yang terakhir dipilih diingat (src/ui/mapel-aktif.js). */
+  let subjectId=bacaMapelAktif(session,subjects);
   const root=el(`<div>
     <div class="page-head"><div><h1>Bobot Penilaian & KKTP</h1><p>Atur bobot, KKTP, dan rubrik kategori Deskripsi Rapor per mata pelajaran untuk Kelas ${escapeHtml(session.classId)} · ${escapeHtml(session.semester)}.</p></div><div class="actions"><button class="btn btn-light" data-reset>${icon('rotate',17)} Reset Default</button><button class="btn btn-primary" data-save>${icon('save',17)} Simpan Bobot</button></div></div>
-    <div class="report-tabs weights-tabs"><button class="tab active" data-wtab="single">Per Mata Pelajaran</button><button class="tab" data-wtab="all">Semua Mapel Sekaligus</button></div><div data-single-view><section class="card module-filter"><div class="field compact-field"><label for="weightSubject">Mata Pelajaran Aktif</label><select class="input" id="weightSubject" data-subject>${subjects.map(subject=>`<option value="${escapeHtml(subject.id)}">${escapeHtml(subject.name)}</option>`).join('')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section>
+    <div class="report-tabs weights-tabs"><button class="tab active" data-wtab="single">Per Mata Pelajaran</button><button class="tab" data-wtab="all">Semua Mapel Sekaligus</button></div><div data-single-view><section class="card module-filter"><div class="field compact-field"><label for="weightSubject">Mata Pelajaran Aktif</label><select class="input" id="weightSubject" data-subject>${subjects.map(subject=>`<option value="${escapeHtml(subject.id)}" ${subject.id===subjectId?'selected':''}>${escapeHtml(subject.name)}</option>`).join('')}</select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section>
     <div data-editor></div><div data-katrol></div></div><div data-all-view class="hidden"></div>
   </div>`);
   const editor=root.querySelector('[data-editor]');const saveButton=root.querySelector('[data-save]');const resetButton=root.querySelector('[data-reset]');
@@ -32,7 +36,7 @@ export function renderWeights(session){
       const entri=rows.map(row=>({subjectId:row.dataset.row,kktp:row.querySelector('[data-kktp]').value,
         useWeights:row.querySelector('[data-use-weights]').checked,
         ...Object.fromEntries([...row.querySelectorAll('[data-w]')].map(input=>[input.dataset.w,input.value]))}));
-      try{const hasil=saveAllAssessmentSettings(session,entri);drawAll();draw();toast(`Bobot dan KKTP ${hasil.length} mata pelajaran berhasil disimpan.`);}
+      try{const hasil=saveAllAssessmentSettings(session,entri);let sesuai='';try{sesuai=ringkasanDeskripsi(selaraskanRaporTersimpan(session).deskripsi).join(' · ');}catch{sesuai='';}drawAll();draw();toast(`Bobot dan KKTP ${hasil.length} mata pelajaran berhasil disimpan.${sesuai?` ${sesuai}.`:''}`);}
       catch(error){toast(error.message,'error');}
     };
   }
@@ -43,15 +47,42 @@ export function renderWeights(session){
     root.querySelector('.page-head .actions').classList.toggle('hidden',semua);
     if(semua)drawAll();
   });
+let berubah=false;
+  function tandaiBerubah(){
+    berubah=true;const status=editor.querySelector('[data-simpan-status]');
+    if(status){status.textContent='Ada perubahan yang BELUM disimpan - tekan Simpan KKTP & Rubrik.';status.className='status-error';}
+  }
+  function statusTersimpan(settings){
+    if(!settings?.updatedAt)return 'Masih angka bawaan aplikasi (belum pernah disimpan untuk mapel ini).';
+    const waktu=new Date(settings.updatedAt);
+    return `Tersimpan ${Number.isNaN(waktu.getTime())?'':waktu.toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})} · KKTP ${settings.kktp} · Cukup ${settings.rubric.find(item=>item.category==='CUKUP')?.min??'-'}-${settings.rubric.find(item=>item.category==='CUKUP')?.max??'-'}`;
+  }
 function draw(){
     drawKatrol();
     const settings=getAssessmentSettings(session,subjectId);const conversion=getAttendanceConversion(session);const dailyMode=getDailyAttendanceMode(session,subjectId);
-    editor.innerHTML=`<section class="card weights-card"><div class="section-head"><div><h3>${escapeHtml(subjects.find(subject=>subject.id===subjectId)?.name||'')}</h3><p>Seluruh bobot harus berjumlah tepat 100%.</p></div><div class="weight-total" data-total><span>Total Bobot</span><strong>100%</strong></div></div><div class="daily-source-panel"><div><h3>Gunakan Bobot Penilaian</h3><p>ON menggunakan persentase bobot untuk menghitung Nilai Akhir. OFF menggunakan rata-rata komponen penilaian.</p></div><label class="switch"><input type="checkbox" data-use-weights ${settings.useWeights?'checked':''}/> ${settings.useWeights?'ON':'OFF'}</label></div><div class="weight-grid">${ASSESSMENT_TYPES.map(type=>`<div class="weight-item"><label for="weight-${type.id}">${escapeHtml(type.label)}</label><div class="number-suffix"><input class="input" type="number" min="0" max="100" step="0.01" id="weight-${type.id}" data-weight="${type.id}" value="${settings[type.id]}"/><span>%</span></div>${type.opsional?'<small class="weight-opsional" data-weight-opsional>Opsional - isi 0% bila sekolah tidak mengadakan Sumatif Tengah Semester.</small>':''}</div>`).join('')}</div><div class="kktp-panel"><div><h3>KKTP Mata Pelajaran</h3><p>Kriteria Ketercapaian Tujuan Pembelajaran untuk mapel terpilih.</p></div><div class="number-suffix kktp-input"><input class="input" type="number" min="0" max="100" step="0.01" data-kktp value="${settings.kktp}"/><span>nilai</span></div></div><div class="rubric-panel"><div class="section-head"><div><h3>Rubrik Kategori Deskripsi Rapor</h3><p>Rentang nilai yang menentukan kategori pada kalimat Deskripsi Rapor mata pelajaran ini. Nilai bawaan aplikasi, bukan ketentuan resmi - silakan sesuaikan. KKTP di atas tidak terpengaruh.</p></div><div class="row-actions"><button class="btn btn-light btn-small" type="button" data-align-rubric>${icon('target',15)} Sesuaikan dengan KKTP</button><button class="btn btn-light btn-small" type="button" data-reset-rubric>${icon('rotate',15)} Reset Rubrik</button></div></div><div class="rubric-grid">${settings.rubric.map(item=>`<div class="rubric-row" data-rubric="${escapeHtml(item.category)}"><span class="rubric-name">${escapeHtml(item.category)}</span><div class="number-suffix"><input class="input" type="number" min="${NILAI_MINIMUM}" max="${NILAI_MAKSIMUM}" step="1" data-rubric-min value="${Number(item.min)}"/><span>s.d.</span></div><div class="number-suffix"><input class="input" type="number" min="${NILAI_MINIMUM}" max="${NILAI_MAKSIMUM}" step="1" data-rubric-max value="${Number(item.max)}"/><span>nilai</span></div></div>`).join('')}</div><div class="rubric-status" data-rubric-status></div></div><div class="daily-source-panel"><div><h3>Penilaian Kehadiran dari Absensi</h3><p>ON menggunakan hasil konversi kehadiran. Nilai manual dan data absensi asli tidak diubah.</p></div><label class="switch"><input type="checkbox" data-daily-mode ${dailyMode?'checked':''}/> ${dailyMode?'ON':'OFF'}</label></div><div class="attendance-conversion"><div class="section-head"><div><h3>Konversi Kehadiran Terpusat</h3><p>Berlaku untuk semua mapel yang mengaktifkan opsi di atas pada scope ini.</p></div><button class="btn btn-light btn-small" data-reset-conversion>${icon('rotate',15)} Reset Konversi</button></div><div class="conversion-grid">${Object.keys(ATTENDANCE_CONVERSION_DEFAULT).map(status=>`<div class="weight-item"><label>${status}</label><div class="number-suffix"><input class="input" type="number" min="0" max="100" step="0.01" data-conversion="${status}" value="${conversion[status]}"/><span>nilai</span></div></div>`).join('')}</div></div><div class="login-error hidden" data-error></div></section>`;
+    editor.innerHTML=`<section class="card weights-card"><div class="section-head"><div><h3>${escapeHtml(subjects.find(subject=>subject.id===subjectId)?.name||'')}</h3><p>Seluruh bobot harus berjumlah tepat 100%.</p></div><div class="weight-total" data-total><span>Total Bobot</span><strong>100%</strong></div></div><div class="daily-source-panel"><div><h3>Gunakan Bobot Penilaian</h3><p>ON menggunakan persentase bobot untuk menghitung Nilai Akhir. OFF menggunakan rata-rata komponen penilaian.</p></div><label class="switch"><input type="checkbox" data-use-weights ${settings.useWeights?'checked':''}/> ${settings.useWeights?'ON':'OFF'}</label></div><div class="weight-grid">${ASSESSMENT_TYPES.map(type=>`<div class="weight-item"><label for="weight-${type.id}">${escapeHtml(type.label)}</label><div class="number-suffix"><input class="input" type="number" min="0" max="100" step="0.01" id="weight-${type.id}" data-weight="${type.id}" value="${settings[type.id]}"/><span>%</span></div>${type.opsional?'<small class="weight-opsional" data-weight-opsional>Opsional - isi 0% bila sekolah tidak mengadakan Sumatif Tengah Semester.</small>':''}</div>`).join('')}</div><div class="kktp-panel"><div><h3>KKTP Mata Pelajaran</h3><p>Kriteria Ketercapaian Tujuan Pembelajaran untuk mapel terpilih.</p></div><div class="number-suffix kktp-input"><input class="input" type="number" min="0" max="100" step="0.01" data-kktp value="${settings.kktp}"/><span>nilai</span></div></div><div class="rubric-panel"><div class="section-head"><div><h3>Rubrik Kategori Deskripsi Rapor</h3><p>Rentang nilai yang menentukan kategori pada kalimat Deskripsi Rapor mata pelajaran ini. Nilai bawaan aplikasi, bukan ketentuan resmi - silakan sesuaikan. KKTP di atas tidak terpengaruh.</p></div><div class="row-actions"><button class="btn btn-light btn-small" type="button" data-align-rubric>${icon('target',15)} Sesuaikan dengan KKTP</button><button class="btn btn-light btn-small" type="button" data-reset-rubric>${icon('rotate',15)} Reset Rubrik</button></div></div><div class="rubric-grid">${settings.rubric.map(item=>`<div class="rubric-row" data-rubric="${escapeHtml(item.category)}"><span class="rubric-name">${escapeHtml(item.category)}</span><div class="number-suffix"><input class="input" type="number" min="${NILAI_MINIMUM}" max="${NILAI_MAKSIMUM}" step="1" data-rubric-min value="${Number(item.min)}"/><span>s.d.</span></div><div class="number-suffix"><input class="input" type="number" min="${NILAI_MINIMUM}" max="${NILAI_MAKSIMUM}" step="1" data-rubric-max value="${Number(item.max)}"/><span>nilai</span></div></div>`).join('')}</div><div class="rubric-status" data-rubric-status></div></div><div class="kktp-simpan-bar" data-simpan-bar><div><strong data-simpan-mapel>${escapeHtml(subjects.find(subject=>subject.id===subjectId)?.name||'')}</strong><span data-simpan-status>${escapeHtml(statusTersimpan(settings))}</span></div><button class="btn btn-primary" type="button" data-save-bawah>${icon('save',17)} Simpan KKTP &amp; Rubrik</button></div><div class="daily-source-panel"><div><h3>Penilaian Kehadiran dari Absensi</h3><p>ON menggunakan hasil konversi kehadiran. Nilai manual dan data absensi asli tidak diubah.</p></div><label class="switch"><input type="checkbox" data-daily-mode ${dailyMode?'checked':''}/> ${dailyMode?'ON':'OFF'}</label></div><div class="attendance-conversion"><div class="section-head"><div><h3>Konversi Kehadiran Terpusat</h3><p>Berlaku untuk semua mapel yang mengaktifkan opsi di atas pada scope ini.</p></div><button class="btn btn-light btn-small" data-reset-conversion>${icon('rotate',15)} Reset Konversi</button></div><div class="conversion-grid">${Object.keys(ATTENDANCE_CONVERSION_DEFAULT).map(status=>`<div class="weight-item"><label>${status}</label><div class="number-suffix"><input class="input" type="number" min="0" max="100" step="0.01" data-conversion="${status}" value="${conversion[status]}"/><span>nilai</span></div></div>`).join('')}</div></div><div class="login-error hidden" data-error></div></section>`;
+    berubah=false;
+    editor.querySelector('[data-save-bawah]').onclick=()=>saveButton.click();
+    /* Setiap perubahan di formulir ditandai "belum disimpan" sampai Simpan ditekan. */
+    editor.addEventListener('input',event=>{if(event.target.closest('[data-rubric],[data-weight],[data-kktp],[data-use-weights],[data-daily-mode],[data-conversion]'))tandaiBerubah();});
+    editor.addEventListener('change',event=>{if(event.target.closest('[data-use-weights],[data-daily-mode]'))tandaiBerubah();});
     editor.querySelectorAll('[data-weight]').forEach(input=>input.oninput=updateTotal);updateTotal();
     editor.querySelectorAll('[data-rubric] input').forEach(input=>input.oninput=updateTotal);
     /* KKTP ikut memicu pemeriksaan: mengubah KKTP dapat membuat rubrik yang tadinya selaras
        menjadi bertentangan, dan guru harus melihatnya seketika - bukan setelah rapor tercetak. */
-    editor.querySelector('[data-kktp]').oninput=updateTotal;
+    /* v1.5.28: selama rubrik di layar masih rubrik bawaan untuk KKTP sebelumnya, mengubah KKTP
+       ikut menggeser batas Cukup / Perlu Bimbingan. Rubrik yang sudah disusun guru tidak diubah. */
+    let kktpSebelum=Number(settings.kktp);
+    editor.querySelector('[data-kktp]').oninput=()=>{
+      const kktpBaru=Number(editor.querySelector('[data-kktp]').value);
+      const bawaanLama=suggestReportRubricForKktp(defaultReportRubric(),kktpSebelum)||defaultReportRubric();
+      const layar=rubricValue().map(item=>`${item.category}:${Number(item.min)}-${Number(item.max)}`).join('|');
+      if(Number.isFinite(kktpBaru)&&kktpBaru>0&&layar===bawaanLama.map(item=>`${item.category}:${item.min}-${item.max}`).join('|')){
+        const usul=suggestReportRubricForKktp(defaultReportRubric(),kktpBaru);
+        if(usul){isiRubrik(usul);kktpSebelum=kktpBaru;}
+      }
+      updateTotal();
+    };
     editor.querySelector('[data-align-rubric]').onclick=async()=>{
       const kktp=Number(editor.querySelector('[data-kktp]').value);
       const usul=suggestReportRubricForKktp(rubricValue(),kktp);
@@ -128,6 +159,7 @@ function draw(){
     totalNode.className=`weight-total ${valid?'weight-valid':'weight-invalid'}`;totalNode.querySelector('strong').textContent=`${Number(total.toFixed(2))}%`;
     /* Simpan hanya terbuka bila bobot DAN rubrik keduanya sah. */
     saveButton.disabled=!valid||!updateRubricStatus();
+    const bawah=editor.querySelector('[data-save-bawah]');if(bawah)bawah.disabled=saveButton.disabled;
   }
   /* KATROL NILAI RAPOR (v1.4.94). Panel tersendiri dengan tombol simpan sendiri, supaya
      memilih cara katrol tidak ikut menyimpan bobot yang sedang disunting, dan sebaliknya.
@@ -176,10 +208,19 @@ function draw(){
     };
     pratinjau();
   }
-  root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};
+  root.querySelector('[data-subject]').onchange=async event=>{
+    const tujuan=event.target.value;
+    if(berubah&&!await confirmDialog({title:'Perubahan belum disimpan',
+      message:`KKTP/rubrik ${subjects.find(subject=>subject.id===subjectId)?.name||''} yang Anda ubah belum disimpan. Pindah mapel tanpa menyimpan? Tekan Batal lalu "Simpan KKTP & Rubrik" untuk menyimpannya.`,
+      confirmText:'Pindah tanpa menyimpan'})){event.target.value=subjectId;return;}
+    subjectId=tujuan;simpanMapelAktif(session,subjectId);draw();};
   saveButton.onclick=()=>{
     const errorBox=editor.querySelector('[data-error]');errorBox.classList.add('hidden');
-    try{saveAssessmentSettings(session,subjectId,formValue());saveDailyAttendanceMode(session,subjectId,editor.querySelector('[data-daily-mode]').checked);saveAttendanceConversion(session,Object.fromEntries([...editor.querySelectorAll('[data-conversion]')].map(input=>[input.dataset.conversion,input.value])));draw();toast('Bobot, KKTP, rubrik Deskripsi Rapor, dan pengaturan absensi berhasil disimpan.');}
+    try{saveAssessmentSettings(session,subjectId,formValue());saveDailyAttendanceMode(session,subjectId,editor.querySelector('[data-daily-mode]').checked);saveAttendanceConversion(session,Object.fromEntries([...editor.querySelectorAll('[data-conversion]')].map(input=>[input.dataset.conversion,input.value])));simpanMapelAktif(session,subjectId);berubah=false;
+      /* v1.5.26: deskripsi rapor langsung menyesuaikan KKTP/rubrik yang baru disimpan, tidak
+         menunggu halaman rapor dibuka. Deskripsi yang ditulis sendiri/dikunci guru tidak diubah. */
+      let sesuai='';try{sesuai=ringkasanDeskripsi(selaraskanRaporTersimpan(session).deskripsi).join(' · ');}catch{sesuai='';}
+      draw();toast(`Bobot, KKTP, rubrik Deskripsi Rapor, dan pengaturan absensi berhasil disimpan.${sesuai?` ${sesuai}.`:''}`);}
     catch(error){errorBox.textContent=error.message;errorBox.classList.remove('hidden');toast(error.message,'error');}
   };
   resetButton.onclick=async()=>{

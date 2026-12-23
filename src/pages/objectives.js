@@ -8,6 +8,7 @@ import { listActiveSubjects } from '../services/subjects.js';
 import { bukaEditorTp, imporTp, kartuTpSemester, pakaiTpBawaanUi, unduhTemplateTp, unduhTpBawaan } from './tp-semester-ui.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { bacaMapelAktif, simpanMapelAktif } from '../ui/mapel-aktif.js';
 
 /* Menu Capaian Pembelajaran — SATU TUGAS SAJA: mengelola Butir CP.
 
@@ -31,7 +32,7 @@ import { icon } from '../ui/icons.js';
 
 export function renderObjectives(session){
   const subjects=listActiveSubjects(session);
-  let subjectId=subjects[0]?.id||'';
+  let subjectId=bacaMapelAktif(session,subjects);
   const fase=(()=>{try{return phaseForClass(session.classId);}catch{return '';}})();
   const tingkat=Number.parseInt(String(session.classId||''),10)||'';
   const namaMapel=()=>subjects.find(item=>item.id===subjectId)?.name||'';
@@ -103,15 +104,15 @@ export function renderObjectives(session){
       <div class="field"><label for="cpElemen">Elemen CP *</label>
         <select class="input" id="cpElemen" name="elementId" required>${elemen.map(item=>`<option value="${escapeHtml(item.id)}"${butir?.elementId===item.id?' selected':''}>${escapeHtml(item.name)}</option>`).join('')}</select></div>
       <div class="field"><label for="cpNama">Nama Butir CP *</label>
-        <textarea class="input" id="cpNama" name="name" maxlength="300" rows="2" required placeholder="Contoh: Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat melalui latihan.">${escapeHtml(butir?.name||'')}</textarea></div>
+        <textarea class="input" id="cpNama" name="name" maxlength="1000" rows="2" required placeholder="Contoh: Menentukan persamaan kata (sinonim) dan lawan kata (antonim) dari daftar kata sifat melalui latihan.">${escapeHtml(butir?.name||'')}</textarea></div>
       <p class="objective-picker-note">Cukup tulis Nama Butir CP, lalu tekan <strong>${butir?'Simpan Perubahan':'Tambah CP'}</strong>. Deskripsi Intrakurikuler dan rapor dibuat otomatis dari kalimat ini.</p>
       <div class="cp-contoh-deskripsi" data-contoh aria-live="polite"></div>
       <details class="cp-rumusan-sendiri"${rumusanSendiri?' open':''}><summary>Atur rumusan sendiri (opsional)</summary>
         <p class="objective-picker-note">Biarkan kosong agar dibuat otomatis. Isi hanya bila ingin kalimat deskripsi yang berbeda.</p>
         <div class="field"><label for="cpTeori">Rumusan Pengetahuan</label>
-          <textarea class="input" id="cpTeori" name="teori" maxlength="400" rows="2" placeholder="dibaca setelah kata memahami/menguasai">${escapeHtml(rumusanSendiri?butir?.teori||'':'')}</textarea></div>
+          <textarea class="input" id="cpTeori" name="teori" maxlength="1000" rows="2" placeholder="dibaca setelah kata memahami/menguasai">${escapeHtml(rumusanSendiri?butir?.teori||'':'')}</textarea></div>
         <div class="field"><label for="cpPraktik">Rumusan Keterampilan</label>
-          <textarea class="input" id="cpPraktik" name="praktik" maxlength="400" rows="2" placeholder="dibaca setelah kata mampu/terampil">${escapeHtml(rumusanSendiri?butir?.praktik||'':'')}</textarea></div>
+          <textarea class="input" id="cpPraktik" name="praktik" maxlength="1000" rows="2" placeholder="dibaca setelah kata mampu/terampil">${escapeHtml(rumusanSendiri?butir?.praktik||'':'')}</textarea></div>
       </details>
       <p class="objective-picker-note">Teori atau Praktik dipilih saat penilaian Intrakurikuler, bukan di sini. TP per semester diisi lewat <strong>Isi TP Semester</strong>.</p>
       <label class="objective-reference-item"><input type="checkbox" name="active" ${butir?.active===false?'':'checked'}/><span><strong>Aktif</strong> — dipakai Intrakurikuler dan deskripsi rapor.</span></label>
@@ -281,7 +282,7 @@ export function renderObjectives(session){
     };
   }
 
-  root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};
+  root.querySelector('[data-subject]').value=subjectId;root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;simpanMapelAktif(session,subjectId);draw();};
   draw();
   return root;
 }

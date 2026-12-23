@@ -139,6 +139,17 @@ function rubrikCatatan(record){
   if(record?.rubric)return readReportRubric(record.rubric);
   return rubrikBawaan(record?.kktp??DEFAULT_KKTP);
 }
+/* v1.5.28: rubrik yang TIDAK dikirim pemanggil (mis. tab Semua Mapel Sekaligus) dipertahankan,
+   kecuali rubrik itu masih rubrik bawaan untuk KKTP lamanya - maka ia ikut KKTP baru, sesuai
+   aturan "rubrik bawaan mengikuti KKTP". Dulu KKTP 65 tersimpan dengan rubrik bawaan KKTP 75,
+   sehingga nilai 65-74 sudah tuntas tetapi dideskripsikan Perlu Bimbingan. */
+function rubrikTetap(sebelum,kktpBaru){
+  const rubrik=rubrikCatatan(sebelum);
+  const kktpLama=Number(sebelum?.kktp??DEFAULT_KKTP);
+  const sama=(a,b)=>JSON.stringify(a.map(i=>[i.category,Number(i.min),Number(i.max)]))===JSON.stringify(b.map(i=>[i.category,Number(i.min),Number(i.max)]));
+  if(Number(kktpBaru)!==kktpLama&&sama(rubrik,rubrikBawaan(kktpLama)))return rubrikBawaan(kktpBaru);
+  return rubrik;
+}
 
 /* GUNAKAN BOBOT PENILAIAN - satu catatan pengaturan, satu mata pelajaran.
 
@@ -182,7 +193,7 @@ export function saveAssessmentSettings(session,subjectId,input){
     const key=settingsKey(session,subjectId);
     const sebelum=bacaDenganWarisanGenap(db.assessmentSettings,key);
     const rubric=input?.rubric===undefined||input?.rubric===null
-      ? rubrikCatatan(sebelum)
+      ? rubrikTetap(sebelum,kktp)
       : normalizeReportRubric(input.rubric);
     /* Sama seperti rubrik: pemanggil yang tidak menyebut "Gunakan Bobot Penilaian" tidak
        dianggap mematikannya. Pilihan guru yang sudah tersimpan dipertahankan. */
@@ -219,7 +230,7 @@ export function saveAllAssessmentSettings(session,entries){
       /* Sama seperti penyimpanan satu mapel: rubrik dan pilihan pemakaian bobot yang tidak
          dikirim tetap dipertahankan. */
       const lama=bacaDenganWarisanGenap(db.assessmentSettings,key);
-      const rubric=item.rubric||rubrikCatatan(lama);
+      const rubric=item.rubric||rubrikTetap(lama,item.kktp);
       const useWeights=item.useWeights===null?bacaPemakaianBobot(lama):item.useWeights;
       const record={...item.weights,kktp:item.kktp,useWeights,rubric,...(lama?.katrol?{katrol:lama.katrol}:{}),subjectId:item.subjectId,classId:session.classId,semester:session.semester,academicYear:session.academicYear,updatedAt:now};
       db.assessmentSettings[key]=record;saved.push(record);

@@ -133,10 +133,17 @@ function dapodikLengkap(){
       pembelajaran:[{pembelajaran_id:'PB1',mata_pelajaran_id:'M-GK',ptk_id:'G1',nama_mata_pelajaran:'Guru Kelas'},{pembelajaran_id:'PB2',mata_pelajaran_id:'M-PAI',ptk_id:'G2',nama_mata_pelajaran:'PAI'}]}]},
     getMataPelajaran:{rows:[{mata_pelajaran_id:'M-MTK',nama:'Matematika'},{mata_pelajaran_id:'M-PAI',nama:'Pendidikan Agama Islam'}]},
     getMatevNilai:{rows:[{id_evaluasi:'EV-PAI',rombongan_belajar_id:'R1',mata_pelajaran_id:'M-PAI',no_urut:'1'}]},
-    getNilai:{rows:[{anggota_rombel_id:'AR1',nilai_id:'N-LAMA',create_date:'2026-01-01 00:00:00.000000'}]},
+    getNilai:{rows:[{id_evaluasi:'EV-PAI',anggota_rombel_id:'AR1',nilai_id:'N-LAMA',create_date:'2026-01-01 00:00:00.000000'}]},
     postMatevRapor:{success:true,http_code:200},postNilai:{success:true,http_code:200}
   };
-  return (m,e)=>({status:200,text:JSON.stringify(DB[e.split('?')[0].split('/').pop()]??{rows:[]})});
+  /* v1.5.34: nilai dibaca kembali sesudah dikirim, jadi tiruan ini menyimpan nilai per evaluasi. */
+  return (m,e,b)=>{
+    const nama=e.split('?')[0].split('/').pop();
+    if(nama==='postNilai'){const row=JSON.parse(b);DB.getNilai.rows=[...DB.getNilai.rows.filter(r=>r.nilai_id!==row.nilai_id),row];}
+    const id=new URLSearchParams(e.split('?')[1]||'').get('id_evaluasi');
+    const isi=nama==='getNilai'?{rows:DB.getNilai.rows.filter(r=>r.id_evaluasi===id)}:DB[nama]??{rows:[]};
+    return {status:200,text:JSON.stringify(isi)};
+  };
 }
 const ACAK=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function rapikan(r){

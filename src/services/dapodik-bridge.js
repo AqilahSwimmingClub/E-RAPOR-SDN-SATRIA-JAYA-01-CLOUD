@@ -63,7 +63,7 @@ export function createBrowserDapodikBridge({readToken=readTokenFromMeta,fetchImp
     saveConfig:input=>request(PATHS.config,{method:'PUT',body:input||{}}),
     clearConfig:()=>request(PATHS.config,{method:'DELETE'}),
     test:()=>request(PATHS.test,{method:'POST',body:{}}),
-    pull:()=>request(PATHS.pull,{method:'POST',body:{}}),
+    pull:input=>request(PATHS.pull,{method:'POST',body:input||{}}),
     push:payload=>request(PATHS.push,{method:'POST',body:payload||{}}),
     discover:()=>request(PATHS.discover,{method:'POST',body:{}})
   };
@@ -83,6 +83,6 @@ export function getDapodikPublicConfig(){return defaultBridge.getConfig();}
 export function saveDapodikConfig(input){return defaultBridge.saveConfig(input);}
 export function clearDapodikConfig(){return defaultBridge.clearConfig();}
 export function testDapodikConnection(){return defaultBridge.test();}
-export function pullDapodikData(){return defaultBridge.pull();}
-export function pushDapodikValues(payload){return defaultBridge.push(payload);}
+export function pullDapodikData(input){return defaultBridge.pull(input);}
+export function pushDapodikValues(payload,kemajuan){return defaultBridge.push(payload,kemajuan);}
 export function discoverDapodik(){return defaultBridge.discover();}

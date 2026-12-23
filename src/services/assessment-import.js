@@ -1,5 +1,5 @@
 import { ASSESSMENT_TYPES, MID_SUMMATIVE_TYPE, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSettings, getAssessmentSheet, saveAssessmentScores, scopeSummativeAverage, sumatifTengahDipakai } from './assessment.js';
-import { createWorkbookBytes, readWorkbookRows } from './excel.js';
+import { createWorkbookBytes, readWorkbookRows, SEL_RUMUS_TANPA_NILAI } from './excel.js';
 import { listStudents } from './students.js';
 import { requireActiveSubject } from './subjects.js';
 
@@ -89,6 +89,8 @@ function cariHeader(rows){
 }
 
 function bacaNilai(value){
+  /* v1.5.19: rumus tanpa hasil (mis. nilai disalin dari berkas lain) tidak lagi terbaca kosong. */
+  if(value===SEL_RUMUS_TANPA_NILAI)return {score:null,error:'berupa rumus yang tidak menghasilkan angka. Tempel sebagai nilai saja lalu upload ulang.'};
   const teks=normalize(value);
   if(teks==='')return {score:null,error:null};
   const angka=Number(teks.replace(',','.'));
@@ -112,7 +114,7 @@ export function matchAssessmentStudent(raw,students){
 
 export function previewAssessmentImport(session,subjectId,data){
   const subject=requireActiveSubject(session,subjectId);
-  const rows=Array.isArray(data)?data:readWorkbookRows(data);
+  const rows=Array.isArray(data)?data:readWorkbookRows(data,{tandaiRumus:true});
   if(!rows.length)throw new Error('Berkas nilai kosong.');
   const info=bacaInfo(rows);
   if(info.ada){

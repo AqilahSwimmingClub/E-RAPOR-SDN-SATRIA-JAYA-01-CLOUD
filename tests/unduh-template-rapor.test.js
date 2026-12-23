@@ -16,7 +16,9 @@ test('Download Template Nilai Rapor memakai saveFile (berfungsi di Android dan W
   assert.doesNotMatch(fungsi,/createObjectURL/);
   assert.match(js,/data-upload\]'\)\.onclick=uploadCsv/);
   assert.match(js,/await pickFile\(\{accept:'\.csv,\.xlsx,\.xls,text\/csv,text\/comma-separated-values,/,'CSV dan Excel dapat dipilih');
-  assert.match(js,/previewReportImport\(session,subjectId,reportImportText\(file\)\)/);
+  /* v1.5.19: teks berkas dibaca dulu supaya mapel berkas dapat dikenali, lalu dipratinjau. */
+  assert.match(js,/const teks=reportImportText\(file\);/);
+  assert.match(js,/previewReportImport\(session,subjectId,teks\)/);
 });
 
 test('Tidak ada unduhan blob mentah di luar file-io.js (tidak berfungsi di WebView Android/Electron)',()=>{

@@ -2,7 +2,7 @@ import { parseCsv } from './students.js';
 import { listStudents } from './students.js';
 import { saveManualReportScoresBulk } from './report.js';
 import { requireActiveSubject } from './subjects.js';
-import { cellText, createTemplateWorkbookBytes, isExcelFileName, readWorkbookRows } from './excel.js';
+import { cellText, createTemplateWorkbookBytes, isExcelFileName, readWorkbookRows, SEL_RUMUS_TANPA_NILAI } from './excel.js';
 import { daftarTpMapel, simpanKetercapaianTp } from './ketercapaian-tp.js';
 
 /* TEMPLATE NILAI RAPOR MANUAL (diperbaiki v1.4.14).
@@ -143,6 +143,28 @@ function sejajarkan(cells,lebar,kolomMapel){
 }
 const KOLOM_IDENTITAS=['classId','subjectId','semester'];
 
+/* MAPEL MILIK BERKAS (v1.5.19).
+
+   Halaman Import selalu dibuka dengan mapel pertama (biasanya Agama Islam) terpilih. Guru yang
+   mengunduh template Agama Kristen, mengisinya di Excel, lalu kembali ke aplikasi dulu
+   mengunggahnya saat Agama Islam masih terpilih: seluruh baris ditolak "Mapel ID harus agama."
+   padahal isinya benar. Kini kolom Mapel ID di berkas dibaca lebih dahulu. Bila SELURUH baris
+   menyebut satu mapel yang sama, mapel itulah milik berkas; halaman memindahkan pilihan ke mapel
+   tersebut (bila guru memang memegangnya) sebelum Preview. Pengaman tabrakan nilai tidak berubah:
+   Preview tetap memeriksa setiap baris terhadap mapel, rombel, dan semester yang dipakai. */
+export function mapelBerkasImport(text){
+  const semuaBaris=parseCsv(text);
+  const petakan=row=>row.map(fieldOf);
+  const awal=semuaBaris.findIndex(row=>{const m=petakan(row);return m.includes('score')&&(m.includes('nisn')||m.includes('nis'));});
+  if(awal<0)return null;
+  const kolom=petakan(semuaBaris[awal]).indexOf('subjectId');
+  if(kolom<0)return null;
+  const kolomMapel=semuaBaris[awal].findIndex(value=>header(value)==='mata pelajaran');
+  const lebar=semuaBaris[awal].length;
+  const nilai=new Set(semuaBaris.slice(awal+1).map(cells=>String(sejajarkan(cells,lebar,kolomMapel)[kolom]??'').trim()).filter(Boolean));
+  return nilai.size===1?[...nilai][0]:null;
+}
+
 export function previewReportImport(session,subjectId,text){
   requireActiveSubject(session,subjectId);const semuaBaris=parseCsv(text);if(!semuaBaris.length)throw new Error('File CSV kosong.');
   /* Template Excel memuat judul dan petunjuk di atas tabel: baris judul tabel adalah baris
@@ -154,14 +176,19 @@ export function previewReportImport(session,subjectId,text){
   const kolomMapel=csvRows[0].findIndex(value=>header(value)==='mata pelajaran');
   for(const [required,label] of [['classId','Rombel'],['nis','NIS'],['nisn','NISN'],['subjectId','Mapel ID'],['score','Nilai Manual']])
     if(!mapped.includes(required))throw new Error(`Kolom wajib ${label} tidak ditemukan. Gunakan tombol Download Template.`);
-  const kolomTp=mapped.filter(field=>field?.startsWith('tp:')).map(field=>Number(field.slice(3)));
-  const tpMapel=kolomTp.length?daftarTpMapel(session,subjectId):[];
-  if(kolomTp.some(nomor=>nomor<1||nomor>tpMapel.length))
-    throw new Error('Daftar TP mapel ini sudah berubah sejak templat diunduh. Unduh ulang templat lalu isi kembali.');
+  const semuaKolomTp=mapped.filter(field=>field?.startsWith('tp:')).map(field=>Number(field.slice(3)));
   const bahan=csvRows.slice(1).map((cells,index)=>{
     const raw={};mapped.forEach((field,column)=>{if(field)raw[field]=String(sejajarkan(cells,mapped.length,kolomMapel)[column]??'').trim();});
     return {raw,rowNumber:index+2+awal};
-  }).filter(({raw})=>kode(raw.nis)||kode(raw.nisn)||String(raw.name||'').trim()||String(raw.score||'').trim()||kolomTp.some(n=>String(raw[`tp:${n}`]||'').trim()));
+  }).filter(({raw})=>kode(raw.nis)||kode(raw.nisn)||String(raw.name||'').trim()||String(raw.score||'').trim()||semuaKolomTp.some(n=>String(raw[`tp:${n}`]||'').trim()));
+  /* v1.5.20: hanya kolom TP yang BENAR-BENAR diisi yang diperiksa terhadap daftar TP saat ini.
+     Dulu satu kolom "TP 1" kosong pada templat lama membuat seluruh berkas ditolak ("Daftar TP
+     mapel ini sudah berubah") bila TP mapel itu kemudian dihapus, padahal guru hanya mengisi
+     nilai. Kolom TP yang terisi tetap wajib cocok dengan daftar TP saat ini. */
+  const kolomTp=semuaKolomTp.filter(nomor=>bahan.some(({raw})=>String(raw[`tp:${nomor}`]||'').trim()));
+  const tpMapel=kolomTp.length?daftarTpMapel(session,subjectId):[];
+  if(kolomTp.some(nomor=>nomor<1||nomor>tpMapel.length))
+    throw new Error('Daftar TP mapel ini sudah berubah sejak templat diunduh. Unduh ulang templat lalu isi kembali.');
   /* Identitas berkas: nilai yang benar harus muncul paling sedikit sekali di berkas. */
   const benar={classId:v=>String(v).toUpperCase()===session.classId,subjectId:v=>v===subjectId,semester:v=>samaSemester(v,session.semester)};
   const terbukti=Object.fromEntries(KOLOM_IDENTITAS.map(field=>[field,bahan.some(({raw})=>raw[field]&&benar[field](raw[field]))]));
@@ -170,15 +197,19 @@ export function previewReportImport(session,subjectId,text){
     const errors=[];
     for(const field of KOLOM_IDENTITAS)if(!raw[field]&&terbukti[field])raw[field]=field==='classId'?session.classId:field==='subjectId'?subjectId:session.semester;
     if(String(raw.classId||'').toUpperCase()!==session.classId)errors.push(`Rombel harus ${session.classId}.`);
-    if(raw.subjectId!==subjectId)errors.push(`Mapel ID harus ${subjectId}.`);
+    if(raw.subjectId!==subjectId)errors.push(`Mapel ID harus ${subjectId}.${raw.subjectId?` Berkas ini untuk mapel ${raw.subjectId}; pilih mapel itu pada Mata Pelajaran Aktif lalu upload ulang.`:''}`);
     if(raw.semester&&!samaSemester(raw.semester,session.semester))errors.push(`File ini untuk ${raw.semester}, sedangkan yang dibuka ${session.semester}.`);
     const {student,error}=cariSiswa(students,raw);if(error)errors.push(error);
     if(student&&raw.name&&!namaCocok(raw.name,student.name))errors.push(`Nama "${raw.name}" tidak sesuai dengan siswa ber-NIS/NISN ini (${student.name}).`);
-    const score=angka(raw.score);
-    if(score!==null&&(!Number.isFinite(score)||score<0||score>100))errors.push('Nilai Manual harus 0 sampai 100.');
+    const rumus=raw.score===SEL_RUMUS_TANPA_NILAI;
+    const score=rumus?null:angka(raw.score);
+    if(rumus)errors.push('Nilai Rapor berupa rumus yang tidak menghasilkan angka (biasanya hasil salin dari berkas lain). Di Excel/WPS pilih kolom nilai, Salin, lalu Tempel Khusus → Nilai saja, simpan, dan upload ulang.');
+    else if(score!==null&&(!Number.isFinite(score)||score<0||score>100))errors.push('Nilai Manual harus 0 sampai 100.');
     const optimal=[],perlu=[];
     for(const nomor of kolomTp){
-      const isi=raw[`tp:${nomor}`];const jenis=ketercapaianDari(isi);
+      const isi=raw[`tp:${nomor}`];
+      if(isi===SEL_RUMUS_TANPA_NILAI){errors.push(`TP ${nomor} berupa rumus yang tidak menghasilkan isi. Tempel sebagai nilai saja lalu upload ulang.`);continue;}
+      const jenis=ketercapaianDari(isi);
       if(jenis===null){errors.push(`TP ${nomor}: isi "${isi}" tidak dikenal. Pilih Optimal atau Perlu Peningkatan.`);continue;}
       if(jenis)(jenis==='optimal'?optimal:perlu).push(tpMapel[nomor-1].id);
     }
@@ -196,7 +227,7 @@ export function previewReportImport(session,subjectId,text){
    pemeriksaan di atas berlaku persis sama, dan Preview dapat dibaca ulang saat Simpan. */
 export function reportImportText(file){
   if(isExcelFileName(file?.name)){
-    const rows=readWorkbookRows(file.arrayBuffer||file.bytes);
+    const rows=readWorkbookRows(file.arrayBuffer||file.bytes,{tandaiRumus:true});
     return rows.map(row=>row.map(value=>csvCell(cellText(value))).join(',')).join('\r\n');
   }
   return String(file?.text??'');

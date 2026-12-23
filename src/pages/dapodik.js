@@ -1,6 +1,7 @@
 import { namaSemesterDapodik, normalizeDapodikDataset, semesterDapodikDariSesi } from '../services/dapodik-adapter.js';
 import { clearDapodikConfig, dapodikPlatform, discoverDapodik, getDapodikPublicConfig, pullDapodikData, pushDapodikValues, saveDapodikConfig, testDapodikConnection } from '../services/dapodik-bridge.js';
 import { MODE_GURU, applyDapodikPreview, buildDapodikPreview, buildDapodikScoreQueue, listDapodikSyncLogs, recordDapodikPushResult, retryableDapodikScores, selectableDapodikActions } from '../services/dapodik-sync.js';
+import { listStudents } from '../services/students.js';
 import { CLASSES } from '../data/constants.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -24,6 +25,10 @@ const ACTION_GROUPS=[
   ['conflict','Perlu Diperiksa','Tidak diterapkan otomatis. Rapikan data lokal terlebih dahulu.'],
   ['unchanged','Tanpa Perubahan','Sudah sama dengan Dapodik.']
 ];
+
+/* v1.5.35: hanya satu pengiriman pada satu waktu. Disimpan di luar halaman supaya kuncinya tetap
+   berlaku walau Admin berpindah menu selagi nilai masih dikirim. */
+let pengiriman=null;
 
 function windowsRequiredCard(reason){
   return el(`<div><div class="page-head"><div><h1>Dapodik</h1><p>Sinkronisasi Dapodik tersedia pada aplikasi Windows dan Android e-Rapor.</p></div></div><section class="card empty-state dapodik-fallback"><div class="placeholder-icon">${icon('database',26)}</div><h3>Buka melalui aplikasi Windows atau Android</h3><p>${escapeHtml(reason)}</p><p class="muted">Dapodik berjalan sebagai layanan lokal di komputer sekolah, sehingga hanya aplikasi Windows atau Android e-Rapor di jaringan sekolah yang dapat menghubunginya. Data yang sudah tersimpan di perangkat ini tetap aman dan tidak berubah.</p></section></div>`);
@@ -50,8 +55,9 @@ export function renderDapodik(session,mode='service'){
      dibuka, supaya data semester lain tidak masuk ke periode yang salah. */
   function cocokkanSemester(uji){
     const dapodik=String(uji?.school?.semesterId||'').trim();
+    if(config?.semesterId&&semesterSesi&&config.semesterId!==semesterSesi)return {cocok:false,keterangan:`Kolom Semester pada Web Service Dapodik diisi ${namaSemesterDapodik(config.semesterId)}, sedangkan e-Rapor dibuka pada ${namaSemesterDapodik(semesterSesi)}. Kosongkan kolom Semester supaya otomatis, atau masuk pada semester yang sama.`};
     if(config?.semesterId)return {cocok:true,keterangan:`semester ${namaSemesterDapodik(config.semesterId)} cocok`};
-    if(!dapodik)return {cocok:true,keterangan:'semester otomatis mengikuti Dapodik'};
+    if(!dapodik)return {cocok:true,keterangan:'semester dicocokkan saat Ambil Semua Data'};
     if(!semesterSesi||dapodik===semesterSesi)return {cocok:true,keterangan:`semester otomatis: ${namaSemesterDapodik(dapodik)}`};
     return {cocok:false,keterangan:`Terhubung, tetapi Dapodik sedang di ${namaSemesterDapodik(dapodik)}, sedangkan e-Rapor dibuka pada ${namaSemesterDapodik(semesterSesi)}. Keluar lalu masuk ke e-Rapor pada semester yang sama dengan Dapodik.`};
   }
@@ -235,7 +241,7 @@ export function renderDapodik(session,mode='service'){
   function drawPull(){
     actions.innerHTML='';
     view.innerHTML=kartuKoneksi('Ambil Data Dapodik',{proses:true,tombol:`<button class="btn btn-primary" type="button" data-proses-jalan>${icon('database',16)} Proses</button>`})+(connectionMatches?pilihanModeGuru():'')+(connectionMatches
-      ?(preview?`<section class="card dapodik-summary"><div class="section-head"><div><h3>Pratinjau Perubahan</h3><p>Tidak ada data yang berubah sampai Anda menekan Terapkan Data.</p></div><span class="badge badge-a">${preview.students.length} baris</span></div><div class="assessment-summary">${ACTION_GROUPS.map(([action,judul])=>`<article class="stat-card"><div class="stat-label">${escapeHtml(judul)}</div><div class="stat-value">${preview.counts[action]}</div></article>`).join('')}</div><div class="actions"><button class="btn btn-primary" data-apply>${icon('save',16)} Terapkan Data</button></div></section>${referenceGroups()}${previewGroups()}${previewGuru()}`
+      ?(preview?`<section class="card dapodik-summary"><div class="section-head"><div><h3>Pratinjau Perubahan</h3><p>Tidak ada data yang berubah sampai Anda menekan Terapkan Data.</p></div><span class="badge badge-a">${preview.students.length} baris</span></div>${(preview.peringatan||[]).map(teks=>`<div class="source-banner warning-banner">${escapeHtml(teks)}</div>`).join('')}<div class="assessment-summary">${ACTION_GROUPS.map(([action,judul])=>`<article class="stat-card"><div class="stat-label">${escapeHtml(judul)}</div><div class="stat-value">${preview.counts[action]}</div></article>`).join('')}</div><div class="actions"><button class="btn btn-primary" data-apply>${icon('save',16)} Terapkan Data</button></div></section>${referenceGroups()}${previewGroups()}${previewGuru()}`
         :'<section class="card empty-state"><h3>Belum ada pratinjau</h3><p>Tekan Ambil Data Dapodik untuk menarik data terbaru menjadi pratinjau. Bila ada siswa baru (kelas 1 atau pindahan), cukup tekan lagi kapan saja.</p></section>')
       :lockedNotice());
     view.querySelector('[data-ke-service]')?.addEventListener('click',()=>navigate('dapodik-service'));
@@ -261,7 +267,7 @@ export function renderDapodik(session,mode='service'){
     async function tarikData(){
       view.innerHTML='<section class="card empty-state"><h3>Mengambil data dari Dapodik...</h3></section>';
       try{
-        const mentah=await pullDapodikData();
+        const mentah=await pullDapodikData({semesterId:String(config?.semesterId||semesterSesi||'')});
         const dataset=normalizeDapodikDataset(mentah);
         preview=buildDapodikPreview(session,dataset,konteksHarapan(),{modeGuru});
         /* Konflik sengaja tidak dicentang otomatis: Admin harus memutuskannya sendiri. Wali kelas
@@ -299,55 +305,104 @@ export function renderDapodik(session,mode='service'){
     return `<div class="assessment-summary dapodik-status-grid"><article class="stat-card"><div class="stat-label">Siap Kirim</div><div class="stat-value">${summary.ready}</div></article><article class="stat-card"><div class="stat-label">Berhasil</div><div class="stat-value">${summary.success}</div></article><article class="stat-card"><div class="stat-label">Gagal</div><div class="stat-value">${summary.failed}</div></article><article class="stat-card"><div class="stat-label">Belum Terpetakan</div><div class="stat-value">${summary.blocked}</div></article></div>`;
   }
 
-  const BLOCK_REASONS={STUDENT_NOT_MAPPED:'Siswa belum punya ID Dapodik. Jalankan Ambil Data Dapodik terlebih dahulu.',SUBJECT_NOT_MAPPED:'Mata pelajaran belum dipetakan ke Dapodik.'};
+  const BLOCK_REASONS={STUDENT_NOT_MAPPED:'Siswa belum punya ID Dapodik. Jalankan Ambil Data Dapodik terlebih dahulu.',SUBJECT_NOT_MAPPED:'Mata pelajaran belum dipetakan ke Dapodik.',NO_SCORE:'Nilai rapor siswa masih kosong, jadi tidak dikirim.',RELIGION_MISMATCH:'Mapel agama tidak sesuai agama siswa di Data Siswa, jadi tidak dikirim.',RELIGION_EMPTY:'Agama siswa belum diisi di Data Siswa. Isi dahulu supaya nilai agamanya bisa dikirim.'};
+  const FAIL_REASONS={AUTH:'Token atau IP ditolak Dapodik.',TIMEOUT:'Dapodik tidak menjawab tepat waktu.',NETWORK:'Tidak dapat terhubung ke Dapodik.',SEMESTER_MISMATCH:'Rombel Dapodik berasal dari semester lain.',STUDENT_NOT_IN_ROMBEL:'Siswa tidak ada di rombel reguler Dapodik semester ini.',LESSON_NOT_FOUND:'Pembelajaran mapel ini tidak ada di rombel Dapodik.',INVALID_SCORE:'Nilai di luar 0 sampai 100.',MATEV_REJECTED:'Dapodik menolak pendaftaran mata evaluasi.',REJECTED:'Dapodik menolak nilai ini.',SCORE_LIST_FAILED:'Daftar nilai lama di Dapodik gagal dibaca, jadi tidak dikirim agar tidak ganda.',NOT_VERIFIED:'Dapodik menerima kiriman, tetapi nilainya tidak terbaca kembali. Periksa di Dapodik.'};
 
   const barisKirim=daftar=>daftar.map(item=>({queueId:item.queueId,dapodikStudentId:item.dapodikStudentId,dapodikSubjectId:item.dapodikSubjectId,dapodikSubjectIds:item.dapodikSubjectIds,subjectName:item.subjectName,finalScore:item.finalScore,kktp:item.kktp,masteryStatus:item.masteryStatus}));
+
+  const teksKemajuan=()=>pengiriman.selesai?`${pengiriman.selesai} dari ${pengiriman.total} nilai diproses.`:`Menyiapkan ${pengiriman.total} nilai...`;
+  function mulaiKirim(label,total){
+    if(pengiriman){toast('Pengiriman sebelumnya masih berjalan. Tunggu sampai selesai.','error');return false;}
+    pengiriman={label,total,selesai:0,segarkan:drawPush};
+    drawPush();
+    return true;
+  }
+  function catatKemajuan(selesai){
+    if(!pengiriman)return;
+    pengiriman.selesai=selesai;
+    const teks=globalThis.document?.querySelector?.('[data-kemajuan]');
+    if(teks)teks.textContent=teksKemajuan();
+  }
+  function selesaiKirim(){const segarkan=pengiriman?.segarkan;pengiriman=null;segarkan?.();}
+  function kartuSedangKirim(){
+    if(!pengiriman)return '';
+    return `<section class="card dapodik-group" data-sedang-kirim role="status"><div class="section-head"><div><h3>Sedang berjalan: ${escapeHtml(pengiriman.label)}</h3><p><strong data-kemajuan>${escapeHtml(teksKemajuan())}</strong></p><p>Bisa memakan waktu beberapa menit. Biarkan aplikasi ini tetap terbuka dan layar menyala sampai selesai.</p></div></div></section>`;
+  }
 
   /* Langkah 2 alur resmi e-Rapor: daftarkan mata evaluasi (rombel + mapel) ke Dapodik.
      Matev yang sudah ada di Dapodik dipakai ulang, tidak dibuat dua kali. */
   async function kirimMatev(daftar){
     if(!daftar.length){toast('Tidak ada nilai yang memerlukan Matev.','error');return;}
-    if(!await confirmDialog({title:'Kirim Matev',message:'Daftarkan mata evaluasi rapor (rombel dan mata pelajaran) ke Dapodik? Nilai belum dikirim pada langkah ini.',confirmText:'Kirim Matev'}))return;
+    if(!await confirmDialog({title:'Kirim Matev',message:`Daftarkan mata evaluasi rapor Kelas ${kelasKirim} ke Dapodik? Nilai belum dikirim pada langkah ini.`,confirmText:'Kirim Matev'}))return;
+    if(!mulaiKirim(`Kirim Matev Kelas ${kelasKirim}`,daftar.length))return;
     try{
       const hasil=await pushDapodikValues({mode:'matev',semesterId:String(config?.semesterId||semesterSesi||''),scores:barisKirim(daftar)});
       if(hasil?.error){toast(`Kirim Matev gagal (${hasil.error}).`,'error');return;}
       const m=hasil?.matev||{sent:0,existing:0,failed:0};
       toast(`Matev: ${m.sent} baru dikirim, ${m.existing} sudah ada, ${m.failed} gagal.`,m.failed?'warning':'success');
-    }catch(error){toast(error.message,'error');}
+    }catch(error){toast(error.message,'error');}finally{selesaiKirim();}
   }
 
   async function kirim(daftar,label){
     if(!daftar.length){toast('Tidak ada nilai yang perlu dikirim.','error');return;}
-    if(!await confirmDialog({title:label,message:`Kirim ${daftar.length} Nilai Rapor ke Dapodik? Nilai yang sudah berhasil terkirim tidak dikirim ulang.`,confirmText:'Kirim'}))return;
+    if(!await confirmDialog({title:label,message:`Kirim ${daftar.length} Nilai Rapor Kelas ${kelasKirim} ke Dapodik? Nilai yang sudah berhasil terkirim tidak dikirim ulang.`,confirmText:'Kirim'}))return;
+    if(!mulaiKirim(label,daftar.length))return;
     try{
-      const hasil=await pushDapodikValues({mode:'nilai',semesterId:String(config?.semesterId||semesterSesi||''),scores:barisKirim(daftar)});
+      const hasil=await pushDapodikValues({mode:'nilai',semesterId:String(config?.semesterId||semesterSesi||''),scores:barisKirim(daftar)},catatKemajuan);
       /* Bridge mengembalikan status per item walau sebagian gagal, sehingga yang berhasil
          tetap tercatat berhasil dan tidak ikut dikirim ulang. */
-      const items=Array.isArray(hasil?.items)?hasil.items:daftar.map(item=>({queueId:item.queueId,status:'success'}));
+      if(!Array.isArray(hasil?.items))throw new Error('Hasil pengiriman tidak terbaca. Periksa nilainya di Dapodik sebelum mengirim lagi.');
+      const items=hasil.items;
       const ringkas=recordDapodikPushResult(session,{items});
-      drawPush();
       toast(`Terkirim ${ringkas.sent}, gagal ${ringkas.failed}.`,ringkas.failed?'warning':'success');
-    }catch(error){toast(error.message,'error');}
+    }catch(error){toast(error.message,'error');}finally{selesaiKirim();}
+  }
+
+  const namaSiswaKirim=item=>listStudents(session).find(siswa=>siswa.dapodikId===item?.dapodikStudentId)?.name||'siswa';
+
+  /* Kirim per kelas: sengaja tidak ada kelas bawaan, supaya tidak ada nilai yang terkirim
+     sebelum Admin memilih kelasnya sendiri. */
+  let kelasKirim='';
+  function pilihanKelas(){
+    const antrean=buildDapodikScoreQueue(session).items;
+    const jumlah=new Map();
+    for(const item of antrean)jumlah.set(item.classId,(jumlah.get(item.classId)||0)+1);
+    const opsi=CLASSES.map(id=>`<option value="${escapeHtml(id)}" ${id===kelasKirim?'selected':''}>Kelas ${escapeHtml(id)} (${jumlah.get(id)||0} nilai belum terkirim)</option>`).join('');
+    return `<section class="card dapodik-group"><div class="field"><label for="kelasKirimDapodik">Kelas yang dikirim :</label><select class="input" id="kelasKirimDapodik" data-kelas-kirim><option value="">Pilih kelas dahulu</option>${opsi}</select><small class="muted">Semua tombol kirim hanya berlaku untuk kelas yang dipilih.</small></div></section>`;
+  }
+
+  /* Nilai agama yang telanjur ada di Dapodik tidak dihapus otomatis: Admin menghapusnya di Dapodik. */
+  function kartuAgamaTerkirim(daftar){
+    if(!daftar.length)return '';
+    const siswa=new Map(listStudents(session).map(item=>[item.id,item]));
+    const baris=daftar.map(item=>({...item,nama:siswa.get(item.studentId)?.name||'Siswa nonaktif',agama:siswa.get(item.studentId)?.religion||''}))
+      .sort((a,b)=>a.classId.localeCompare(b.classId)||a.subjectName.localeCompare(b.subjectName,'id')||a.nama.localeCompare(b.nama,'id'));
+    return `<section class="card dapodik-group" data-agama-terkirim><div class="section-head"><div><h3>Nilai Agama yang Perlu Dihapus di Dapodik</h3><p>Nilai berikut pernah terkirim, tetapi tidak sesuai agama siswa di Data Siswa. Hapus di Dapodik lewat Nilai, Rapor. Bila agama siswa yang salah atau kosong, perbaiki Data Siswa. Daftar ini tetap tampil walau nilainya sudah dihapus di Dapodik.</p></div><span class="badge badge-inactive">${baris.length} nilai</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Kelas</th><th>Siswa</th><th>Agama siswa</th><th>Mapel yang terkirim</th></tr></thead><tbody>${baris.map(item=>`<tr><td>${escapeHtml(item.classId)}</td><td>${escapeHtml(item.nama)}</td><td>${escapeHtml(item.agama||'Belum diisi')}</td><td>${escapeHtml(item.subjectName)}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
 
   function drawPush(){
+    if(pengiriman)pengiriman.segarkan=drawPush;
     const tombolTes=`<button class="btn btn-light" type="button" data-tes-kirim>${icon('shuffle',16)} Tes Koneksi</button>`;
     if(!connectionMatches){actions.innerHTML='';view.innerHTML=kartuKoneksi('Kirim Data Nilai ke Dapodik',{tombol:tombolTes})+lockedNotice();view.querySelector('[data-ke-service]')?.addEventListener('click',()=>navigate('dapodik-service'));view.querySelector('[data-tes-kirim]').onclick=async()=>{await tesDariKartu(view.querySelector('[data-hasil-kartu]'));drawPush();};return;}
-    const queue=buildDapodikScoreQueue(session);
-    const gagal=retryableDapodikScores(session);
+    const queue=buildDapodikScoreQueue(session,{classId:kelasKirim});
+    const gagal=retryableDapodikScores(session,{classId:kelasKirim});
     const siap=queue.items.filter(item=>item.status!=='failed');
     actions.innerHTML='';
-    const tombolKartu=tombolTes+`<button class="btn btn-light" data-matev ${queue.items.length?'':'disabled'}>Kirim Matev</button><button class="btn btn-primary" data-push ${siap.length?'':'disabled'}>${icon('upload',16)} Kirim Nilai ke Dapodik</button>${gagal.length?`<button class="btn btn-light" data-retry>Coba Ulang Data Gagal</button>`:''}`;
+    const tombolKartu=tombolTes+`<button class="btn btn-light" data-matev ${kelasKirim&&queue.items.length?'':'disabled'}>Kirim Matev</button><button class="btn btn-light" data-push-satu ${kelasKirim&&siap.length?'':'disabled'}>Uji Kirim 1 Nilai</button><button class="btn btn-primary" data-push ${kelasKirim&&siap.length?'':'disabled'}>${icon('upload',16)} ${kelasKirim?`Kirim Nilai Kelas ${escapeHtml(kelasKirim)}`:'Kirim Nilai ke Dapodik'}</button>${kelasKirim&&gagal.length?`<button class="btn btn-light" data-retry>Coba Ulang Data Gagal</button>`:''}`;
     const logs=listDapodikSyncLogs(session).filter(item=>item.operation==='push').slice(-10).reverse();
-    view.innerHTML=kartuKoneksi('Kirim Data Nilai ke Dapodik',{tombol:tombolKartu})+`<section class="card dapodik-summary"><div class="section-head"><div><h3>Status Pengiriman Nilai</h3><p>Nilai yang sudah berhasil terkirim tidak pernah dikirim ulang. Nilai yang direvisi masuk antrean lagi secara otomatis.</p></div></div>${pushSummaryCards(queue.summary)}</section>${queue.blocked.length?`<section class="card dapodik-group"><div class="section-head"><div><h3>Belum Terpetakan</h3><p>Baris berikut tidak dikirim sampai pemetaannya tersedia.</p></div><span class="badge badge-inactive">${queue.blocked.length} baris</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Kode</th><th>Penjelasan</th><th>Jumlah</th></tr></thead><tbody>${Object.entries(queue.blocked.reduce((acc,item)=>({...acc,[item.reasonCode]:(acc[item.reasonCode]||0)+1}),{})).map(([kode,jumlah])=>`<tr><td><strong>${escapeHtml(kode)}</strong></td><td>${escapeHtml(BLOCK_REASONS[kode]||'Perlu diperiksa.')}</td><td>${jumlah}</td></tr>`).join('')}</tbody></table></div></section>`:''}${logs.length?`<section class="card dapodik-group"><div class="section-head"><div><h3>Riwayat Pengiriman</h3><p>Sepuluh percobaan terakhir.</p></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Waktu</th><th>Status</th><th>Terkirim</th><th>Gagal</th></tr></thead><tbody>${logs.map(item=>`<tr><td>${escapeHtml(String(item.finishedAt||'').replace('T',' ').slice(0,19))}</td><td>${escapeHtml(item.status)}</td><td>${item.counts?.sent?.scores??0}</td><td>${item.counts?.failed?.scores??0}</td></tr>`).join('')}</tbody></table></div></section>`:''}`;
+    view.innerHTML=kartuKoneksi('Kirim Data Nilai ke Dapodik',{tombol:tombolKartu})+kartuSedangKirim()+pilihanKelas()+`<section class="card dapodik-summary"><div class="section-head"><div><h3>Status Pengiriman Nilai ${kelasKirim?`Kelas ${escapeHtml(kelasKirim)}`:'Semua Kelas'}</h3><p>Nilai yang sudah berhasil terkirim tidak pernah dikirim ulang. Nilai yang direvisi masuk antrean lagi secara otomatis.</p></div></div>${pushSummaryCards(queue.summary)}</section>${kartuAgamaTerkirim(queue.agamaTerkirim)}${queue.blocked.length?`<section class="card dapodik-group"><div class="section-head"><div><h3>Belum Bisa Dikirim</h3><p>Baris berikut tidak dikirim sampai datanya lengkap.</p></div><span class="badge badge-inactive">${queue.blocked.length} baris</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Kode</th><th>Penjelasan</th><th>Jumlah</th></tr></thead><tbody>${Object.entries(queue.blocked.reduce((acc,item)=>({...acc,[item.reasonCode]:(acc[item.reasonCode]||0)+1}),{})).map(([kode,jumlah])=>`<tr><td><strong>${escapeHtml(kode)}</strong></td><td>${escapeHtml(BLOCK_REASONS[kode]||'Perlu diperiksa.')}</td><td>${jumlah}</td></tr>`).join('')}</tbody></table></div></section>`:''}${gagal.length?`<section class="card dapodik-group"><div class="section-head"><div><h3>Gagal Terkirim</h3><p>Alasan dari percobaan terakhir.</p></div><span class="badge badge-inactive">${gagal.length} baris</span></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Kode</th><th>Penjelasan</th><th>Jumlah</th></tr></thead><tbody>${Object.entries(gagal.reduce((acc,item)=>({...acc,[item.reasonCode]:(acc[item.reasonCode]||0)+1}),{})).map(([kode,jumlah])=>`<tr><td><strong>${escapeHtml(kode)}</strong></td><td>${escapeHtml(FAIL_REASONS[kode]||'Dapodik menolak permintaan.')}</td><td>${jumlah}</td></tr>`).join('')}</tbody></table></div></section>`:''}${logs.length?`<section class="card dapodik-group"><div class="section-head"><div><h3>Riwayat Pengiriman</h3><p>Sepuluh percobaan terakhir.</p></div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Waktu</th><th>Status</th><th>Terkirim</th><th>Gagal</th></tr></thead><tbody>${logs.map(item=>`<tr><td>${escapeHtml(String(item.finishedAt||'').replace('T',' ').slice(0,19))}</td><td>${escapeHtml(item.status)}</td><td>${item.counts?.sent?.scores??0}</td><td>${item.counts?.failed?.scores??0}</td></tr>`).join('')}</tbody></table></div></section>`:''}`;
     view.querySelector('[data-ke-service]')?.addEventListener('click',()=>navigate('dapodik-service'));
     view.querySelector('[data-tes-kirim]').onclick=async()=>{await tesDariKartu(view.querySelector('[data-hasil-kartu]'));drawPush();};
+    view.querySelector('[data-kelas-kirim]').onchange=event=>{kelasKirim=CLASSES.includes(event.target.value)?event.target.value:'';drawPush();};
     const tombolMatev=view.querySelector('[data-matev]');
     if(tombolMatev)tombolMatev.onclick=()=>kirimMatev(queue.items);
+    const tombolSatu=view.querySelector('[data-push-satu]');
+    if(tombolSatu)tombolSatu.onclick=()=>kirim(siap.slice(0,1),`Uji Kirim 1 Nilai: ${namaSiswaKirim(siap[0])} - ${siap[0]?.subjectName||'mapel'} = ${siap[0]?.finalScore}`);
     const tombolKirim=view.querySelector('[data-push]');
-    if(tombolKirim)tombolKirim.onclick=()=>kirim(siap,'Kirim Nilai ke Dapodik');
+    if(tombolKirim)tombolKirim.onclick=()=>kirim(siap,`Kirim Nilai Kelas ${kelasKirim}`);
     const tombolUlang=view.querySelector('[data-retry]');
-    if(tombolUlang)tombolUlang.onclick=()=>kirim(gagal,'Coba Ulang Data Gagal');
+    if(tombolUlang)tombolUlang.onclick=()=>kirim(gagal,`Coba Ulang Data Gagal Kelas ${kelasKirim}`);
+    if(pengiriman)for(const tombol of view.querySelectorAll('[data-tes-kirim],[data-matev],[data-push-satu],[data-push],[data-retry],[data-kelas-kirim]'))tombol.disabled=true;
   }
 
   /* Halaman Ambil Data dan Kirim Nilai menguji koneksi sendiri saat dibuka memakai token yang

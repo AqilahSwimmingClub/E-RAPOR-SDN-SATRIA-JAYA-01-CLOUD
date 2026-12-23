@@ -67,8 +67,8 @@ export function createAndroidDapodikBridge({native=globalThis.NativeDapodik,jeda
     saveConfig:async(input={})=>hasilAtauGalat(native.save(String(input.baseUrl||''),String(input.npsn||''),String(input.semesterId||''),String(input.token||''))),
     clearConfig:async()=>hasilAtauGalat(native.clear()),
     test:async()=>protokol.test(konfigurasi()),
-    pull:async()=>protokol.pull(konfigurasi()),
-    push:async(payload)=>protokol.push(konfigurasi(),payload||{}),
+    pull:async(opsi)=>protokol.pull(konfigurasi(),opsi||{}),
+    push:async(payload,kemajuan)=>protokol.push(konfigurasi(),payload||{},kemajuan),
     /* Di HP, uji port berjalan lewat native; 32 sekaligus supaya tidak membebani HP. */
     discover:async()=>protokol.discover({concurrency:32})
   };

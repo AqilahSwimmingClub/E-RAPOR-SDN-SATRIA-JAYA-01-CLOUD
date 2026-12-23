@@ -7,6 +7,7 @@ import { dailyEffectiveSheet, getDailyAttendanceMode } from '../services/report.
 import { listActiveSubjects } from '../services/subjects.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { bacaMapelAktif, simpanMapelAktif } from '../ui/mapel-aktif.js';
 
 function formatAverage(value){return value===null?'—':Number(value.toFixed(2)).toLocaleString('id-ID');}
 
@@ -33,7 +34,7 @@ function askScore({title,message,defaultValue='80'}){
 }
 
 export function renderAssessment(session){
-  const subjects=listActiveSubjects(session);let subjectId=subjects[0]?.id||'';let assessmentType=ASSESSMENT_TYPES[0].id;
+  const subjects=listActiveSubjects(session);let subjectId=bacaMapelAktif(session,subjects);let assessmentType=ASSESSMENT_TYPES[0].id;
   const root=el(`<div><div class="page-head"><div><h1>Penilaian</h1><p>Input nilai 0–100 untuk siswa Kelas ${escapeHtml(session.classId)} pada scope aktif.</p></div><div class="actions"><button class="btn btn-primary" data-save>${icon('save',17)} Simpan Nilai</button></div></div><section class="card assessment-filter"><div class="field compact-field"><label for="assessmentSubject">Mata Pelajaran Aktif</label><select class="input" id="assessmentSubject" data-subject>${subjects.map(subject=>`<option value="${escapeHtml(subject.id)}">${escapeHtml(subject.name)}</option>`).join('')}</select></div><div class="field compact-field"><label for="assessmentType">Jenis Penilaian</label><select class="input" id="assessmentType" data-type>${ASSESSMENT_TYPES.map(type=>`<option value="${type.id}">${escapeHtml(type.label)}</option>`).join('')}</select></div><div class="field compact-field form-span-2" data-butir-field><label for="assessmentButir">Butir CP yang Dinilai</label><select class="input" id="assessmentButir" data-butir></select><p class="muted" data-butir-note></p></div><div class="field compact-field"><label for="assessmentFillTarget">Tampilkan Siswa</label><select class="input" id="assessmentFillTarget" data-fill-target><option value="">Semua Siswa</option></select></div><div class="scope-note">Kelas ${escapeHtml(session.classId)}<span>${escapeHtml(session.semester)} · ${escapeHtml(session.academicYear)}</span></div></section><section data-summary></section><div data-list></div></div>`);
   root.querySelector('.page-head .actions').insertAdjacentHTML('afterbegin','<button class="btn btn-light" data-template>Download Template Nilai</button><button class="btn btn-light" data-import>Import Nilai</button><button class="btn btn-light" data-fill-all>Isi Semua Nilai</button>');
   const listHost=root.querySelector('[data-list]');const summaryHost=root.querySelector('[data-summary]');const saveButton=root.querySelector('[data-save]');
@@ -313,7 +314,7 @@ export function renderAssessment(session){
       const matching=[...listHost.querySelectorAll(`[data-score][data-id="${CSS.escape(input.dataset.id)}"]`)];matching.forEach(other=>{if(other!==input)other.value=input.value;const state=other.parentElement.parentElement.querySelector('[data-state]')||other.parentElement.querySelector('[data-state]');if(state){state.textContent=input.value.trim()===''?'Belum diisi':'Belum disimpan';state.className='score-state muted';}});updateLiveSummary();
     });
   }
-  root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;draw();};root.querySelector('[data-type]').onchange=event=>{assessmentType=event.target.value;draw();};
+  root.querySelector('[data-subject]').value=subjectId;root.querySelector('[data-subject]').onchange=event=>{subjectId=event.target.value;simpanMapelAktif(session,subjectId);draw();};root.querySelector('[data-type]').onchange=event=>{assessmentType=event.target.value;draw();};
 root.querySelector('[data-fill-target]').onchange=()=>draw();
   /* Mengganti Butir CP menggambar ulang tabel, sebab yang ditampilkan memang berbeda: nilai
      milik butir yang baru dipilih. Berpindah ke butir lain lalu kembali karena itu selalu

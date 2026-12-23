@@ -23,7 +23,7 @@ export const PANDUAN_MENU=Object.freeze({
   'homeroom-note':['Pilih Siswa.','Tulis catatan wali kelas (atau tekan Terapkan ke Semua Siswa).','Tekan Simpan Catatan.'],
   'promotion-input':['Menu ini hanya diisi pada semester Genap (kelas 6: status kelulusan).','Pilih status setiap siswa, lalu tekan Simpan di barisnya.'],
   'print-report':['Periksa Pengaturan Cetak (kertas, margin, tanggal rapor), lalu Simpan Pengaturan Cetak.','Pilih Siswa, atau tekan Semua Siswa.','Tekan Preview, lalu Cetak atau Simpan PDF.'],
-  'print-supplement':['Pilih tab Cover, Perlengkapan, atau Kelengkapan Rapor.','Pilih Siswa atau Semua Siswa.','Tekan Preview, lalu Cetak atau Simpan PDF.'],
+  'print-supplement':['Pilih tab Cover, Perlengkapan, Surat Pindah, atau Kelengkapan Rapor.','Pilih Siswa atau Semua Siswa.','Tekan Preview, lalu Cetak atau Simpan PDF.'],
   'print-ledger':['Periksa Pengaturan Cetak.','Tekan Preview untuk melihat Leger seluruh siswa dan mapel.','Tekan Cetak, Simpan PDF, atau Unduh Excel.'],
 });
 

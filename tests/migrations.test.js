@@ -34,11 +34,28 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.18 uses versionCode 157 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.18');
-  assert.equal(VERSION_CODE,157);
+test('release v1.5.35 uses versionCode 174 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.35');
+  assert.equal(VERSION_CODE,174);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.35: Kirim Nilai Dapodik tahan sambungan tersendat, menampilkan kemajuan, dan tidak dapat berjalan dua kali sekaligus.
+     Rilis 1.5.34: tarik data dan Kirim Nilai Dapodik diperbaiki (NIS, semester, nilai kosong, kirim per kelas, nilai agama sesuai agama siswa).
+     Rilis 1.5.33: daftar TP di tab Nilai & TP dan template ditampilkan persis tulisan guru.
+     Rilis 1.5.32: TP manual hingga 1000 huruf dan masuk deskripsi utuh; deskripsi menyebut tepat TP yang dicentang tercapai/perlu, kalimat Kurikulum Merdeka.
+     Rilis 1.5.31: Surat Pindah terisi otomatis dari Data Siswa & Kepala Sekolah/NIP, tetap dapat diedit manual per siswa.
+     Rilis 1.5.30: Pelengkap Rapor punya tab Surat Pindah (Keterangan Pindah Sekolah KELUAR & MASUK, per siswa, semua siswa, atau blanko).
+     Rilis 1.5.29: Deskripsi dari kolom TP template Input Manual / centang TP mengikuti CP/TP aktif sesudah diganti; kalimat TP lama tidak menempel.
+     Rilis 1.5.28: Tombol Simpan KKTP & Rubrik selalu terlihat; mapel aktif diingat di KKTP, Penilaian, CP, dan Input Nilai Rapor.
+     Rilis 1.5.27: Halaman KKTP mengingat mapel yang disunting; simpan KKTP/rubrik langsung menyelaraskan deskripsi rapor.
+     Rilis 1.5.26: Deskripsi dari centang TP selalu mengikuti nilai dan centang terbaru; nilai Perlu Bimbingan tidak lagi tertulis "baik".
+     Rilis 1.5.25: Uji alur Buka dengan e-Rapor untuk semua rombel 1A-6D, kedua semester, setiap mapel.
+     Rilis 1.5.24: Berkas Excel/CSV dapat dibuka langsung dengan e-Rapor dari WhatsApp/pengelola berkas; preview menampilkan ukuran dan kode berkas.
+     Rilis 1.5.23: Peringatan berkas tanpa nilai menyebut berkas kiriman WhatsApp yang tersimpan di folder WhatsApp Documents.
+     Rilis 1.5.22: Preview Import Nilai Rapor memperingatkan berkas tanpa nilai dan menampilkan waktu berkas disimpan.
+     Rilis 1.5.21: Kolom TP kosong pada templat lama tidak lagi membuat seluruh berkas Nilai Rapor ditolak.
+     Rilis 1.5.20: Nilai berupa rumus tanpa hasil di berkas Excel tidak lagi terbaca kosong; ditolak dengan petunjuk.
+     Rilis 1.5.19: Import Nilai Rapor membaca mapel dari berkas; template Agama Kristen tidak lagi ditolak saat Agama Islam terpilih.
      Rilis 1.5.18: Kolom token di Web Service Dapodik punya tombol lihat/sembunyikan saat mengetik.
      Rilis 1.5.17: Halaman Ambil Data/Kirim Nilai Dapodik memperjelas bahwa kolom URL/Token/NPSN
        hanya tampilan, dengan tombol pintas ke Web Service Dapodik untuk mengisinya.
@@ -403,10 +420,10 @@ test('release v1.5.18 uses versionCode 157 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.18-TOKEN-LIHAT');
+  assert.equal(BUILD_TAG,'1.5.35-KIRIM-DAPODIK-TAHAN-MACET');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.17',versionCode:156});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.34',versionCode:173});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

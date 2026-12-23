@@ -132,6 +132,47 @@ function frasaKerja(teks,kerja='memahami'){
    mengubah substansi Butir CP, dan itu tidak boleh. */
 function frasaBenda(teks){return String(teks||'').trim();}
 
+/* FRASA TP UNTUK DESKRIPSI DARI CENTANG TP (v1.5.32, audit Kurikulum Merdeka).
+
+   Kalimat capaian dibaca "menunjukkan penguasaan yang baik dalam <frasa>" dan "perlu bimbingan
+   dalam <frasa>", jadi <frasa> harus frasa kerja:
+   - TP yang ditulis dengan kata kerja ("Membaca jam") dipakai apa adanya: "dalam membaca jam".
+     Dulu rumusan pengetahuannya ("cara membaca jam") yang dipakai sehingga lahir "dalam cara
+     membaca jam".
+   - TP berupa frasa benda ("Bilangan cacah sampai 10.000") diberi kata kerja pengetahuan:
+     "dalam memahami bilangan cacah sampai 10.000".
+   - Subjek yang terbawa dari rumusan TP ("Peserta didik mampu ...") dibuang; nama siswa sudah
+     menjadi subjek kalimat.
+   Substansi TP tidak pernah diubah atau dipotong. */
+const SUBJEK_TP=/^(peserta didik|siswa|murid|ananda)\s+(dapat|mampu|bisa|telah|sudah|akan)?\s*/i;
+const BUKAN_KERJA_BER=new Set(['berbagai','beberapa','bersama','berdasarkan','bermacam','berikut','berupa','beserta','berkaitan','berbeda','bersih']);
+function kerjaBer(teks){
+  const kata=String(teks||'').trim().split(/[\s,]+/)[0]?.toLowerCase().replace(/[^a-z]/g,'')||'';
+  return /^ber[a-z]{3,}$/.test(kata)&&!BUKAN_KERJA_BER.has(kata);
+}
+const NAMA_DIRI_TP=/^(Pancasila|Indonesia|Nusantara|Bhinneka|Allah|Tuhan|Nabi|Rasul|Rasulullah|Al-Qur'?an|Alquran|Quran|Surah|Surat|Asmaul|Yesus|Kristus|Alkitab|Injil|Buddha|Sang|Weda|Hyang|Jawa|Sunda|Bali|Sumatra|Sumatera|Kalimantan|Sulawesi|Papua|Jakarta|Bandung|Bekasi|Inggris|Arab|Garuda|Proklamasi|Sumpah|Undang-Undang|UUD|NKRI|Bahasa)$/;
+export function frasaKompetensiTp(butir){
+  const teori=String(butir?.teoriTeks??butir?.teori??'').trim();
+  const praktik=String(butir?.praktikTeks??butir?.praktik??'').trim();
+  const nama=String(butir?.name||butir?.nama||'').trim();
+  let isi=(teori?teori.replace(/^cara\s+/i,''):'')||praktik||nama;
+  /* Rumusan pengetahuan dari nama TP membuang kata kerja pemahaman di depannya ("Mengenal
+     pecahan" -> teori "pecahan"). Kata kerja pilihan guru itu dikembalikan, supaya rapor
+     tidak mengganti "mengenal"/"mengidentifikasi" menjadi "memahami". */
+  const [kataNama,...sisaNama]=nama.split(/\s+/);
+  if(teori&&isi===teori&&sisaNama.length&&berawalanKerja(kataNama)
+    &&sisaNama.join(' ').toLowerCase().startsWith(teori.toLowerCase()))isi=`${kataNama.toLowerCase()} ${teori}`;
+  isi=isi.replace(/\s+/g,' ').replace(SUBJEK_TP,'').replace(/[\s.;:,]+$/,'').trim();
+  if(!isi)return '';
+  /* Huruf besar di awal diturunkan ("Bilangan cacah" -> "memahami bilangan cacah"), kecuali
+     singkatan (huruf kedua juga besar) dan nama diri. Daftar nama diri sama dengan NAMA_DIRI di
+     cp-butir.js (sengaja disalin agar tidak ada impor melingkar antarlayanan). */
+  const kataAwal=isi.split(/[\s,;:]/)[0].replace(/[^A-Za-z'-]/g,'');
+  if(/^[A-Z][a-z]/.test(isi)&&!NAMA_DIRI_TP.test(kataAwal))isi=isi[0].toLowerCase()+isi.slice(1);
+  /* Kata kerja ber- ("bertanya, menjawab ...") juga sudah frasa kerja: tidak diberi "memahami". */
+  return kerjaBer(isi)?isi:frasaKerja(isi);
+}
+
 /* Pilihan redaksi yang TETAP untuk masukan yang sama. Variasi ada supaya satu rombel tidak
    berbunyi seragam kata demi kata, tetapi ia tidak boleh acak: kalimat yang sama harus lahir
    lagi ketika guru menekan Generate untuk kedua kalinya. Karena itu indeksnya diturunkan dari

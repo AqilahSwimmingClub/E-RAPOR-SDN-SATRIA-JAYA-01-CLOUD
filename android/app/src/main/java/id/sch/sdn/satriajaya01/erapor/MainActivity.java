@@ -2,6 +2,10 @@ package id.sch.sdn.satriajaya01.erapor;
 
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
+import org.json.JSONObject;
 import android.net.Uri;
 import android.os.Bundle;
 import android.print.PrintAttributes;
@@ -50,6 +54,87 @@ public class MainActivity extends BridgeActivity {
         webView.addJavascriptInterface(new NativePrintBridge(this), "NativePrint");
         webView.addJavascriptInterface(new NativeDbBridge(getFilesDir()), "NativeDb");
         webView.addJavascriptInterface(new NativeDapodikBridge(new DapodikInti(new File(getFilesDir(), "dapodik"), new PenyandiKeystore(), MainActivity::alamatIpv4Lokal)), "NativeDapodik");
+        // BridgeActivity.load() (di super.onCreate) sudah meneruskan intent pembuka ke onNewIntent.
+    }
+
+    /* BUKA DENGAN e-RAPOR (v1.5.24).
+
+       Alur sekolah: template Nilai Rapor diunduh, dikirim ke rekan lewat WhatsApp, lalu dikirim
+       balik terisi DENGAN NAMA YANG SAMA. Lewat pemilih berkas Android, yang terpilih sering template
+       kosong di folder Download. Kini berkas Excel/CSV dapat dibuka langsung dari WhatsApp atau
+       pengelola berkas ("Buka dengan" / "Bagikan" -> e-Rapor): aplikasi membaca berkas ITU persis,
+       lalu halaman Import Nilai Rapor mengambilnya lewat NativeFileIO.ambilBerkasMasuk(). */
+    private static final int BATAS_BERKAS_MASUK = 10 * 1024 * 1024;
+    private final Object kunciBerkasMasuk = new Object();
+    private String berkasMasuk = null;
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        terimaBerkas(intent);
+    }
+
+    private static final String PENANDA_BERKAS = "id.sch.sdn.satriajaya01.erapor.BERKAS_DIPROSES";
+
+    @SuppressWarnings("deprecation")
+    private void terimaBerkas(Intent intent) {
+        if (intent == null || intent.getBooleanExtra(PENANDA_BERKAS, false)) return;
+        String action = intent.getAction();
+        Uri uri = null;
+        if (Intent.ACTION_VIEW.equals(action)) uri = intent.getData();
+        else if (Intent.ACTION_SEND.equals(action)) {
+            Object stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (stream instanceof Uri) uri = (Uri) stream;
+        }
+        if (uri == null) return;
+        // Satu intent hanya diproses sekali (Capacitor juga meneruskannya saat aplikasi dibuat ulang).
+        intent.putExtra(PENANDA_BERKAS, true);
+        final Uri sumber = uri;
+        new Thread(() -> {
+            try {
+                String nama = "berkas.xlsx";
+                long diubah = 0L;
+                try (Cursor cursor = getContentResolver().query(sumber, null, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int kolomNama = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (kolomNama >= 0 && !cursor.isNull(kolomNama)) nama = cursor.getString(kolomNama);
+                        int kolomWaktu = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                        if (kolomWaktu >= 0 && !cursor.isNull(kolomWaktu)) diubah = cursor.getLong(kolomWaktu);
+                    }
+                } catch (Exception ignored) {
+                    // Nama dan waktu hanya keterangan; isi berkas tetap dibaca.
+                }
+                byte[] isi;
+                try (InputStream masuk = getContentResolver().openInputStream(sumber)) {
+                    if (masuk == null) return;
+                    ByteArrayOutputStream keluar = new ByteArrayOutputStream();
+                    byte[] buffer = new byte[16384];
+                    int dibaca;
+                    while ((dibaca = masuk.read(buffer)) != -1) {
+                        if (keluar.size() + dibaca > BATAS_BERKAS_MASUK) return;
+                        keluar.write(buffer, 0, dibaca);
+                    }
+                    isi = keluar.toByteArray();
+                }
+                JSONObject berkas = new JSONObject();
+                berkas.put("name", nama);
+                berkas.put("lastModified", diubah);
+                berkas.put("base64", Base64.encodeToString(isi, Base64.NO_WRAP));
+                synchronized (kunciBerkasMasuk) { berkasMasuk = berkas.toString(); }
+            } catch (Exception ignored) {
+                // Berkas yang tidak dapat dibaca diabaikan; guru tetap dapat memakai tombol Upload.
+            }
+        }).start();
+    }
+
+    /* Diambil SEKALI oleh halaman; setelah itu kosong lagi. */
+    private String ambilBerkasMasuk() {
+        synchronized (kunciBerkasMasuk) {
+            String hasil = berkasMasuk == null ? "" : berkasMasuk;
+            berkasMasuk = null;
+            return hasil;
+        }
     }
 
     private void saveBase64Document(String filename, String mime, String base64) {
@@ -130,6 +215,7 @@ public class MainActivity extends BridgeActivity {
         private final MainActivity activity;
         NativeFileIOBridge(MainActivity activity) { this.activity = activity; }
         @JavascriptInterface public void saveBase64(String filename, String mime, String base64) { activity.saveBase64Document(filename, mime, base64); }
+        @JavascriptInterface public String ambilBerkasMasuk() { return activity.ambilBerkasMasuk(); }
     }
 
     private static final class NativePrintBridge {

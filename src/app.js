@@ -1,4 +1,6 @@
-import { initRouter, navigate, onRouteChange, resolveRoute } from './core/router.js';
+import { canAccessRoute, initRouter, navigate, onRouteChange, resolveRoute } from './core/router.js';
+import { menuRoleOf } from './data/navigation.js';
+import { adaBerkasMasuk, pantauBerkasMasuk } from './services/berkas-masuk.js';
 import { getSession, saveSession, switchTeacherClass } from './services/auth.js';
 import { renderLogin } from './pages/login.js';
 import { renderOwnerActivation } from './pages/activation.js';
@@ -130,6 +132,15 @@ function scheduleSessionExpiry(activeSession){
   expiryTimer=setTimeout(()=>{if(!getSession())navigate('login');},Math.max(0,remaining)+50);
 }
 
+function bolehImportNilai(sesi){
+  try{return Boolean(sesi)&&canAccessRoute('report-import',menuRoleOf(sesi));}catch{return false;}
+}
+function berkasDatang(){
+  const sesi=getSession();
+  if(!sesi){toast('Berkas nilai diterima. Masuk dulu; sesudah masuk, preview Import Nilai Rapor langsung terbuka.');return;}
+  if(!bolehImportNilai(sesi)){toast('Berkas nilai diterima, tetapi akun ini tidak memiliki menu Import Nilai Rapor. Masuk dengan akun guru.','warning');return;}
+  navigate('report-import');
+}
 function mount(requestedRoute){
   /* Jendela milik halaman sebelumnya tidak boleh menutupi halaman yang baru dibuka. */
   closeOpenDialogs();
@@ -182,7 +193,7 @@ function mount(requestedRoute){
   app.innerHTML='';
   if(route==='login'){
     document.documentElement.setAttribute('data-di-aplikasi','');
-    app.append(renderLogin({onSuccess:(s)=>{session=s;navigate('dashboard')},
+    app.append(renderLogin({onSuccess:(s)=>{session=s;navigate(adaBerkasMasuk()&&bolehImportNilai(s)?'report-import':'dashboard')},
       onActivate:()=>navigate('activation'),
       /* Lisensi ternyata sudah dicabut ketika pengguna mencoba masuk: aplikasi kembali ke
          halaman Aktivasi Lisensi. Tidak ada data yang dihapus - hanya hak aksesnya yang
@@ -367,6 +378,9 @@ if(startupError){
   pasangKilauTombol();
   onRouteChange(mount);
   initRouter(session?'dashboard':'login');
+  /* v1.5.24: berkas Excel/CSV yang dibuka dengan e-Rapor (WhatsApp, pengelola berkas) langsung
+     dibawa ke Import Nilai Rapor Manual dan diperiksa persis seperti berkas itu. */
+  pantauBerkasMasuk(berkasDatang);
   /* Status lisensi disegarkan sekali setelah tampilan pertama berdiri. */
   segarkanLisensiDariServer();
   /* Logo lama bermargin lebar dirapikan di latar belakang. Halaman masuk digambar ulang bila

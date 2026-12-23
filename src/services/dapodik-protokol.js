@@ -63,6 +63,29 @@ function rejected(response){
 }
 function codedError(message,reasonCode){const error=new Error(message);error.reasonCode=reasonCode;return error;}
 
+/* Dapodik menolak akses dengan HTTP 200 berisi teks biasa "Access denied - You are not
+   authorized to access this page", bukan 401/403. */
+const PESAN_AKSES_DITOLAK='Token Dapodik ditolak. Di aplikasi Dapodik, buka Pengaturan, bagian Web Service Lokal: pastikan token sama persis, masih aktif, dan IP komputer e-Rapor sudah didaftarkan (localhost bila satu komputer).';
+function teksAksesDitolak(teks){return /access denied|not authorized|unauthorized/i.test(String(teks).slice(0,500));}
+
+/* Bentuk penolakan lain: HTTP 200, tetapi ISINYA jawaban HTTP mentah ("HTTP/1.0 403 Forbidden",
+   header, baris kosong, lalu JSON {success:false,http_code,message}). Yang dipakai hanya JSON-nya. */
+function lepasKepalaHttp(teks){
+  const cocok=/^\s*HTTP\/\d(?:\.\d)? \d{3}[^\n]*\n(?:[^\r\n]+\r?\n)*\r?\n/.exec(teks);
+  return cocok?teks.slice(cocok[0].length):teks;
+}
+/* Alasan dari Dapodik ditampilkan kepada Admin karena hanya Dapodik yang tahu sebabnya (token,
+   nama aplikasi, atau IP). Token tidak pernah ikut tampil. */
+function galatPenolakan(jawaban,token){
+  let pesan=str(jawaban&&jawaban.message).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,200);
+  if(str(token))pesan=pesan.split(str(token)).join('***');
+  const kode=Number(jawaban&&jawaban.http_code);
+  const alasan=pesan?` Pesan dari Dapodik: "${pesan}".`:'';
+  if(kode===401||kode===403)return codedError(`Token Dapodik ditolak.${alasan} Di aplikasi Dapodik, buka Pengaturan, bagian Web Service Lokal, lalu cocokkan token dan IP aplikasi e-Rapor.`,'AUTH');
+  /* 404 di dalam isi jawaban = datanya belum ada, berbeda dengan alamat yang tidak ditemukan. */
+  return codedError(`Dapodik menolak permintaan (kode ${Number.isFinite(kode)?kode:0}).${alasan}`,kode===404?'DATA_KOSONG':Number.isFinite(kode)?`HTTP_${kode}`:'REJECTED');
+}
+
 function galatHttp(status){
   if(status===401||status===403)return new Error('Token Dapodik ditolak. Perbarui token pada Pengaturan Web Service Dapodik.');
   if(status===404)return new Error('Endpoint Dapodik tidak ditemukan. Periksa alamat Web Service Dapodik.');
@@ -103,10 +126,23 @@ function localSubnets(alamatLokal){
 
 /* ------------------------------------------------------------------------- Protokol */
 
-function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,acakId=()=>globalThis.crypto.randomUUID()}={}){
+function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,acakId=()=>globalThis.crypto.randomUUID(),jedaUlangMs=2000}={}){
   if(typeof kirimMentah!=='function')throw new Error('Protokol Dapodik memerlukan kirimMentah.');
 
-  async function request(config,endpoint,{method='GET',body=null,query=null}={}){
+  /* v1.5.35: sambungan WiFi yang tersendat sesaat dicoba sekali lagi. Hanya untuk pembacaan
+     (GET) saat Kirim Nilai; kiriman nilai punya pengaman sendiri supaya tidak ganda. */
+  const jedaUlang=()=>new Promise(selesai=>setTimeout(selesai,jedaUlangMs));
+  const tersendat=error=>['TIMEOUT','NETWORK'].includes(reasonCodeFrom(error));
+  async function request(config,endpoint,opsi={}){
+    try{return await requestSekali(config,endpoint,opsi);}
+    catch(error){
+      if(!(config&&config.ulangBaca)||(opsi.method||'GET')!=='GET'||!/tepat waktu|Tidak dapat terhubung/.test(String(error&&error.message)))throw error;
+      await jedaUlang();
+      return requestSekali(config,endpoint,opsi);
+    }
+  }
+
+  async function requestSekali(config,endpoint,{method='GET',body=null,query=null}={}){
     /* Seperti e-Rapor resmi: NPSN dan semester selalu ikut sebagai parameter alamat. */
     const params={npsn:digit(config&&config.npsn),semester_id:digit(config&&config.semesterId),...(query||{})};
     const isi=Object.entries(params).filter(([,value])=>str(value)).map(([key,value])=>`${key}=${encodeURIComponent(str(value))}`).join('&');
@@ -114,10 +150,18 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
     if(jawaban&&jawaban.error)throw new Error(String(jawaban.error));
     const status=Number(jawaban&&jawaban.status);
     if(!(status>=200&&status<300))throw galatHttp(status);
-    const teks=String((jawaban&&jawaban.text)??'');
+    const teks=lepasKepalaHttp(String((jawaban&&jawaban.text)??''));
     if(teks.length>BATAS_BYTE)throw new Error('Respons Dapodik terlalu besar untuk diproses.');
-    try{return JSON.parse(teks);}
-    catch{throw new Error('Respons Dapodik tidak dapat dibaca sebagai JSON.');}
+    let data;
+    try{data=JSON.parse(teks);}
+    catch{
+      if(teksAksesDitolak(teks))throw codedError(PESAN_AKSES_DITOLAK,'AUTH');
+      throw new Error('Respons Dapodik tidak dapat dibaca sebagai JSON.');
+    }
+    const kodeTolak=Number(data&&data.http_code);
+    /* Penolakan satu baris kiriman (POST) tetap ditangani postRow; penolakan akses selalu fatal. */
+    if(rejected(data)&&(method==='GET'||kodeTolak===401||kodeTolak===403))throw galatPenolakan(data,config&&config.token);
+    return data;
   }
 
   async function test(config){
@@ -145,20 +189,29 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
     return {...config,semesterId:digit(sekolah.semester_id)};
   }
 
-  async function pull(config){
-    config=await lengkapiSemester(config);
+  async function pull(config,opsi){
+    /* Semester periode e-Rapor yang sedang dibuka ikut dikirim, sama seperti Kirim Nilai. */
+    config=await lengkapiSemester(config,opsi&&opsi.semesterId);
     const dataset={};
     for(const key of ['school','teachers','students','classes','subjects','lessons']){
       /* Mapel dan pembelajaran pelengkap: bila Dapodik tidak menyediakannya, rombel tetap
          membawa pembelajaran di dalamnya dan kode mapel resmi sudah dikenal aplikasi. */
       if(key==='subjects'||key==='lessons'){
         try{dataset[key]=await request(config,DAPODIK_ENDPOINTS[key]);}
-        catch(error){if(/[Tt]oken|tepat waktu/.test(String(error&&error.message)))throw error;dataset[key]=null;}
+        /* Token sudah terbukti diterima oleh empat permintaan wajib sebelumnya, sehingga
+           penolakan di sini berarti endpoint pelengkap ini memang tidak tersedia. */
+        catch(error){if(/tepat waktu/.test(String(error&&error.message)))throw error;dataset[key]=null;}
         continue;
       }
       dataset[key]=await request(config,DAPODIK_ENDPOINTS[key]);
     }
     return dataset;
+  }
+
+  /* Daftar matev/nilai yang belum berisi apa pun boleh dijawab 404 oleh Dapodik. */
+  async function daftar(config,endpoint,query){
+    try{return rowsOf(await request(config,endpoint,{query}));}
+    catch(error){if(error&&error.reasonCode==='DATA_KOSONG')return [];throw error;}
   }
 
   /* Referensi Dapodik yang dibutuhkan untuk menyusun baris resmi: ID sekolah (updater_id),
@@ -167,8 +220,12 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
     const sekolah=rowsOf(await request(config,DAPODIK_ENDPOINTS.school))[0]||{};
     const sekolahId=str(sekolah.sekolah_id);
     if(!sekolahId)throw codedError('ID sekolah Dapodik tidak ditemukan.','SCHOOL_ID');
-    const rombels=rowsOf(await request(config,DAPODIK_ENDPOINTS.classes))
+    const semuaRombel=rowsOf(await request(config,DAPODIK_ENDPOINTS.classes))
       .filter(row=>activeRow(row)&&str(row.rombongan_belajar_id)&&(row.jenis_rombel==null||str(row.jenis_rombel)==='1'));
+    /* Nilai tidak boleh masuk ke rombel semester lain. Rombel tanpa semester_id tetap diterima. */
+    const semester=digit(config.semesterId);
+    const rombels=semuaRombel.filter(row=>!semester||!digit(row.semester_id)||digit(row.semester_id)===semester);
+    if(semuaRombel.length&&!rombels.length)throw codedError('Rombel Dapodik berasal dari semester lain.','SEMESTER_MISMATCH');
     const rombelIds=new Set(rombels.map(row=>str(row.rombongan_belajar_id)));
     const waliKelas=new Map(rombels.map(row=>[str(row.rombongan_belajar_id),str(row.ptk_id)]));
     const members=new Map(),lessons=new Map(),perRombel=new Map();
@@ -204,7 +261,7 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
     /* Kunci matev resmi adalah rombel + mapel. pembelajaran_id TIDAK unik per mapel: di SD
        banyak mapel menumpang pada pembelajaran Guru Kelas (terlihat pada rekaman e-Rapor). */
     const matev=new Map(),urut=new Map();
-    for(const row of rowsOf(await request(config,DAPODIK_ENDPOINTS.matevList,{query:{a_dari_template:'1'}}))){
+    for(const row of await daftar(config,DAPODIK_ENDPOINTS.matevList,{a_dari_template:'1'})){
       if(!activeRow(row)||!str(row.id_evaluasi))continue;
       const rombelId=str(row.rombongan_belajar_id);
       matev.set(`${rombelId}|${str(row.mata_pelajaran_id)}`,row);
@@ -231,12 +288,15 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
 
   /* mode 'matev': hanya Kirim Matev (mata evaluasi per rombel+mapel), nilai tidak dikirim.
      mode lain: Kirim Nilai; matev yang belum ada di Dapodik dibuat lebih dulu. */
-  async function push(config,payload){
+  async function push(config,payload,kemajuan){
     const scores=Array.isArray(payload&&payload.scores)?payload.scores:[];
     const hanyaMatev=payload&&payload.mode==='matev';
     const hasil={mode:hanyaMatev?'matev':'nilai',matev:{sent:0,existing:0,failed:0},items:[]};
     if(!scores.length)return hasil;
     const gagal=(row,reasonCode)=>({queueId:row&&row.queueId,status:'failed',reasonCode});
+    let diproses=0;
+    const lapor=()=>{diproses+=1;if(typeof kemajuan==='function')try{kemajuan(Math.min(diproses,scores.length),scores.length);}catch{}};
+    config={...config,ulangBaca:true};
 
     let ctx;
     try{config=await lengkapiSemester(config,payload&&payload.semesterId);ctx=await loadPushContext(config);}
@@ -245,15 +305,15 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
     const groups=new Map();
     for(const row of scores){
       const member=ctx.members.get(str(row&&row.dapodikStudentId));
-      if(!member){hasil.items.push(gagal(row,'STUDENT_NOT_IN_ROMBEL'));continue;}
+      if(!member){lapor();hasil.items.push(gagal(row,'STUDENT_NOT_IN_ROMBEL'));continue;}
       /* Satu mapel aplikasi bisa punya beberapa kode Dapodik (mis. PAI K13 dan Merdeka).
          Dipilih kode yang sudah dipakai rombel itu: matev lebih dulu, lalu pembelajaran. */
       const kandidat=[...new Set([...(Array.isArray(row.dapodikSubjectIds)?row.dapodikSubjectIds:[]),row.dapodikSubjectId].map(str).filter(Boolean))];
       const mapelId=kandidat.find(id=>ctx.matev.has(`${member.rombelId}|${id}`))||kandidat.find(id=>ctx.ownLesson(member.rombelId,id))||kandidat[0]||'';
       const lesson=ctx.resolveLesson(member.rombelId,mapelId);
-      if(!lesson){hasil.items.push(gagal(row,'LESSON_NOT_FOUND'));continue;}
+      if(!lesson){lapor();hasil.items.push(gagal(row,'LESSON_NOT_FOUND'));continue;}
       const nilai=Number(row.finalScore);
-      if(!Number.isFinite(nilai)||nilai<0||nilai>100){hasil.items.push(gagal(row,'INVALID_SCORE'));continue;}
+      if(!Number.isFinite(nilai)||nilai<0||nilai>100){lapor();hasil.items.push(gagal(row,'INVALID_SCORE'));continue;}
       const key=`${member.rombelId}|${mapelId}`;
       if(!groups.has(key)){
         const nama=ctx.namaMapel.get(mapelId)||str(row.subjectName).slice(0,150)||(lesson.mapelId===mapelId&&lesson.nama)||mapelId;
@@ -278,7 +338,7 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
       try{
         await postRow(config,DAPODIK_ENDPOINTS.registrations,baris);
         ctx.urut.set(group.rombelId,noUrut);
-        group.idEvaluasi=baris.id_evaluasi;hasil.matev.sent+=1;
+        group.idEvaluasi=baris.id_evaluasi;group.matevBaru=true;hasil.matev.sent+=1;
       }catch(error){
         const kode=reasonCodeFrom(error);
         group.error=kode==='REJECTED'?'MATEV_REJECTED':kode;hasil.matev.failed+=1;
@@ -288,17 +348,30 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
     if(hanyaMatev)return hasil;
 
     for(const group of groups.values()){
-      if(!group.idEvaluasi){for(const item of group.rows)hasil.items.push(gagal(item.row,group.error||'MATEV_REJECTED'));continue;}
+      if(!group.idEvaluasi){for(const item of group.rows)lapor(),hasil.items.push(gagal(item.row,group.error||'MATEV_REJECTED'));continue;}
       /* Nilai yang sudah ada diperbarui memakai nilai_id lamanya, bukan diduplikasi. */
-      const lama=new Map();
-      if(!fatal){
-        try{
-          for(const row of rowsOf(await request(config,DAPODIK_ENDPOINTS.scoreList,{query:{table:'rapor',id_evaluasi:group.idEvaluasi}}))){
-            if(str(row.anggota_rombel_id)&&str(row.nilai_id))lama.set(str(row.anggota_rombel_id),row);
-          }
-        }catch(error){const kode=reasonCodeFrom(error);if(FATAL_CODES.has(kode))fatal=kode;}
+      const bacaNilai=async()=>{
+        const peta=new Map();
+        for(const row of await daftar(config,DAPODIK_ENDPOINTS.scoreList,{table:'rapor',id_evaluasi:group.idEvaluasi})){
+          if(activeRow(row)&&str(row.anggota_rombel_id)&&str(row.nilai_id))peta.set(str(row.anggota_rombel_id),row);
+        }
+        return peta;
+      };
+      let lama=new Map();
+      /* Matev yang baru saja dibuat pasti belum punya nilai. Selain itu, tanpa daftar nilai lama
+         pengiriman akan membuat nilai ganda, jadi lebih baik tidak dikirim. */
+      if(!fatal&&!group.matevBaru){
+        try{lama=await bacaNilai();}
+        catch(error){
+          const kode=reasonCodeFrom(error);
+          if(FATAL_CODES.has(kode))fatal=kode;
+          else{for(const item of group.rows)lapor(),hasil.items.push(gagal(item.row,'SCORE_LIST_FAILED'));continue;}
+        }
       }
+      const terkirim=[];
+      const nilaiCocok=(row,item)=>Boolean(row)&&str(row.nilai_kognitif_angka)!==''&&Math.abs(Number(row.nilai_kognitif_angka)-item.nilai)<0.01;
       for(const item of group.rows){
+        lapor();
         if(fatal){hasil.items.push(gagal(item.row,fatal));continue;}
         const sebelumnya=lama.get(item.member.anggotaRombelId);
         const sekarang=dapodikTimestamp();
@@ -310,12 +383,30 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
           soft_delete:'0',last_sync:NILAI_LAST_SYNC,updater_id:ctx.sekolahId
         };
         try{
-          await postRow(config,DAPODIK_ENDPOINTS.scores,baris,{table:'rapor'});
-          hasil.items.push({queueId:item.row.queueId,status:'success'});
+          try{await postRow(config,DAPODIK_ENDPOINTS.scores,baris,{table:'rapor'});}
+          catch(error){
+            if(!tersendat(error))throw error;
+            /* Jawabannya hilang, tetapi nilainya mungkin sudah tersimpan. Dibaca dahulu, dan
+               hanya dikirim lagi bila memang belum ada, supaya tidak menjadi nilai ganda. */
+            await jedaUlang();
+            const ada=(await bacaNilai()).get(item.member.anggotaRombelId);
+            if(!nilaiCocok(ada,item))await postRow(config,DAPODIK_ENDPOINTS.scores,ada?{...baris,nilai_id:str(ada.nilai_id)}:baris,{table:'rapor'});
+          }
+          terkirim.push(item);
         }catch(error){
           const kode=reasonCodeFrom(error);
           if(FATAL_CODES.has(kode))fatal=kode;
           hasil.items.push(gagal(item.row,kode));
+        }
+      }
+      /* Berhasil hanya bila nilainya benar-benar terbaca kembali dari Dapodik. */
+      if(terkirim.length){
+        let kini=new Map();
+        try{kini=await bacaNilai();}catch(error){const kode=reasonCodeFrom(error);if(FATAL_CODES.has(kode))fatal=kode;}
+        for(const item of terkirim){
+          const row=kini.get(item.member.anggotaRombelId);
+          const cocok=nilaiCocok(row,item);
+          hasil.items.push(cocok?{queueId:item.row.queueId,status:'success'}:gagal(item.row,'NOT_VERIFIED'));
         }
       }
     }

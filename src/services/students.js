@@ -119,45 +119,50 @@ function activePeriodRecords(db,session){
    - Data Ganjil tidak diubah sedikit pun; perubahan di Genap hanya berlaku untuk Genap. */
 function semesterGenap(session){return /^Genap\b/.test(String(session?.semester||''));}
 function kunciGenap(session,classId){return `${session.academicYear}|${classId}`;}
-export function pastikanSiswaGenap(session,classId='ALL'){
-  if(!session||!semesterGenap(session)||!session.academicYear)return 0;
+/* Murni membaca: daftar [rombel, record Ganjil] yang belum ada di Genap pada database ini. */
+function siswaGenapBelumAda(db,session,classId='ALL'){
+  if(!session||!semesterGenap(session)||!session.academicYear)return [];
   let targets;
   try{
     const target=resolveStudentClass(session,classId,{allowAll:true});
     targets=target==='ALL'?CLASSES:[target];
-  }catch{return 0;}
+  }catch{return [];}
   const semesterGanjil=String(session.semester).replace(/^Genap/,'Ganjil');
-  const prefixGenap=kelas=>`${session.academicYear}|${session.semester}|${kelas}|`;
   const prefixGanjil=kelas=>`${session.academicYear}|${semesterGanjil}|${kelas}|`;
-  const belumAda=db=>{
-    const dihapus=db.settings?.siswaGenapDihapus||{};
-    const entri=Object.entries(db.students||{});
-    /* Pembanding dipakai lintas rombel: siswa yang di Genap dipindah ke rombel lain tidak
-       boleh muncul lagi di rombel asalnya. */
-    const genap=entri.filter(([key])=>key.startsWith(`${session.academicYear}|${session.semester}|`)).map(([,r])=>r);
-    const id=new Set(genap.map(r=>r.id)),nis=new Set(genap.map(r=>r.nis).filter(Boolean)),nisn=new Set(genap.map(r=>r.nisn).filter(Boolean));
-    const hasil=[];
-    for(const kelas of targets){
-      const terhapus=new Set(dihapus[kunciGenap(session,kelas)]||[]);
-      for(const [key,record] of entri){
-        if(!key.startsWith(prefixGanjil(kelas))||record.isActive===false)continue;
-        if(id.has(record.id)||terhapus.has(record.id)||(record.nis&&nis.has(record.nis))||(record.nisn&&nisn.has(record.nisn)))continue;
-        hasil.push([kelas,record]);
-      }
+  const dihapus=db.settings?.siswaGenapDihapus||{};
+  const entri=Object.entries(db.students||{});
+  /* Pembanding dipakai lintas rombel: siswa yang di Genap dipindah ke rombel lain tidak
+     boleh muncul lagi di rombel asalnya. */
+  const genap=entri.filter(([key])=>key.startsWith(`${session.academicYear}|${session.semester}|`)).map(([,r])=>r);
+  const id=new Set(genap.map(r=>r.id)),nis=new Set(genap.map(r=>r.nis).filter(Boolean)),nisn=new Set(genap.map(r=>r.nisn).filter(Boolean));
+  const hasil=[];
+  for(const kelas of targets){
+    const terhapus=new Set(dihapus[kunciGenap(session,kelas)]||[]);
+    for(const [key,record] of entri){
+      if(!key.startsWith(prefixGanjil(kelas))||record.isActive===false)continue;
+      if(id.has(record.id)||terhapus.has(record.id)||(record.nis&&nis.has(record.nis))||(record.nisn&&nisn.has(record.nisn)))continue;
+      hasil.push([kelas,record]);
     }
-    return hasil;
-  };
-  if(!belumAda(loadDb()).length)return 0;
+  }
+  return hasil;
+}
+/* Mengubah HANYA objek db yang diberikan, tidak menyimpan. Dipakai pratinjau dan penerapan
+   Dapodik supaya membuat pratinjau tidak pernah menulis ke database. */
+export function bawaSiswaGenap(db,session,classId='ALL'){
+  const daftar=siswaGenapBelumAda(db,session,classId);
+  if(!daftar.length)return 0;
+  const now=new Date().toISOString();
+  const semesterGanjil=String(session.semester).replace(/^Genap/,'Ganjil');
+  for(const [kelas,record] of daftar){
+    db.students[`${session.academicYear}|${session.semester}|${kelas}|${record.id}`]={...record,semester:session.semester,
+      copiedFromSemester:semesterGanjil,createdAt:now,updatedAt:now,syncState:'local'};
+  }
+  return daftar.length;
+}
+export function pastikanSiswaGenap(session,classId='ALL'){
+  if(!siswaGenapBelumAda(loadDb(),session,classId).length)return 0;
   let jumlah=0;
-  updateDb(db=>{
-    const now=new Date().toISOString();
-    for(const [kelas,record] of belumAda(db)){
-      db.students[`${prefixGenap(kelas)}${record.id}`]={...record,semester:session.semester,
-        copiedFromSemester:semesterGanjil,createdAt:now,updatedAt:now,syncState:'local'};
-      jumlah+=1;
-    }
-    return db;
-  });
+  updateDb(db=>{jumlah=bawaSiswaGenap(db,session,classId);return db;});
   return jumlah;
 }
 

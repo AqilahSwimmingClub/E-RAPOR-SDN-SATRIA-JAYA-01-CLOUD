@@ -179,7 +179,7 @@ function createDapodikClient({fetchImpl=globalThis.fetch,lookup,bacaAdaptor,time
 
   return {
     test:config=>protokolUntuk(config).test(config),
-    pull:config=>protokolUntuk(config).pull(config),
+    pull:(config,opsi)=>protokolUntuk(config).pull(config,opsi),
     push:(config,payload)=>protokolUntuk(config).push(config,payload),
     discover:options=>protokolUntuk({}).discover(options),
     endpoints:{...ENDPOINTS}

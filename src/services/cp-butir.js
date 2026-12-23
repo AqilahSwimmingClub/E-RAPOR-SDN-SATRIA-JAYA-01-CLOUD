@@ -190,13 +190,16 @@ export function rumusanDariNama(nama){
   const [awal,...sisa]=frasa.split(' ');
   const kataAwal=awal.toLowerCase();
   /* Kata kerja pemahaman: butirnya memang butir pengetahuan; keterampilan tidak dikarang. */
-  if(KERJA_PAHAM.has(kataAwal)&&sisa.length)return {teori:tanpaCara(sisa.join(' ')).slice(0,400),praktik:null};
-  if(kataKerjaAwal(kataAwal))return {teori:`cara ${tanpaCara(frasa)}`.slice(0,400),praktik:frasa.slice(0,400)};
-  return {teori:tanpaCara(frasa).slice(0,400),praktik:null};
+  if(KERJA_PAHAM.has(kataAwal)&&sisa.length)return {teori:tanpaCara(sisa.join(' ')).slice(0,MAKS_RUMUSAN_BUTIR),praktik:null};
+  if(kataKerjaAwal(kataAwal))return {teori:`cara ${tanpaCara(frasa)}`.slice(0,MAKS_RUMUSAN_BUTIR),praktik:frasa.slice(0,MAKS_RUMUSAN_BUTIR)};
+  return {teori:tanpaCara(frasa).slice(0,MAKS_RUMUSAN_BUTIR),praktik:null};
 }
 
-/* Kalimat TP sekolah sering lebih panjang dari label butir bawaan. */
-export const MAKS_NAMA_BUTIR=300;
+/* Kalimat TP sekolah sering lebih panjang dari label butir bawaan.
+   v1.5.32 - permintaan pemilik: panjang CP/TP manual tidak dibatasi ketat (dulu 300). Batas 1000
+   hanya penjaga terhadap tempelan teks yang tidak sengaja, bukan batas penulisan TP. */
+export const MAKS_NAMA_BUTIR=1000;
+export const MAKS_RUMUSAN_BUTIR=1000;
 
 function validate(session,subjectId,input,{existing=null}={}){
   const phase=phaseOf(session);
@@ -210,8 +213,8 @@ function validate(session,subjectId,input,{existing=null}={}){
      butirnya diganti. Rumusan tulisan guru sendiri tetap dipakai apa adanya. */
   const lamaOtomatis=existing?.rumusanOtomatis===true;
   const ambil=kunci=>input&&kunci in input?input[kunci]:(lamaOtomatis?'':existing?.[kunci]);
-  let teori=clean(ambil('teori')??'',400)||null;
-  let praktik=clean(ambil('praktik')??'',400)||null;
+  let teori=clean(ambil('teori')??'',MAKS_RUMUSAN_BUTIR)||null;
+  let praktik=clean(ambil('praktik')??'',MAKS_RUMUSAN_BUTIR)||null;
   /* Rumusan tidak diisi: diturunkan dari Nama Butir CP. Guru TIDAK diminta memilih jenis
      penilaian maupun semester di sini - keduanya bukan milik CP. */
   let rumusanOtomatis=false;

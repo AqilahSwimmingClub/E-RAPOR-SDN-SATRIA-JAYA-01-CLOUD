@@ -1,7 +1,7 @@
-import { CLASSES, SUBJECTS_DEFAULT } from '../data/constants.js';
+import { CLASSES, SUBJECTS_DEFAULT, religionMatches, religionOfSubject } from '../data/constants.js';
 import { validateSchoolContext } from './dapodik-adapter.js';
 import { exportDb, loadDb, replaceDb, updateDb } from './storage.js';
-import { pastikanSiswaGenap } from './students.js';
+import { bawaSiswaGenap } from './students.js';
 import { validateMigratedDatabase } from './migrations.js';
 import { APP_SCHEMA_VERSION } from '../data/version.js';
 
@@ -16,8 +16,8 @@ function normalizeNisn(value){return String(value??'').replace(/\D/g,'');}
 function assertAdmin(session){if(session?.role!=='admin')throw new Error('Hanya Admin yang dapat menjalankan sinkronisasi Dapodik.');}
 function newPreviewId(){return globalThis.crypto?.randomUUID?.()||`dapodik-preview-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;}
 
-function periodStudents(session){
-  return Object.entries(loadDb().students||{})
+function periodStudents(session,db=loadDb()){
+  return Object.entries(db.students||{})
     .filter(([key])=>key.startsWith(`${session.academicYear}|${session.semester}|`))
     .map(([key,student])=>({key,...student}));
 }
@@ -111,7 +111,8 @@ function differs(local,remote,classId){
   const target={nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId};
   if(COMPARED_FIELDS.some(field=>{
     const lama=field==='nisn'?normalizeNisn(local[field]):clean(local[field],150);
-    return lama!==target[field];
+    /* Kolom kosong dari Dapodik tidak pernah dianggap perubahan. */
+    return target[field]&&lama!==target[field];
   }))return true;
   return BIO_FIELDS.some(field=>{const baru=clean(remote[field],250);return baru&&baru!==clean(local[field],250);});
 }
@@ -223,9 +224,13 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
   if(!MODE_GURU.includes(modeGuru))throw new Error('Pilihan cara memakai data guru tidak dikenal.');
   assertAdmin(session);
   validateSchoolContext(dataset?.school,expectedContext);
-  /* Siswa Ganjil dibawa ke Genap lebih dulu supaya Dapodik mencocokkan siswa yang sama. */
-  pastikanSiswaGenap(session,'ALL');
-  const locals=periodStudents(session);
+  /* Siswa Ganjil dibawa ke Genap lebih dulu supaya Dapodik mencocokkan siswa yang sama.
+     Hanya pada salinan di memori: pratinjau tidak pernah menulis ke database. */
+  const dbLokal=loadDb();
+  const salinan={...dbLokal,students:{...(dbLokal.students||{})}};
+  bawaSiswaGenap(salinan,session,'ALL');
+  const locals=periodStudents(session,salinan);
+  const peringatan=[];
   const rombel=classMap(dataset);
   const namaRombelDapodik=new Map((dataset.classes||[]).map(kelas=>[kelas.dapodikId,clean(kelas.name,40)]));
   const students=[];
@@ -235,6 +240,14 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
     const classId=rombel.get(remote.classDapodikId)||'';
     const cocok=matchStudent(remote,locals);
     const dasar={dapodikId:remote.dapodikId,nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId,remoteActive:remote.isActive!==false,bio:Object.freeze(bioOf(remote))};
+    /* Siswa ini ADA pada respons Dapodik. Ditandai lebih dulu supaya baris yang perlu
+       diperiksa tidak sekaligus diusulkan untuk dinonaktifkan. */
+    for(const lokal of cocok.candidates||(cocok.student?[cocok.student]:[]))tersentuh.add(lokal.id);
+    if(remote.isActive===false){
+      const lokal=cocok.student;
+      if(lokal&&lokal.origin==='dapodik'&&lokal.isActive!==false)students.push(row({...dasar,classId:clean(lokal.classId,4),action:'archive',localId:lokal.id,matchedBy:cocok.kind,reason:'Ditandai terhapus di Dapodik.'}));
+      continue;
+    }
     if(cocok.kind==='conflict'){
       students.push(row({...dasar,action:'conflict',localId:'',matchedBy:'nisn',reason:`NISN ${dasar.nisn} dipakai ${cocok.candidates.length} siswa lokal. Rapikan data lokal terlebih dahulu.`}));
       continue;
@@ -247,20 +260,23 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
       students.push(row({...dasar,action:'create',localId:'',matchedBy:'none',reason:''}));
       continue;
     }
-    tersentuh.add(cocok.student.id);
     const berubah=differs(cocok.student,remote,classId);
     students.push(row({...dasar,action:berubah?'update':'unchanged',localId:cocok.student.id,matchedBy:cocok.kind,reason:''}));
   }
 
   /* Hanya record asal Dapodik yang boleh diarsipkan. Siswa manual dan record lama tanpa origin
      tidak pernah hilang hanya karena tidak muncul pada respons Dapodik. */
-  for(const local of locals){
+  /* Daftar siswa kosong hampir pasti gangguan atau salah semester, bukan sekolah tanpa siswa. */
+  const adaSiswaDapodik=(dataset.students||[]).length>0;
+  if(!adaSiswaDapodik)peringatan.push('Dapodik tidak mengirim satu pun siswa. Tidak ada siswa yang dinonaktifkan. Periksa semester dan data rombel di Dapodik.');
+  for(const local of adaSiswaDapodik?locals:[]){
     if(tersentuh.has(local.id))continue;
     if(local.origin!=='dapodik')continue;
     if(local.isActive===false)continue;
     students.push(row({dapodikId:clean(local.dapodikId,120),nisn:normalizeNisn(local.nisn),nis:clean(local.nis,40),name:clean(local.name,150),gender:clean(local.gender,1).toUpperCase(),classId:clean(local.classId,4),remoteActive:false,action:'archive',localId:local.id,matchedBy:'local',reason:'Tidak ditemukan pada respons Dapodik.'}));
   }
 
+  if(!clean(dataset.school.semesterId,20))peringatan.push(`Dapodik tidak menyebutkan semester datanya. Pastikan semester aktif di Dapodik sama dengan ${session.semester} sebelum menekan Terapkan Data.`);
   const counts={create:0,update:0,unchanged:0,archive:0,conflict:0};
   for(const item of students)counts[item.action]+=1;
   const daftarGuru=daftarGuruDariDataset(dataset);
@@ -271,6 +287,7 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
     previewId:newPreviewId(),
     createdAt:new Date().toISOString(),
     context:Object.freeze({npsn:clean(dataset.school.npsn,10),semesterId:clean(dataset.school.semesterId,20),academicYear:session.academicYear,semester:session.semester}),
+    peringatan:Object.freeze(peringatan),
     students:Object.freeze(students),
     teachers:Object.freeze([...(dataset.teachers||[])].map(row)),
     modeGuru,
@@ -346,7 +363,9 @@ function applyAcceptedActions(database,session,preview,accepted){
   const counts=emptyCounts();
   const now=new Date().toISOString();
   const actor=clean(session.username||session.accountId||session.role,60);
-  const entries=Object.entries(database.students||{});
+  /* ID siswa sama di Ganjil dan Genap, sehingga pencarian WAJIB dibatasi pada periode aktif. */
+  const awalanPeriode=`${session.academicYear}|${session.semester}|`;
+  const entries=Object.entries(database.students||{}).filter(([key])=>key.startsWith(awalanPeriode));
   for(const action of preview.students){
     if(!accepted.has(action.id)||action.action==='unchanged'){
       if(action.action!=='unchanged')counts.skipped.students+=1;
@@ -373,8 +392,10 @@ function applyAcceptedActions(database,session,preview,accepted){
       counts.archived.students+=1;
       continue;
     }
-    const updated={...existing,...bio,dapodikId:action.dapodikId||existing.dapodikId,nisn:action.nisn,nis:action.nis,
-      name:action.name,gender:action.gender,classId:action.classId,origin:existing.origin||'dapodik',
+    const updated={...existing,...bio,dapodikId:action.dapodikId||existing.dapodikId,
+      /* Kolom kosong dari Dapodik tidak menghapus isian lokal. */
+      nisn:action.nisn||existing.nisn||'',nis:action.nis||existing.nis||'',
+      name:action.name,gender:action.gender||existing.gender||'',classId:action.classId,origin:existing.origin||'dapodik',
       syncState:'synced',isActive:true,updatedAt:now};
     delete database.students[oldKey];
     database.students[studentKey(session,action.classId,updated.id)]=updated;
@@ -465,7 +486,9 @@ export function applyDapodikPreview(session,preview,{acceptedActionIds=[]}={}){
   const startedAt=new Date().toISOString();
   const before=exportDb();
   try{
-    const result=applyAcceptedActions(JSON.parse(JSON.stringify(before)),session,preview,accepted);
+    const kerja=JSON.parse(JSON.stringify(before));
+    bawaSiswaGenap(kerja,session,'ALL');
+    const result=applyAcceptedActions(kerja,session,preview,accepted);
     validateMigratedDatabase(result.database,{expectedSchemaVersion:APP_SCHEMA_VERSION,before});
     replaceDb(result.database);
     appendSafeLog('pull','SUCCESS',result.counts,session,startedAt);
@@ -501,21 +524,41 @@ function mappedDapodikId(mappings,kind,localId){
   return clean(record?.dapodikId,120);
 }
 
-export function buildDapodikScoreQueue(session){
+/* Nilai mapel agama hanya boleh dikirim bila sesuai agama siswa di Data Siswa. Aturannya sama
+   dengan rapor cetak. Hasil kosong = boleh dikirim. */
+function alasanAgama(db,student,subjectId){
+  const mapel=(db.masterData?.references?.subjects||[]).find(item=>item.id===subjectId)||SUBJECTS_DEFAULT.find(item=>item.id===subjectId)||{id:subjectId};
+  const agamaMapel=religionOfSubject(mapel);
+  if(!agamaMapel)return '';
+  const agamaSiswa=clean(student?.religion,40);
+  if(!agamaSiswa)return 'RELIGION_EMPTY';
+  return religionMatches(agamaMapel,agamaSiswa)?'':'RELIGION_MISMATCH';
+}
+
+/* classId diisi = hanya nilai siswa rombel itu (Kirim Nilai per kelas). Rombel mengikuti Data
+   Siswa sekarang, karena ke rombel itulah nilainya masuk di Dapodik. */
+export function buildDapodikScoreQueue(session,{classId=''}={}){
   assertAdmin(session);
   const db=loadDb();
   const mappings=db.dapodikMappings&&typeof db.dapodikMappings==='object'?db.dapodikMappings:{};
   const students=new Map(periodStudents(session).map(student=>[student.id,student]));
   const state=pushState();
   const prefix=`${session.academicYear}|${session.semester}|`;
-  const items=[],blocked=[];
+  const items=[],blocked=[],agamaTerkirim=[];
   let success=0,failed=0;
+  /* Nilai agama yang telanjur terkirim dicari dari kunci nilainya, supaya tetap ketahuan walau
+     nilainya disimpan ulang sesudah dikirim. */
+  const pernahTerkirim=new Set(Object.values(state.items||{}).filter(item=>item?.status==='success').map(item=>String(item.queueId).slice(0,String(item.queueId).lastIndexOf('|'))));
 
   for(const [localKey,record] of Object.entries(db.reportScores||{})){
     if(!localKey.startsWith(prefix))continue;
     const student=students.get(record?.studentId);
+    const kelas=clean(student?.classId||localKey.split('|')[2],4);
+    if(classId&&kelas!==classId)continue;
     const queueId=scoreQueueId(localKey,record||{});
     const tersimpan=state.items?.[queueId];
+    const agama=student?alasanAgama(db,student,record?.subjectId):'';
+    if(agama&&pernahTerkirim.has(localKey))agamaTerkirim.push(Object.freeze({studentId:student.id,classId:kelas,subjectId:record.subjectId,subjectName:clean(SUBJECTS_DEFAULT.find(item=>item.id===record.subjectId)?.name||record.subjectName||record.subjectId,150),reasonCode:agama}));
     if(tersimpan?.status==='success'){success+=1;continue;}
     /* Alasan blokir hanya memuat kode dan ID internal; tidak ada NISN, nama, atau alamat. */
     if(!student||!clean(student.dapodikId,120)){
@@ -527,14 +570,25 @@ export function buildDapodikScoreQueue(session){
       blocked.push(Object.freeze({queueId,localKey,reasonCode:'SUBJECT_NOT_MAPPED'}));
       continue;
     }
+    /* Simpan Otomatis juga menyimpan catatan siswa yang belum punya nilai (finalScore null).
+       Tanpa penjagaan ini catatan itu terkirim ke Dapodik sebagai nilai 0. */
+    const nilaiAkhir=record?.finalScore;
+    if(nilaiAkhir===null||nilaiAkhir===undefined||nilaiAkhir===''||!Number.isFinite(Number(nilaiAkhir))){
+      blocked.push(Object.freeze({queueId,localKey,reasonCode:'NO_SCORE'}));
+      continue;
+    }
+    if(agama){
+      blocked.push(Object.freeze({queueId,localKey,reasonCode:agama}));
+      continue;
+    }
     if(tersimpan?.status==='failed')failed+=1;
     items.push(Object.freeze({
-      queueId,localKey,
+      queueId,localKey,classId:kelas,
       dapodikStudentId:clean(student.dapodikId,120),
       dapodikSubjectId,
       dapodikSubjectIds:Object.freeze((Array.isArray(mappings[`subject|${record?.subjectId}`]?.candidates)?mappings[`subject|${record?.subjectId}`].candidates:[dapodikSubjectId]).map(item=>clean(item,120)).filter(Boolean)),
       subjectName:clean(SUBJECTS_DEFAULT.find(item=>item.id===record?.subjectId)?.name,150),
-      finalScore:Number(record?.finalScore??0),
+      finalScore:Number(nilaiAkhir),
       kktp:Number(record?.kktp??0),
       masteryStatus:clean(record?.masteryStatus,30),
       status:tersimpan?.status||'ready',
@@ -546,16 +600,16 @@ export function buildDapodikScoreQueue(session){
   return Object.freeze({
     items:Object.freeze(items),
     blocked:Object.freeze(blocked),
+    agamaTerkirim:Object.freeze(agamaTerkirim),
     summary:Object.freeze({ready,success,failed,blocked:blocked.length})
   });
 }
 
-export function retryableDapodikScores(session){
+export function retryableDapodikScores(session,{classId=''}={}){
   assertAdmin(session);
-  const state=pushState();
-  return Object.values(state.items||{})
-    .filter(item=>item.status==='failed'&&item.payload)
-    .map(item=>JSON.parse(JSON.stringify(item.payload)));
+  /* Diambil dari nilai yang berlaku sekarang pada periode ini, bukan salinan saat gagal, supaya
+     nilai lama tidak menimpa nilai yang sudah direvisi. */
+  return buildDapodikScoreQueue(session,{classId}).items.filter(item=>item.status==='failed');
 }
 
 /* Hanya kode alasan yang disimpan. Pesan mentah dari Dapodik dapat memuat token maupun
