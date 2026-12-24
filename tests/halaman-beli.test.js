@@ -668,7 +668,14 @@ test('33a. Beranda Alam Digital: gambar sekolah, lapisan digital, dan tautan yan
   assert.match(skrip,/function burung\(/,'burung gaya anime digambar di kanvas');
   for(const luar of ['three','VANTA','import '])
     assert.equal(skrip.includes(luar),false,`burung tidak memakai ${luar}`);
-  assert.match(read('public/beli/beli.css'),/\.hb-digital\{[^}]*mask-image:linear-gradient\(90deg,transparent 30%/,'burung memudar sebelum menutupi judul');
+  assert.match(skrip,/const pudar=/,'burung memudar sebelum menutupi judul');
+  /* v1.5.48: rekaman pemilik di tablet Android: gambar sekolah tampil sepotong-sepotong.
+     Gambar besar tidak boleh dianimasikan terus-menerus dan kanvas burung tidak bermask. */
+  const gayaHero=read('public/beli/beli.css');
+  assert.match(gayaHero,/\.hb-foto\{[^}]*object-fit:cover[^}]*\}/);
+  assert.equal(/\.hb-foto\{[^}]*animation:(?!none)/.test(gayaHero),false,'gambar sekolah tidak di-zoom terus-menerus');
+  assert.equal(/\.hb-digital\{[^}]*mask/.test(gayaHero),false,'kanvas burung tanpa mask');
+  assert.equal(gayaHero.includes('@keyframes hb-zoom'),false);
   for(const jejak of ['fetch(','XMLHttpRequest','localStorage','location.'])
     assert.equal(skrip.includes(jejak),false,`lapisan digital tidak memakai ${jejak}`);
   const gaya=read('public/beli/beli.css');

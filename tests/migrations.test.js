@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.47 uses versionCode 186 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.47');
-  assert.equal(VERSION_CODE,186);
+test('release v1.5.48 uses versionCode 187 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.48');
+  assert.equal(VERSION_CODE,187);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.48: gambar sekolah Beranda toko tampil utuh di tablet Android (tanpa zoom terus-menerus & mask kanvas).
      Rilis 1.5.47: burung gaya anime (siluet ramping, kepak lalu melayang) di atas gambar sekolah Beranda toko.
      Rilis 1.5.46: semua sisa warna krem di toko Djawas Tech diganti mint (gambar, label, logo footer).
      Rilis 1.5.45: tampilan toko Djawas Tech "Alam Digital" (hijau & putih, sekolah di pegunungan, menu kaca 3D).
@@ -432,10 +433,10 @@ test('release v1.5.47 uses versionCode 186 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.47-TOKO-BURUNG-ANIME');
+  assert.equal(BUILD_TAG,'1.5.48-HERO-TABLET');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.46',versionCode:185});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.47',versionCode:186});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

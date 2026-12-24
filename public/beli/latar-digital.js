@@ -2,9 +2,9 @@
 
    Hanya hiasan: kawanan burung bersiluet ramping (sayap bersiku, ujung runcing berbulu,
    ekor bercabang) yang mengepak lalu melayang, terbang dari kanan ke kiri. Burung yang jauh
-   lebih kecil dan warnanya memudar ke warna langit. Sisi kiri kanvas dipudarkan lewat CSS
-   (mask) supaya burung tidak pernah menutupi judul; di HP (tulisan selebar layar) burung
-   terbang di bawah tombol, di atas atap sekolah. Digambar dengan canvas 2D tanpa pustaka
+   lebih kecil dan warnanya memudar ke warna langit. Burung memudar sebelum mencapai judul
+   (dihitung di sini, bukan dengan mask CSS yang membuat tablet Android menggambar
+   sepotong-sepotong); di HP (tulisan selebar layar) burung terbang di bawah tombol. Digambar dengan canvas 2D tanpa pustaka
    luar; berkas ini tidak menyentuh formulir, pembayaran, maupun data apa pun.
 
    Hemat daya: gambar berhenti saat Beranda tidak tampil, saat kanvas tergulir keluar layar,
@@ -76,7 +76,7 @@ if(kanvas&&konteks){
   }
 
   function gambar(waktu,gerak=true){
-    konteks.clearRect(0,0,lebar,tinggi);
+    konteks.globalAlpha=1;konteks.clearRect(0,0,lebar,tinggi);
     kawanan.sort((a,b)=>b.jauh-a.jauh);
     for(const k of kawanan){
       if(gerak){k.x-=k.kec;k.gelombang+=.004;}
@@ -86,6 +86,10 @@ if(kanvas&&konteks){
         const kepak=melayang?.18+Math.sin(waktu*.002+b.fase)*.06:Math.sin(waktu*b.frek+b.fase);
         const x=k.x+b.dx;
         const y=k.y+b.dy+Math.sin(k.gelombang*3+b.ayun)*6*k.skala-(melayang?0:kepak*1.5*k.skala);
+        /* Memudar di dekat tulisan: PC dari kanan ke kiri, HP dari bawah ke atas. */
+        const pudar=lebar<820?(y-tinggi*.52)/(tinggi*.08):(x-lebar*.3)/(lebar*.2);
+        if(pudar<=0)continue;
+        konteks.globalAlpha=Math.min(1,pudar);
         burung(x,y,k.skala,kepak,k.isi,Math.sin(k.gelombang*2+b.ayun)*.08);
       }
       const ujung=Math.max(...k.anggota.map(b=>b.dx));
