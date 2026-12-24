@@ -105,6 +105,19 @@ function assignedClasses(){
   });
 }
 
+/* Mapel aktif yang diperiksa Kesiapan Guru untuk satu rombel (v1.5.53). Laporan pemilik: Kesiapan
+   Guru masih menahan "Butir CP Pendidikan Agama Kristen 5B" padahal Admin sudah mengeluarkan mapel
+   itu dari penugasan 5B. Bila rombel punya penugasan aktif berisi mapel, hanya mapel YANG
+   DITUGASKAN yang dituntut lengkap - sama dengan Dashboard Guru dan menu Guru lain. Rombel yang
+   belum ditugaskan tetap diperiksa seluruh Mapping-nya (dan butir Penugasan Guru sudah menahannya). */
+function mapelDiperiksa(scope,classId){
+  const mapping=getSubjectMapping({...scope,role:'teacher',classId,adminContext:true});
+  const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active);
+  const record=getTeacherAssignment({...scope},classId);
+  const ditugaskan=record?.active&&Array.isArray(record.subjectIds)&&record.subjectIds.length?record.subjectIds.map(String):null;
+  return ditugaskan?aktif.filter(item=>ditugaskan.includes(String(item.id))):aktif;
+}
+
 /* Checklist disusun dari data yang memang sudah ada di aplikasi; tidak ada koleksi baru yang
    perlu diisi Admin dua kali. */
 export function getAdminReadiness(session){
@@ -128,9 +141,9 @@ export function getAdminReadiness(session){
   const pengaturan=key=>bacaDenganWarisanGenap(simpanan,key)??bawaan;
   const cekPenilaian=rombel.filter(classId=>{
     const prefix=`${scopeKey({...scope,role:'teacher',classId,adminContext:true})}|`;
-    const mapping=getSubjectMapping({...scope,role:'teacher',classId,adminContext:true});
-    const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active);
-    if(!aktif.length)return false;
+    /* Rombel tanpa mapel aktif sudah ditahan butir Mapping; jangan menuntut dua kali. */
+    if(!cekMapping.includes(classId))return false;
+    const aktif=mapelDiperiksa(scope,classId);
     return aktif.every(item=>{
       const setting=pengaturan(`${prefix}${item.id}`);
       const bobot=['formative','daily','practice','scopeSummative','midSummative','semesterSummative']
@@ -146,9 +159,9 @@ export function getAdminReadiness(session){
     try{return listStudents({...scope,role:'teacher',classId,adminContext:true},{classId}).length>0;}catch{return false;}
   });
   const cekTP=rombel.filter(classId=>{
-    const mapping=getSubjectMapping({...scope,role:'teacher',classId,adminContext:true});
-    const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active);
-    if(!aktif.length)return false;
+    /* Rombel tanpa mapel aktif sudah ditahan butir Mapping; jangan menuntut dua kali. */
+    if(!cekMapping.includes(classId))return false;
+    const aktif=mapelDiperiksa(scope,classId);
     return aktif.filter(item=>wajibPunyaCp(classId,item.id)).every(item=>
       punyaCapaian({...scope,role:'teacher',classId,adminContext:true},item.id));
   });
@@ -165,8 +178,7 @@ export function getAdminReadiness(session){
   const rincianTP=[];const rincianKKTP=[];const rincianBobot=[];const rincianSiswa=[];
   for(const classId of rombel){
     const konteks={...scope,role:'teacher',classId,adminContext:true};
-    const mapping=getSubjectMapping(konteks);
-    const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active);
+    const aktif=mapelDiperiksa(scope,classId);
     try{if(!listStudents(konteks,{classId}).length)rincianSiswa.push(`Data siswa ${classId}`);}
     catch{rincianSiswa.push(`Data siswa ${classId}`);}
     const prefix=`${scopeKey(konteks)}|`;
