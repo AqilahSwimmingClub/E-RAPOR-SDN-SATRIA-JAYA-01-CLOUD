@@ -3,7 +3,7 @@ import { capaianPembelajaran } from '../data/curriculum-cp.js';
 import { kelasTpBawaan, tpBawaan } from '../data/tp-bawaan.js';
 import { phaseForClassId } from '../data/learning-objective-defaults.js';
 import { cariElemenTp, listTpSekolah, normalTpSemester, tambahTpSekolahMassal, tebakElemenTp, MAKS_NAMA_BUTIR } from './cp-butir.js';
-import { cellText, createWorkbookBytes, isExcelFileName, readWorkbookRows } from './excel.js';
+import { cellText, createTemplateWorkbookBytes, isExcelFileName, readWorkbookRows } from './excel.js';
 import { listReferenceSubjects } from './references.js';
 import { parseCsv } from './students.js';
 import { listActiveSubjects } from './subjects.js';
@@ -63,8 +63,23 @@ export function tpTemplateRows(session){
   return rows;
 }
 
+/* v1.5.43: Template TP dan TP Bawaan berformat rapi. Isi baris tetap dari tpTemplateRows /
+   tpBawaanRows (baris pertamanya kepala TP_HEADERS). */
+function lembarTp(session,rows,{nama,judul,keterangan}){
+  const [kepalaTp,...isi]=rows;
+  return createTemplateWorkbookBytes({nama,judul,keterangan,tinggiKepala:30,bekuKolom:4,lanskap:true,
+    kolom:[
+      {judul:kepalaTp[0],lebar:6,rata:'tengah'},{judul:kepalaTp[1],lebar:8,rata:'tengah',teks:true},
+      {judul:kepalaTp[2],lebar:10,rata:'tengah',pilihan:['1','2']},{judul:kepalaTp[3],lebar:46},
+      {judul:kepalaTp[4],lebar:12,tersembunyi:true},{judul:kepalaTp[5],lebar:84,isian:true,panjang:true},{judul:kepalaTp[6],lebar:32,panjang:true}
+    ],
+    baris:isi});
+}
+const labelTp=session=>adalahAdmin(session)?'KELAS 1-6':`KELAS ${session.classId}`;
 export function tpTemplateWorkbook(session){
-  return createWorkbookBytes('TP Semester',tpTemplateRows(session),{columnWidths:[6,8,10,34,14,80,28],textColumns:[1]});
+  return lembarTp(session,tpTemplateRows(session),{nama:'TP Semester',
+    judul:`TEMPLATE TUJUAN PEMBELAJARAN (TP) SEMESTER - ${labelTp(session)}`,
+    keterangan:'Tulis satu TP per baris pada kolom kuning. Semester: 1 (Ganjil) atau 2 (Genap). Elemen CP boleh dikosongkan. Baris yang kolom TP-nya kosong dilewati saat import.'});
 }
 
 export function tpTemplateFileName(session,waktu=new Date()){
@@ -136,7 +151,11 @@ export function previewTpImport(session,text){
   if(session?.role!=='admin'&&session?.role!=='teacher')throw new Error('Hanya Admin atau Guru yang dapat mengimpor TP Semester.');
   const csvRows=parseCsv(String(text??''));
   if(!csvRows.length)throw new Error('File kosong.');
-  const peta=csvRows[0].map(value=>KOLOM[kepala(value)]||null);
+  /* v1.5.43: template berformat punya baris judul dan keterangan di atas kepala tabel; kepala
+     dicari di 10 baris pertama. Berkas lama (kepala di baris 1) tetap terbaca. */
+  const cocokKepala=cells=>{const p=cells.map(value=>KOLOM[kepala(value)]||null);return p.includes('kelas')&&p.includes('semester')&&p.includes('tp');};
+  const indeksKepala=Math.max(0,csvRows.slice(0,10).findIndex(cocokKepala));
+  const peta=csvRows[indeksKepala].map(value=>KOLOM[kepala(value)]||null);
   for(const [wajib,label] of [['kelas','Kelas'],['semester','Semester'],['tp','Tujuan Pembelajaran']])
     if(!peta.includes(wajib))throw new Error(`Kolom wajib ${label} tidak ditemukan. Gunakan tombol Download Template TP.`);
   if(!peta.includes('mapel')&&!peta.includes('mapelId'))throw new Error('Kolom Mata Pelajaran tidak ditemukan. Gunakan tombol Download Template TP.');
@@ -144,11 +163,11 @@ export function previewTpImport(session,text){
   const semuaMapel=listReferenceSubjects();
   const sudahDiFile=new Set();
   const rows=[];
-  csvRows.slice(1).forEach((cells,index)=>{
+  csvRows.slice(indeksKepala+1).forEach((cells,index)=>{
     const raw={};peta.forEach((field,kolom)=>{if(field)raw[field]=String(cells[kolom]??'').trim();});
     const tp=String(raw.tp||'').replace(/\s+/g,' ').trim();
     if(!tp)return;
-    const baris={rowNumber:index+2,kelas:raw.kelas,semester:raw.semester,mapel:raw.mapel||raw.mapelId,tp,
+    const baris={rowNumber:indeksKepala+index+2,kelas:raw.kelas,semester:raw.semester,mapel:raw.mapel||raw.mapelId,tp,
       subjectId:null,subjectName:'',elementName:'',classIds:[],status:'baru',pesan:''};
     rows.push(baris);
     const tandai=(status,pesan)=>{baris.status=status;baris.pesan=pesan;};
@@ -265,7 +284,9 @@ export function tpBawaanRows(session){
 }
 
 export function tpBawaanWorkbook(session){
-  return createWorkbookBytes('TP Bawaan',tpBawaanRows(session),{columnWidths:[6,8,10,34,14,90,34],textColumns:[1]});
+  return lembarTp(session,tpBawaanRows(session),{nama:'TP Bawaan',
+    judul:`TP BAWAAN SESUAI CP - ${labelTp(session)}`,
+    keterangan:'Daftar TP bawaan aplikasi. Boleh disunting di kolom kuning, lalu diimpor kembali lewat Import TP. Semester: 1 (Ganjil) atau 2 (Genap).'});
 }
 
 export function tpBawaanFileName(session,waktu=new Date()){

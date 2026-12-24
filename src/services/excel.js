@@ -57,14 +57,14 @@ export function createWorkbookBytes(sheetName,rows,{columnWidths=[],textColumns=
 const xmlAman=value=>String(value??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function hurufKolom(index){let n=index+1,s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
-const GAYA={judul:1,keterangan:2,kepala:3,tengah:4,teks:5,isian:6,samar:7,isianTeks:8,tidakBerlaku:9};
+const GAYA={judul:1,keterangan:2,kepala:3,tengah:4,teks:5,isian:6,samar:7,isianTeks:8,tidakBerlaku:9,isianPanjang:10,teksPanjang:11};
 const STYLES_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts>
 <fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4F81BD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="10">
+<cellXfs count="12">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
@@ -75,6 +75,8 @@ const STYLES_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="49" fontId="4" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>
+<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -111,15 +113,18 @@ export function createTemplateWorkbookBytes(lembar){
   barisXml.push(`<row r="${BARIS_KEPALA}" ht="${lembar.tinggiKepala||30}" customHeight="1">${kolom.map((k,i)=>selXml(`${hurufKolom(i)}${BARIS_KEPALA}`,k.judul,GAYA.kepala,true)).join('')}</row>`);
   (lembar.baris||[]).forEach((isi,n)=>{
     const r=BARIS_KEPALA+1+n;
-    barisXml.push(`<row r="${r}" ht="20" customHeight="1">${kolom.map((k,i)=>{
+    /* v1.5.43: kolom "panjang" (mis. kalimat TP) rata kiri dan dibungkus; tinggi baris dihitung
+       dari teks terpanjang supaya kalimat tidak terpotong di layar maupun saat dicetak. */
+    const tinggi=kolom.reduce((maks,k,i)=>k.panjang?Math.max(maks,15*Math.ceil(String(isi[i]??'').length/Math.max(8,(k.lebar||12)*1.15))+5):maks,20);
+    barisXml.push(`<row r="${r}" ht="${tinggi}" customHeight="1">${kolom.map((k,i)=>{
       const alamat=`${hurufKolom(i)}${r}`;
       if(typeof k.rumus==='function')return `<c r="${alamat}" s="${GAYA.tengah}" t="str"><f>${xmlAman(k.rumus(r))}</f></c>`;
       /* Sel yang tidak berlaku untuk baris ini (mis. mapel agama lain) diberi abu-abu tanpa isi. */
       if(typeof lembar.tidakBerlaku==='function'&&lembar.tidakBerlaku(n,i))return `<c r="${alamat}" s="${GAYA.tidakBerlaku}"/>`;
       /* v1.5.40: kolom isian bertipe teks (nomor dokumen) tetap berformat teks "@" supaya nomor
          panjang yang diketik guru tidak berubah menjadi 1,23E+10 dan nol di depan tidak hilang. */
-      const gaya=k.isian?(k.teks?GAYA.isianTeks:GAYA.isian):k.tersembunyi?GAYA.samar:k.rata==='tengah'?GAYA.tengah:GAYA.teks;
-      return selXml(alamat,isi[i],gaya,Boolean(k.teks||k.tersembunyi));
+      const gaya=k.panjang?(k.isian?GAYA.isianPanjang:GAYA.teksPanjang):k.isian?(k.teks?GAYA.isianTeks:GAYA.isian):k.tersembunyi?GAYA.samar:k.rata==='tengah'?GAYA.tengah:GAYA.teks;
+      return selXml(alamat,isi[i],gaya,Boolean(k.teks||k.tersembunyi||k.panjang));
     }).join('')}</row>`);
   });
   const terakhir=Math.max(BARIS_KEPALA,BARIS_KEPALA+(lembar.baris||[]).length);

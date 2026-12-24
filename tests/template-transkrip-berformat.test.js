@@ -49,7 +49,7 @@ test('A. Template Transkrip berformat: isi kolom sama dengan template lama, plus
   assert.match(sheet,/<formula1>"SANGAT BAIK,BAIK,CUKUP"<\/formula1>/,'pilihan Predikat SKKB');
   assert.equal((sheet.match(/type="decimal"/g)||[]).length,lama.rows[2].length-10,'batas 0-100 di setiap kolom mapel');
   assert.match(sheet,/<c r="D4" s="8"/,'Nomor Ijazah: sel isian bertipe teks');
-  assert.match(styles,/<cellXfs count="10">/);
+  assert.match(styles,/<cellXfs count="12">/); /* v1.5.43: +2 gaya teks panjang */
 });
 
 test('A2. Kolom agama lain abu-abu pada baris siswa itu',async()=>{
@@ -112,5 +112,7 @@ test('D. Template Nomor & Status berformat: kolom sama, bisa diisi dan diimport'
 
 test('E. Template Nilai Rapor Manual tidak ikut berubah gayanya (kolom isian angka tetap gaya 6)',async()=>{
   const sumber=(await import('node:fs')).readFileSync(new URL('../src/services/excel.js',import.meta.url),'utf8');
-  assert.match(sumber,/const gaya=k\.isian\?\(k\.teks\?GAYA\.isianTeks:GAYA\.isian\)/);
+  /* v1.5.43: gaya teks panjang hanya untuk kolom bertanda panjang (TP); kolom lain tetap seperti dulu. */
+  assert.match(sumber,/const gaya=k\.panjang\?\(k\.isian\?GAYA\.isianPanjang:GAYA\.teksPanjang\):k\.isian\?\(k\.teks\?GAYA\.isianTeks:GAYA\.isian\)/);
+  assert.doesNotMatch((await import('node:fs')).readFileSync(new URL('../src/services/report-import.js',import.meta.url),'utf8'),/panjang:true/);
 });

@@ -28,7 +28,7 @@ function tambahSiswa(session,suffix){return createStudent(session,{classId:sessi
 test('Format kolom Data Siswa mengikuti berkas Kelas 5B untuk semua rombel',()=>{
   assert.deepEqual(STUDENT_CSV_HEADERS,['NIS','NISN','Nama','JK','Agama','Tempat/Tanggal Lahir','Orang Tua','Telepon','Alamat'],'kolom Agama ikut format baku');
   const rows=readWorkbookRows(studentTemplateWorkbook());
-  assert.deepEqual(rows[0],STUDENT_CSV_HEADERS,'template unduhan memakai format baku yang sama');
+  assert.deepEqual(rows[2],STUDENT_CSV_HEADERS,'template unduhan memakai format baku yang sama (v1.5.43: di bawah judul dan keterangan)');
 });
 
 test('Tempat dan tanggal lahir digabung satu kolom dan dapat dibaca kembali',()=>{
@@ -62,8 +62,8 @@ test('Ekspor Data Siswa memakai format kolom yang sama dengan template',()=>{
   const session=guru('5B');
   tambahSiswa(session,'A');
   const rows=readWorkbookRows(studentWorkbookBytes(session,{classId:'5B'}));
-  assert.deepEqual(rows[0],STUDENT_CSV_HEADERS);
-  assert.equal(rows[1].length,STUDENT_CSV_HEADERS.length);
+  assert.deepEqual(rows[2],STUDENT_CSV_HEADERS);
+  assert.equal(rows[3].length,STUDENT_CSV_HEADERS.length);
   assert.deepEqual(studentRow(listStudents(session,{classId:'5B'})[0]).length,STUDENT_CSV_HEADERS.length);
 });
 

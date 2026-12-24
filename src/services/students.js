@@ -1,11 +1,10 @@
-import { CLASSES } from '../data/constants.js';
+import { CLASSES, RELIGIONS } from '../data/constants.js';
 import { loadDb, updateDb } from './storage.js';
-import { createWorkbookBytes, readWorkbookRows } from './excel.js';
+import { createTemplateWorkbookBytes, readWorkbookRows } from './excel.js';
 
 export const STUDENT_CSV_HEADERS=[
   'NIS','NISN','Nama','JK','Agama','Tempat/Tanggal Lahir','Orang Tua','Telepon','Alamat'
 ];
-const STUDENT_COLUMN_WIDTHS=[14,18,30,6,14,30,26,16,52];
 /* Tempat dan tanggal lahir ditulis satu kolom, contoh: "Bekasi, 4 September 2015". */
 const BIRTH_MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 export function formatBirthPlaceDate(student){
@@ -317,14 +316,34 @@ export function studentOriginLabel(student){
 
 export function studentRow(student){return [student.nis,student.nisn,student.name,student.gender,student.religion||'',formatBirthPlaceDate(student),student.parentName||'',student.phone||'',student.address||''];}
 export function studentTemplateCsv(){return `\uFEFF${STUDENT_CSV_HEADERS.join(',')}\r\n`;}
-export function studentWorkbookBytes(session,{classId='ALL'}={}){const rows=listStudents(session,{classId}).map(studentRow);return createWorkbookBytes('Data Siswa',[STUDENT_CSV_HEADERS,...rows],{columnWidths:STUDENT_COLUMN_WIDTHS});}
+/* v1.5.43: berkas Data Siswa berformat rapi (judul, keterangan, kepala berwarna, pilihan JK dan
+   Agama, NIS/NISN bertipe teks). Importer mencari baris kepala di 10 baris pertama, jadi baris
+   judul di atas tabel tidak mengganggu dan berkas lama tetap bisa diimpor. */
+const BARIS_SISWA_BARU=15;
+function lembarSiswa(session,classId,rows,{tambahKosong=false}={}){
+  const label=classId&&classId!=='ALL'?`KELAS ${classId}`:'SEMUA ROMBEL';
+  const kosong=tambahKosong?Array.from({length:BARIS_SISWA_BARU},()=>STUDENT_CSV_HEADERS.map(()=>'')):[];
+  return createTemplateWorkbookBytes({
+    nama:'Data Siswa',
+    judul:`DATA SISWA ${label}${session?.semester?` - ${String(session.semester).toUpperCase()}`:''}`,
+    keterangan:'NIS, NISN, Nama, dan JK wajib diisi. JK: L atau P. Tempat/Tanggal Lahir ditulis "Tempat, 2 Januari 2015". NIS dan NISN diketik sebagai teks supaya nol di depan tidak hilang. Baris kosong di bawah boleh diisi siswa baru.',
+    tinggiKepala:30,bekuKolom:3,lanskap:true,
+    kolom:[
+      {judul:'NIS',lebar:14,teks:true},{judul:'NISN',lebar:16,teks:true},{judul:'Nama',lebar:32},
+      {judul:'JK',lebar:6,rata:'tengah',pilihan:['L','P']},{judul:'Agama',lebar:13,pilihan:[...RELIGIONS]},
+      {judul:'Tempat/Tanggal Lahir',lebar:30},{judul:'Orang Tua',lebar:26},{judul:'Telepon',lebar:16,teks:true},{judul:'Alamat',lebar:52}
+    ],
+    baris:[...rows,...kosong]
+  });
+}
+export function studentWorkbookBytes(session,{classId='ALL'}={}){return lembarSiswa(session,classId,listStudents(session,{classId}).map(studentRow));}
 
 /* Template unduhan sekaligus menjadi salinan data siswa rombel aktif: guru mengunduh, mengedit
    di Excel, lalu mengimpornya kembali tanpa mengetik ulang. Rombel yang belum punya siswa
    tetap menghasilkan berkas berisi baris header lengkap. */
 export function studentTemplateWorkbook(session=null,{classId='ALL'}={}){
   const rows=session?listStudents(session,{classId}).map(studentRow):[];
-  return createWorkbookBytes('Data Siswa',[STUDENT_CSV_HEADERS,...rows],{columnWidths:STUDENT_COLUMN_WIDTHS});
+  return lembarSiswa(session,classId,rows,{tambahKosong:true});
 }
 
 function xmlEscape(value){return String(value??'').replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[character]));}

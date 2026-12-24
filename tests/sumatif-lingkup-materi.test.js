@@ -134,8 +134,8 @@ test('8. Template Nilai memuat kolom LM1 sampai LM5 beserta isinya',()=>{
   const anak=siswa(session,'A');
   saveAssessmentScores(session,'mtk',SCOPE_SUMMATIVE_TYPE,{[anak.id]:{parts:{lm1:80,lm3:90}}});
   const rows=templateRows(session,'mtk');
-  assert.deepEqual(rows[1],ASSESSMENT_HEADERS);
-  assert.deepEqual(rows[1].slice(6,11),['Sumatif LM1','Sumatif LM2','Sumatif LM3','Sumatif LM4','Sumatif LM5']);
+  assert.deepEqual(rows[2],ASSESSMENT_HEADERS);
+  assert.deepEqual(rows[2].slice(6,11),['Sumatif LM1','Sumatif LM2','Sumatif LM3','Sumatif LM4','Sumatif LM5']);
   const baris=rows.find(row=>row[KOL.id]===anak.id);
   assert.equal(baris[KOL.lm1],80,'nilai bab yang sudah ada ikut terisi');
   assert.equal(baris[KOL.lm2],'','bab yang belum dinilai tetap kosong');
@@ -181,7 +181,7 @@ test('11. Nilai bab di luar 0-100 atau bukan angka ditolak dengan alasan jelas',
   aktifkan(session,['mtk']);
   siswa(session,'A');
   const rows=templateRows(session,'mtk');
-  rows[2][KOL.lm1]='abc';rows[2][KOL.lm2]=150;
+  rows[3][KOL.lm1]='abc';rows[3][KOL.lm2]=150;
   const preview=importRows(session,'mtk',rows);
   assert.equal(preview.canCommit,false);
   assert.match(preview.rows[0].errors.join(' '),/Sumatif LM1.*bukan angka/);
