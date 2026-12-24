@@ -1947,3 +1947,15 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
 @keyframes toast-keluar{to{opacity:0;transform:translateX(24px) scale(.96)}}
 @media(max-width:640px){.toast-host{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:none;align-items:stretch}.toast{width:auto}}
 @media(prefers-reduced-motion:reduce){.toast,.toast-keluar{animation:none}}
+
+/* KOLOM PENUGASAN TERPOTONG DI TABLET LANDSCAPE (v1.5.53).
+   Laporan pemilik: pada tablet mendatar (lebar 1051-1440px) tabel Penugasan Guru (min 1050px)
+   tidak muat di samping sidebar, lalu kolom Aksi yang dipaku ke kanan menutupi kolom "Mata
+   Pelajaran Ditugaskan" sampai tinggal satu huruf. Pada lebar ini dipakai versi kartu yang
+   memuat seluruh data dan tombol yang sama. Tidak ada tombol yang dihilangkan. */
+@media (max-width:1440px){
+  .users-table-card{display:none}
+  .teacher-account-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;align-items:stretch}
+  .teacher-account-cards .badge{margin-left:auto}
+  .teacher-account-cards .row-actions{margin-top:12px}
+}

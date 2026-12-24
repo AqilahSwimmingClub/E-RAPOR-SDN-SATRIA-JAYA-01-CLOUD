@@ -122,7 +122,13 @@ function mapelDiperiksa(scope,classId){
    perlu diisi Admin dua kali. */
 export function getAdminReadiness(session){
   const school=getSchoolMaster();
-  const rombel=assignedClasses();
+  /* v1.5.53 - permintaan pemilik: akun Guru yang di-Nonaktifkan berarti rombelnya TIDAK DIPAKAI
+     tahun ini (sejalan dengan petunjuk "Tekan Aktifkan pada rombel yang dipakai tahun ini"). Nama
+     wali kelas tidak perlu dikosongkan. Rombel bernama tetapi akunnya Nonaktif tidak ikut
+     diperiksa Penugasan, Butir CP, siswa, KKTP, maupun bobot. Tidak ada data yang dihapus. */
+  const rombelBernama=assignedClasses();
+  const akun=loadDb().userAccounts||{};
+  const rombel=rombelBernama.filter(classId=>akun[`teacher:${classId}`]?.active);
   const scope={academicYear:session?.academicYear,semester:session?.semester};
 
   const cekMapping=rombel.filter(classId=>{
@@ -154,7 +160,6 @@ export function getAdminReadiness(session){
 
   /* Data siswa, TP, akun, dan penugasan diperiksa hanya pada rombel yang benar-benar dipakai,
      supaya sekolah kecil tidak dipaksa melengkapi seluruh 24 rombel. */
-  const akun=db.userAccounts||{};
   const cekSiswa=rombel.filter(classId=>{
     try{return listStudents({...scope,role:'teacher',classId,adminContext:true},{classId}).length>0;}catch{return false;}
   });
@@ -165,7 +170,6 @@ export function getAdminReadiness(session){
     return aktif.filter(item=>wajibPunyaCp(classId,item.id)).every(item=>
       punyaCapaian({...scope,role:'teacher',classId,adminContext:true},item.id));
   });
-  const cekAkun=rombel.filter(classId=>akun[`teacher:${classId}`]?.active);
   const cekPenugasan=rombel.filter(classId=>{
     const record=getTeacherAssignment({...scope},classId);
     return Boolean(record?.active&&Array.isArray(record.subjectIds)&&record.subjectIds.length);
@@ -194,7 +198,7 @@ export function getAdminReadiness(session){
   }
   /* Akun dan penugasan juga menyebut rombelnya. Dengan puluhan rombel, "Akun Guru belum
      siap" saja memaksa Admin memeriksa satu per satu. */
-  const rincianAkun=rombel.filter(classId=>!cekAkun.includes(classId)).map(classId=>`Akun Guru ${classId}`);
+  const rincianAkun=rombelBernama.length&&!rombel.length?['Akun Guru (belum ada yang aktif)']:[];
   const rincianPenugasan=rombel.filter(classId=>!cekPenugasan.includes(classId)).map(classId=>`Penugasan ${classId}`);
   const sebab=(daftar,batas=4)=>daftar.length
     ? ` Belum siap: ${daftar.slice(0,batas).join(', ')}${daftar.length>batas?`, dan ${daftar.length-batas} lainnya`:''}.`
@@ -207,7 +211,7 @@ export function getAdminReadiness(session){
       reason:'Nama dan NIP Kepala Sekolah dipakai pada seluruh dokumen dan tanda tangan.'},
     {id:'period',label:'Tahun pelajaran dan semester aktif',done:isi(session?.academicYear)&&isi(session?.semester),
       reason:'Tahun pelajaran dan semester ditentukan saat masuk aplikasi.'},
-    {id:'class-teachers',label:'Rombel dan wali kelas',done:rombel.length>0,
+    {id:'class-teachers',label:'Rombel dan wali kelas',done:rombelBernama.length>0,
       reason:'Isi identitas wali kelas pada menu 2. Data Sekolah → Data Guru untuk rombel yang dipakai.'},
     {id:'subject-mapping',label:'Mapping mata pelajaran',done:rombel.length>0&&cekMapping.length===rombel.length,
       reason:'Setiap rombel yang dipakai harus punya mata pelajaran aktif pada Mapping Mata Pelajaran.'},
@@ -220,8 +224,8 @@ export function getAdminReadiness(session){
     {id:'learning-objectives',label:'Capaian Pembelajaran',done:rombel.length>0&&cekTP.length===rombel.length,
       reason:`Setiap mata pelajaran aktif harus punya Butir CP aktif; CP-nya mengikuti fase rombel.${sebab(rincianTP)}`,
       detail:rincianTP},
-    {id:'teacher-accounts',label:'Akun Guru',done:rombel.length>0&&cekAkun.length===rombel.length,
-      reason:`Akun Guru untuk rombel yang dipakai harus dalam keadaan aktif pada Akun Guru & Penugasan.${sebab(rincianAkun)}`,
+    {id:'teacher-accounts',label:'Akun Guru',done:rombel.length>0,
+      reason:`Tekan Aktifkan pada Akun Guru & Penugasan untuk rombel yang dipakai tahun ini. Rombel yang akunnya Nonaktif dianggap tidak dipakai dan tidak ikut diperiksa.${sebab(rincianAkun)}`,
       detail:rincianAkun},
     {id:'teacher-assignments',label:'Penugasan Guru',done:rombel.length>0&&cekPenugasan.length===rombel.length,
       reason:`Tentukan mata pelajaran yang ditugaskan untuk setiap rombel pada Akun Guru & Penugasan.${sebab(rincianPenugasan)}`,
