@@ -335,6 +335,33 @@ export function warnaTurunan(warna){
   }catch{return {};}
 }
 
+/* Notifikasi kaca (v1.5.42). Warna kaca, tulisan, dan label ikut tema: tema terang memakai warna
+   kartu, tema gelap memakai warna papan. Kepekatan kaca dicari sekecil mungkin yang tetap lulus
+   kontras di atas latar HITAM maupun PUTIH (dua ujung terburuk gambar apa pun): judul >= 7,
+   pesan >= 4.5, label >= 3. Bila tidak ada yang lulus, kaca dibuat hampir pekat dan tulisan
+   memakai hitam/putih. Warna ikon hijau/kuning/merah TIDAK ikut tema supaya artinya tetap. */
+export const VARIABEL_NOTIFIKASI=Object.freeze(['--t-notif-kaca','--t-notif-tinta','--t-notif-redup','--t-notif-aksen','--t-notif-garis','--t-notif-kilau']);
+export function warnaNotifikasi(warna,gelap=false){
+  try{
+    const dasar={...parseWarna(gelap?warna.papan:warna.kartu),a:1};
+    const gelapKaca=luminansi(dasar)<0.18;
+    let tinta=parseWarna(gelap?warna.teksPapan:warna.tinta),redup=parseWarna(gelap?warna.teksPapanRedup:warna.redup),aksen=parseWarna(gelap?warna.aktif:warna.aksen);
+    const lulus=a=>[HITAM,PUTIH].every(bawah=>{const kaca=campur({...dasar,a},bawah);
+      return rasioKontras(tinta,kaca)>=7&&rasioKontras(redup,kaca)>=4.5&&rasioKontras(aksen,kaca)>=3;});
+    let alfa=null;
+    for(let a=0.78;a<=0.961;a+=0.02){if(lulus(a)){alfa=Math.round(a*100)/100;break;}}
+    if(alfa===null){
+      alfa=0.96;
+      tinta=redup=aksen=gelapKaca?PUTIH:HITAM;
+    }
+    return {
+      '--t-notif-kaca':rgbaTeks(dasar,alfa),'--t-notif-tinta':teksRgb(tinta),'--t-notif-redup':teksRgb(redup),
+      '--t-notif-aksen':teksRgb(aksen),'--t-notif-garis':gelapKaca?'rgba(255,255,255,.16)':'rgba(255,255,255,.85)',
+      '--t-notif-kilau':gelapKaca?'rgba(255,255,255,.14)':'rgba(255,255,255,.8)'
+    };
+  }catch{return {};}
+}
+
 const kebab=kunci=>kunci.replace(/[A-Z]/g,huruf=>`-${huruf.toLowerCase()}`);
 export const VARIABEL_TEMA=Object.freeze(Object.keys(DAFTAR_TEMA.find(tema=>tema.warna).warna).map(kunci=>`--t-${kebab(kunci)}`));
 
@@ -351,7 +378,7 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   if(!tema||!warna||!gambar){
     try{localStorage.removeItem(KUNCI_AWAL);}catch{}
     delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;
-    [...VARIABEL_TEMA,...VARIABEL_TURUNAN,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
+    [...VARIABEL_TEMA,...VARIABEL_TURUNAN,...VARIABEL_NOTIFIKASI,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
     /* Tampilan bawaan pun boleh memakai gaya dashboard (v1.4.61). Standar = persis seperti dulu. */
     if(GAYA_DASHBOARD.includes(pref.gayaDashboard)&&pref.gayaDashboard!=='standar')root.dataset.gayaDashboard=pref.gayaDashboard;
     else delete root.dataset.gayaDashboard;
@@ -363,6 +390,7 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   if(tema.gelap)root.dataset.temaGelap='1';else delete root.dataset.temaGelap;
   for(const [kunci,nilai] of Object.entries(warna))root.style.setProperty(`--t-${kebab(kunci)}`,nilai);
   for(const [nama,nilai] of Object.entries(warnaTurunan(warna)))root.style.setProperty(nama,nilai);
+  for(const [nama,nilai] of Object.entries(warnaNotifikasi(warna,tema.gelap===true)))root.style.setProperty(nama,nilai);
   /* Alamat gambar dijadikan alamat penuh. url() relatif di dalam variabel CSS dibaca relatif
      terhadap berkas CSS yang memakainya (src/styles/), bukan terhadap halaman, sehingga
      'assets/tema/x.svg' akan dicari di src/styles/assets/ dan gambar tidak pernah tampil. */

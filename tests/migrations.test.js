@@ -34,11 +34,27 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.35 uses versionCode 174 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.35');
-  assert.equal(VERSION_CODE,174);
+test('release v1.5.51 uses versionCode 190 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.51');
+  assert.equal(VERSION_CODE,190);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.51: toko hemat memori grafis di tablet/HP (latar diam, kanvas 1x) supaya gambar Beranda tidak terpotong.
+     Rilis 1.5.50: Beranda toko tidak lagi terpotong di tablet (gelombang clip-path), Kelas SD 1-6, langkah tutorial sejajar.
+     Rilis 1.5.49: toko Djawas Tech: ikon Keunggulan & tombol Kirim Bukti Bayar di tengah, tombol Unduh sejajar, Langkah 13 di bawah 12.
+     Rilis 1.5.48: gambar sekolah Beranda toko tampil utuh di tablet Android (tanpa zoom terus-menerus & mask kanvas).
+     Rilis 1.5.47: burung gaya anime (siluet ramping, kepak lalu melayang) di atas gambar sekolah Beranda toko.
+     Rilis 1.5.46: semua sisa warna krem di toko Djawas Tech diganti mint (gambar, label, logo footer).
+     Rilis 1.5.45: tampilan toko Djawas Tech "Alam Digital" (hijau & putih, sekolah di pegunungan, menu kaca 3D).
+     Rilis 1.5.44: latar bergerak (cahaya emas, kilau sutra, debu emas) di halaman toko Djawas Tech.
+     Rilis 1.5.43: template Data Siswa, Nilai Penilaian, TP Semester, dan TP Bawaan berformat rapi.
+     Rilis 1.5.42: notifikasi kaca (Liquid Glass) yang ikut warna tema, ikon hijau/kuning/merah tetap.
+     Rilis 1.5.41: menu Transkrip tanpa tombol ganda (template, Preview, Excel Nomor & Status).
+     Rilis 1.5.40: template Excel Transkrip-SKL-SKKB dan Nomor & Status Dokumen berformat rapi.
+     Rilis 1.5.39: Input Nilai Rapor mapel agama hanya menampilkan siswa yang agamanya sesuai.
+     Rilis 1.5.38: nilai yang terkirim ke rombel Dapodik keliru dikirim ulang otomatis sesudah operator membetulkan rombel.
+     Rilis 1.5.37: Tarik Data Dapodik tidak lagi memindahkan rombel siswa yang sudah ada di rapor.
+     Rilis 1.5.36: Kelompok A/B pada Master Mata Pelajaran dapat diubah Admin tanpa menggeser urutan mapel.
      Rilis 1.5.35: Kirim Nilai Dapodik tahan sambungan tersendat, menampilkan kemajuan, dan tidak dapat berjalan dua kali sekaligus.
      Rilis 1.5.34: tarik data dan Kirim Nilai Dapodik diperbaiki (NIS, semester, nilai kosong, kirim per kelas, nilai agama sesuai agama siswa).
      Rilis 1.5.33: daftar TP di tab Nilai & TP dan template ditampilkan persis tulisan guru.
@@ -420,10 +436,10 @@ test('release v1.5.35 uses versionCode 174 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.35-KIRIM-DAPODIK-TAHAN-MACET');
+  assert.equal(BUILD_TAG,'1.5.51-TOKO-HEMAT-GPU');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.34',versionCode:173});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.50',versionCode:189});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

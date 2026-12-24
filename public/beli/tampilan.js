@@ -111,6 +111,13 @@ if(layar.length){
   document.fonts?.ready?.then(geserPenanda);
 }
 
+/* v1.5.45: navbar bening di atas gambar Beranda; begitu halaman digulir, navbar mendapat
+   latar kaca supaya menu tetap terbaca di atas isi halaman. */
+const bilahNav=document.querySelector('#navbar');
+const cekGulirNav=()=>bilahNav?.classList.toggle('tergulir',(globalThis.scrollY||0)>8);
+globalThis.addEventListener('scroll',cekGulirNav,{passive:true});
+cekGulirNav();
+
 /* --------------------------------------------------------- Hiasan kartu pembayaran */
 const aset=nama=>`/beli/assets/djawas/${nama}`;
 function daftarPoin(baris){
@@ -129,7 +136,7 @@ const HIAS_BAYAR={
     poin:['Pilih Transfer ke rekening Mandiri di atas',`Masukkan nominal ${LICENSE_PRICE_LABEL}`,'Simpan bukti transfer']},
   gopay:{no:'2.',bantu:'GoPay',gambar:'bayar-gopay.webp',sub:'Instruksi pembayaran digital',
     poin:['Kirim ke nomor GoPay di atas',`Pastikan nominal ${LICENSE_PRICE_LABEL}`,'Simpan bukti pembayaran']},
-  qris:{no:'3.',ikon:'<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="34" y="8" width="52" height="96" rx="10" fill="#2f343b"/><rect x="39" y="18" width="42" height="74" rx="4" fill="#e9f3f7"/><path d="M45 30v-7h7M68 23h7v7M75 80v7h-7M52 87h-7v-7" fill="none" stroke="#e23a3a" stroke-width="3" stroke-linecap="round"/><path d="M44 55h32" stroke="#22a7c7" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="98" r="2.5" fill="#8b9098"/><path d="M14 46a46 46 0 0 1 10-18M106 46a46 46 0 0 0-10-18M14 74a46 46 0 0 0 10 18M106 74a46 46 0 0 1-10 18" fill="none" stroke="#c8a77a" stroke-width="3" stroke-linecap="round"/></svg>',sub:'Pindai dengan aplikasi bank atau dompet digital',
+  qris:{no:'3.',ikon:'<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="34" y="8" width="52" height="96" rx="10" fill="#2f343b"/><rect x="39" y="18" width="42" height="74" rx="4" fill="#e9f3f7"/><path d="M45 30v-7h7M68 23h7v7M75 80v7h-7M52 87h-7v-7" fill="none" stroke="#e23a3a" stroke-width="3" stroke-linecap="round"/><path d="M44 55h32" stroke="#22a7c7" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="98" r="2.5" fill="#8b9098"/><path d="M14 46a46 46 0 0 1 10-18M106 46a46 46 0 0 0-10-18M14 74a46 46 0 0 0 10 18M106 74a46 46 0 0 1-10 18" fill="none" stroke="#7fbf9c" stroke-width="3" stroke-linecap="round"/></svg>',sub:'Pindai dengan aplikasi bank atau dompet digital',
     poin:[`Pastikan nominal ${LICENSE_PRICE_LABEL} tertera`,'Lakukan pembayaran, lalu simpan buktinya']},
 };
 for(const kartu of document.querySelectorAll('.kartu-bayar')){
@@ -159,7 +166,7 @@ for(const kartu of document.querySelectorAll('.kartu-bayar')){
 
 /* ----------------------------------------------------------- Hiasan kartu unduhan */
 const HIAS_UNDUH={
-  windows:{gambar:'unduh-laptop.webp',judul:'Versi Windows',sub:'(PC / Laptop)',
+  windows:{gambar:'unduh-laptop-bersih.webp',judul:'Versi Windows',sub:'(PC / Laptop)',
     poin:['Minimum: Windows 10 (64-bit)','Pemasangan cepat dan mudah','Mendukung offline-first']},
   android:{gambar:'unduh-hp.webp',judul:'Versi Android',sub:'(Smartphone / Tablet)',
     poin:['Minimum: Android 7.0','Tampilan menyesuaikan layar HP','Aktivasi sekali, data tersimpan di perangkat']},
@@ -277,3 +284,20 @@ formCepat?.addEventListener('submit',peristiwa=>{
   ].filter((baris,i,semua)=>baris!==''||(semua[i-1]!==''&&i>0)).join('\n');
   globalThis.open(whatsappUrl(teks,CONTACT_WHATSAPP),'_blank','noopener,noreferrer');
 });
+
+
+/* ------------------------------------------------------------ Latar bergerak (v1.5.44) */
+/* Cahaya latar ikut bergeser sedikit mengikuti arah tetikus (hanya di laptop/PC dan bila
+   perangkat tidak meminta "kurangi gerakan"). Diperbarui paling banyak sekali per frame. */
+const latarIkut=document.querySelector('.latar-gerak');
+if(latarIkut&&!geraklambat&&globalThis.matchMedia?.('(pointer: fine)')?.matches){
+  let tunda=0;
+  addEventListener('pointermove',e=>{
+    if(tunda)return;
+    tunda=requestAnimationFrame(()=>{
+      tunda=0;
+      latarIkut.style.setProperty('--mx',((e.clientX/innerWidth)*2-1).toFixed(3));
+      latarIkut.style.setProperty('--my',((e.clientY/innerHeight)*2-1).toFixed(3));
+    });
+  },{passive:true});
+}

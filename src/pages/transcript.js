@@ -1,8 +1,8 @@
 import { CLASSES } from '../data/constants.js';
 import { getTranscriptRows, saveTranscriptScores } from '../services/transcript.js';
-import { buildClassDocuments, buildSklDocument, buildSkkbDocument, buildTranscriptDocument, commitDocumentImport, documentImportTemplate, previewDocumentImport } from '../services/graduation-documents.js';
+import { buildClassDocuments, buildSklDocument, buildSkkbDocument, buildTranscriptDocument, commitDocumentImport, documentImportTemplateBytes, previewDocumentImport } from '../services/graduation-documents.js';
 import { listStudents, parseCsv } from '../services/students.js';
-import { createWorkbookBytes, readWorkbookRows } from '../services/excel.js';
+import { readWorkbookRows } from '../services/excel.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { printCurrentDocument } from '../services/print-service.js';
 import { setPrintPageSize } from './print.js';
@@ -50,10 +50,10 @@ export function renderTranscript(session,mode='input'){
   }
 
   async function downloadTemplate(){
-    const template=documentImportTemplate(session,classId);
+    /* v1.5.40: template berformat (judul, kepala, garis, kolom isian, pilihan, batas nilai). */
     await saveFile({name:`TEMPLATE-TRANSKRIP-SKL-SKKB-${classId}-${session.academicYear.replace('/','-')}.xlsx`,
       mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      data:createWorkbookBytes(template.sheetName,template.rows,{columnWidths:template.columnWidths})});
+      data:documentImportTemplateBytes(session,classId)});
   }
 
   function openImportPreview(preview,fileName){
@@ -70,11 +70,12 @@ export function renderTranscript(session,mode='input'){
 
   function drawImport(){
     refreshScope();
-    actions.innerHTML=`<button class="btn btn-light" data-template>${icon('download',16)} Download Template</button>`;
-    view.innerHTML=`<section class="card import-report-card"><div class="placeholder-icon">${icon('upload',25)}</div><h2>Import Data & Nilai TRANSKRIP-SKL-SKKB</h2><p>Template hanya meminta data yang belum ada di database: nomor surat, nomor peserta ujian, status kelulusan, predikat SKKB, dan nilai. Identitas sekolah dan siswa tidak perlu diketik ulang. Kolom mata pelajaran mengikuti Mapping aktif rombel ini.</p><p>Upload XLSX/XLS/CSV tidak langsung menyimpan. Data harus melalui Preview dan Validasi sebelum konfirmasi Simpan.</p><div class="actions"><button class="btn btn-light" data-template-inline>${icon('download',16)} Template XLSX</button><button class="btn btn-primary" data-upload>${icon('upload',16)} Upload File</button></div></section>`;
+    /* v1.5.41: tombol template ganda (atas dan di kartu) disatukan; yang tersisa berdampingan
+       dengan Upload File supaya urutannya jelas: unduh, isi, unggah. */
+    actions.innerHTML='';
+    view.innerHTML=`<section class="card import-report-card"><div class="placeholder-icon">${icon('upload',25)}</div><h2>Import Data & Nilai TRANSKRIP-SKL-SKKB</h2><p>Template hanya meminta data yang belum ada di database: nomor surat, nomor peserta ujian, status kelulusan, predikat SKKB, dan nilai. Identitas sekolah dan siswa tidak perlu diketik ulang. Kolom mata pelajaran mengikuti Mapping aktif rombel ini.</p><p>Upload XLSX/XLS/CSV tidak langsung menyimpan. Data harus melalui Preview dan Validasi sebelum konfirmasi Simpan.</p><div class="actions"><button class="btn btn-light" data-template>${icon('download',16)} Download Template</button><button class="btn btn-primary" data-upload>${icon('upload',16)} Upload File</button></div></section>`;
     const unduh=()=>downloadTemplate().catch(error=>toast(error.message,'error'));
-    actions.querySelector('[data-template]').onclick=unduh;
-    view.querySelector('[data-template-inline]').onclick=unduh;
+    view.querySelector('[data-template]').onclick=unduh;
     view.querySelector('[data-upload]').onclick=async()=>{
       try{
         const file=await pickFile({accept:'.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv'});
@@ -118,18 +119,21 @@ export function renderTranscript(session,mode='input'){
   function drawPreview(){
     const students=refreshScope();applyPageSize();actions.innerHTML='';
     if(!students.length){view.innerHTML='<section class="card empty-state"><h3>Belum ada Data Siswa</h3><p>Tambahkan siswa pada rombel ini terlebih dahulu.</p></section>';return;}
+    /* v1.5.41: lembar langsung ditampilkan untuk siswa terpilih (tanpa tombol Preview), jadi
+       Cetak dan Simpan PDF langsung aktif. */
+    if(!students.some(item=>item.id===studentId))studentId=students[0].id;
+    previewed=true;
     const pilihan=documentBuilder();
     const tabs=`<nav class="print-tabs no-print" data-tabs>${DOCUMENT_TABS.map(([id,label])=>`<button class="btn ${id===dokumen?'btn-primary':'btn-light'}" data-doc="${id}">${escapeHtml(label)}</button>`).join('')}</nav>`;
     if(bulkMode){
       view.innerHTML=`${tabs}<section class="card report-print-control bulk-print-control no-print"><span>Cetak Semua ${escapeHtml(pilihan[1])} · ${students.length} siswa</span><button class="btn btn-light" data-bulk-toggle>Kembali ke Satu Siswa</button><button class="btn btn-light" data-print>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf>${icon('download',16)} Simpan PDF</button></section>${bulkSheets()}`;
     }else{
       const lembar=previewed&&studentId?sheetFor(studentId,pilihan):'<section class="card empty-state no-print"><h3>Preview belum dibuka</h3><p>Pilih siswa lalu klik Preview untuk menampilkan lembar A4.</p></section>';
-      view.innerHTML=`${tabs}<section class="card report-print-control no-print"><div class="field compact-field"><label>Pilih Siswa</label><select class="input" data-student>${students.map(item=>`<option value="${escapeHtml(item.id)}" ${item.id===studentId?'selected':''}>${escapeHtml(item.name)} · ${escapeHtml(item.nisn||item.nis||'')}</option>`).join('')}</select></div><button class="btn btn-light" data-bulk-toggle>Semua Siswa</button><button class="btn btn-light" data-preview>${icon('file',16)} Preview</button><button class="btn btn-light" data-print ${previewed?'':'disabled'}>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf ${previewed?'':'disabled'}>${icon('download',16)} Simpan PDF</button></section>${lembar}`;
+      view.innerHTML=`${tabs}<section class="card report-print-control no-print"><div class="field compact-field"><label>Pilih Siswa</label><select class="input" data-student>${students.map(item=>`<option value="${escapeHtml(item.id)}" ${item.id===studentId?'selected':''}>${escapeHtml(item.name)} · ${escapeHtml(item.nisn||item.nis||'')}</option>`).join('')}</select></div><button class="btn btn-light" data-bulk-toggle>Semua Siswa</button><button class="btn btn-light" data-print>${icon('printer',16)} Cetak</button><button class="btn btn-primary" data-pdf>${icon('download',16)} Simpan PDF</button></section>${lembar}`;
     }
     view.querySelectorAll('[data-doc]').forEach(button=>{button.onclick=()=>{dokumen=button.dataset.doc;drawPreview();};});
     const pemilih=view.querySelector('[data-student]');
     if(pemilih)pemilih.onchange=event=>{studentId=event.target.value;previewed=false;drawPreview();};
-    view.querySelector('[data-preview]')?.addEventListener('click',()=>{previewed=true;drawPreview();});
     view.querySelector('[data-bulk-toggle]')?.addEventListener('click',()=>{bulkMode=!bulkMode;previewed=bulkMode;drawPreview();});
     view.querySelector('[data-print]')?.addEventListener('click',()=>printDocument(false));
     view.querySelector('[data-pdf]')?.addEventListener('click',()=>printDocument(true));

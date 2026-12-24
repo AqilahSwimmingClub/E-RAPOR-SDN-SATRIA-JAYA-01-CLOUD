@@ -122,12 +122,12 @@ test('STS: Isi Semua Nilai hanya mengisi STS bila mapel memakainya',()=>{
 test('STS: template Excel memuat kolom STS hanya bila dipakai, dan impornya tersimpan',()=>{
   const {sesi,siswa,mapel}=panggung(2);
   const tanpa=readWorkbookRows(assessmentTemplateWorkbook(sesi,mapel));
-  assert.ok(!tanpa[1].includes('Sumatif Tengah Semester'),'template sekolah tanpa STS tidak berubah');
+  assert.ok(!tanpa[2].includes('Sumatif Tengah Semester'),'template sekolah tanpa STS tidak berubah');
   saveAssessmentSettings(sesi,mapel,{formative:20,daily:20,practice:20,scopeSummative:10,midSummative:10,semesterSummative:20,kktp:75});
   const rows=readWorkbookRows(assessmentTemplateWorkbook(sesi,mapel));
-  const kolom=rows[1].indexOf('Sumatif Tengah Semester');
-  assert.ok(kolom>rows[1].indexOf('Sumatif LM5')&&kolom<rows[1].indexOf('Sumatif Akhir Semester'),'STS di antara LM5 dan Sumatif Akhir');
-  rows.slice(2).forEach((row,i)=>{row[kolom]=70+i;});
+  const kolom=rows[2].indexOf('Sumatif Tengah Semester');
+  assert.ok(kolom>rows[2].indexOf('Sumatif LM5')&&kolom<rows[2].indexOf('Sumatif Akhir Semester'),'STS di antara LM5 dan Sumatif Akhir');
+  rows.slice(3).forEach((row,i)=>{row[kolom]=70+i;});
   const preview=previewAssessmentImport(sesi,mapel,createWorkbookBytes('Nilai',rows));
   commitAssessmentImport(sesi,preview);
   const sheet=getAssessmentSheet(sesi,mapel,'midSummative');
@@ -138,7 +138,7 @@ test('STS: template Excel memuat kolom STS hanya bila dipakai, dan impornya ters
 test('STS: judul kolom pendek STS / PTS juga dikenali saat impor',()=>{
   const {sesi,siswa,mapel}=panggung();
   const rows=readWorkbookRows(assessmentTemplateWorkbook(sesi,mapel));
-  rows[1].splice(rows[1].length-1,0,'PTS');rows.slice(2).forEach(row=>row.splice(row.length-1,0,88));
+  rows[2].splice(rows[2].length-1,0,'PTS');rows.slice(3).forEach(row=>row.splice(row.length-1,0,88));
   commitAssessmentImport(sesi,previewAssessmentImport(sesi,mapel,createWorkbookBytes('Nilai',rows)));
   assert.equal(getAssessmentSheet(sesi,mapel,'midSummative').rows[0].score,88);
   assert.equal(siswa.length,1);

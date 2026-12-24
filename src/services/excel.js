@@ -57,14 +57,14 @@ export function createWorkbookBytes(sheetName,rows,{columnWidths=[],textColumns=
 const xmlAman=value=>String(value??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'')
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function hurufKolom(index){let n=index+1,s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
-const GAYA={judul:1,keterangan:2,kepala:3,tengah:4,teks:5,isian:6,samar:7};
+const GAYA={judul:1,keterangan:2,kepala:3,tengah:4,teks:5,isian:6,samar:7,isianTeks:8,tidakBerlaku:9,isianPanjang:10,teksPanjang:11};
 const STYLES_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF595959"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF808080"/><name val="Calibri"/></font></fonts>
-<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4F81BD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF4F81BD"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="8">
+<cellXfs count="12">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
@@ -73,6 +73,10 @@ const STYLES_XML=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="49" fontId="4" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>
+<xf numFmtId="49" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -81,20 +85,20 @@ function selXml(alamat,nilai,gaya,teks=false){
   if(!teks&&typeof nilai==='number'&&Number.isFinite(nilai))return `<c r="${alamat}" s="${gaya}"><v>${nilai}</v></c>`;
   return `<c r="${alamat}" s="${gaya}" t="inlineStr"><is><t xml:space="preserve">${xmlAman(nilai)}</t></is></c>`;
 }
-function lembarXml({kolom,barisXml,akhir,terakhir,BARIS_KEPALA,akhirTampak,validasi='',beku=true,gabung=true}){
+function lembarXml({kolom,barisXml,akhir,terakhir,BARIS_KEPALA,akhirTampak,validasi='',beku=true,gabung=true,bekuKolom=0,lanskap=false}){
   const cols=kolom.map((k,i)=>`<col min="${i+1}" max="${i+1}" width="${k.lebar||12}" customWidth="1"${k.tersembunyi?' hidden="1"':''}${k.teks?' style="5"':''}/>`).join('');
   const kolomAktif=hurufKolom(Math.max(0,kolom.findIndex(k=>k.isian)));
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<dimension ref="A1:${akhir}${terakhir}"/>
-<sheetViews><sheetView workbookViewId="0">${beku?`<pane ySplit="${BARIS_KEPALA}" topLeftCell="A${BARIS_KEPALA+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${kolomAktif}${BARIS_KEPALA+1}" sqref="${kolomAktif}${BARIS_KEPALA+1}"/>`:''}</sheetView></sheetViews>
+${lanskap?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':''}<dimension ref="A1:${akhir}${terakhir}"/>
+<sheetViews><sheetView workbookViewId="0">${beku&&bekuKolom?`<pane xSplit="${bekuKolom}" ySplit="${BARIS_KEPALA}" topLeftCell="${hurufKolom(bekuKolom)}${BARIS_KEPALA+1}" activePane="bottomRight" state="frozen"/><selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="${kolomAktif}${BARIS_KEPALA+1}" sqref="${kolomAktif}${BARIS_KEPALA+1}"/>`:beku?`<pane ySplit="${BARIS_KEPALA}" topLeftCell="A${BARIS_KEPALA+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="${kolomAktif}${BARIS_KEPALA+1}" sqref="${kolomAktif}${BARIS_KEPALA+1}"/>`:''}</sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="15"/>
 <cols>${cols}</cols>
 <sheetData>${barisXml.join('')}</sheetData>
 ${gabung?`<mergeCells count="2"><mergeCell ref="A1:${akhirTampak}1"/><mergeCell ref="A2:${akhirTampak}2"/></mergeCells>`:''}
 ${validasi}
 <pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>
-<pageSetup paperSize="9" orientation="portrait"/>
+${lanskap?'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>':'<pageSetup paperSize="9" orientation="portrait"/>'}
 </worksheet>`;
 }
 /* kolom.pilihan  -> daftar pilihan (dropdown) pada sel isian;
@@ -109,11 +113,18 @@ export function createTemplateWorkbookBytes(lembar){
   barisXml.push(`<row r="${BARIS_KEPALA}" ht="${lembar.tinggiKepala||30}" customHeight="1">${kolom.map((k,i)=>selXml(`${hurufKolom(i)}${BARIS_KEPALA}`,k.judul,GAYA.kepala,true)).join('')}</row>`);
   (lembar.baris||[]).forEach((isi,n)=>{
     const r=BARIS_KEPALA+1+n;
-    barisXml.push(`<row r="${r}" ht="20" customHeight="1">${kolom.map((k,i)=>{
+    /* v1.5.43: kolom "panjang" (mis. kalimat TP) rata kiri dan dibungkus; tinggi baris dihitung
+       dari teks terpanjang supaya kalimat tidak terpotong di layar maupun saat dicetak. */
+    const tinggi=kolom.reduce((maks,k,i)=>k.panjang?Math.max(maks,15*Math.ceil(String(isi[i]??'').length/Math.max(8,(k.lebar||12)*1.15))+5):maks,20);
+    barisXml.push(`<row r="${r}" ht="${tinggi}" customHeight="1">${kolom.map((k,i)=>{
       const alamat=`${hurufKolom(i)}${r}`;
       if(typeof k.rumus==='function')return `<c r="${alamat}" s="${GAYA.tengah}" t="str"><f>${xmlAman(k.rumus(r))}</f></c>`;
-      const gaya=k.isian?GAYA.isian:k.tersembunyi?GAYA.samar:k.rata==='tengah'?GAYA.tengah:GAYA.teks;
-      return selXml(alamat,isi[i],gaya,Boolean(k.teks||k.tersembunyi));
+      /* Sel yang tidak berlaku untuk baris ini (mis. mapel agama lain) diberi abu-abu tanpa isi. */
+      if(typeof lembar.tidakBerlaku==='function'&&lembar.tidakBerlaku(n,i))return `<c r="${alamat}" s="${GAYA.tidakBerlaku}"/>`;
+      /* v1.5.40: kolom isian bertipe teks (nomor dokumen) tetap berformat teks "@" supaya nomor
+         panjang yang diketik guru tidak berubah menjadi 1,23E+10 dan nol di depan tidak hilang. */
+      const gaya=k.panjang?(k.isian?GAYA.isianPanjang:GAYA.teksPanjang):k.isian?(k.teks?GAYA.isianTeks:GAYA.isian):k.tersembunyi?GAYA.samar:k.rata==='tengah'?GAYA.tengah:GAYA.teks;
+      return selXml(alamat,isi[i],gaya,Boolean(k.teks||k.tersembunyi||k.panjang));
     }).join('')}</row>`);
   });
   const terakhir=Math.max(BARIS_KEPALA,BARIS_KEPALA+(lembar.baris||[]).length);
@@ -121,12 +132,17 @@ export function createTemplateWorkbookBytes(lembar){
   const v=lembar.validasiAngka;
   if(v&&terakhir>BARIS_KEPALA){const h=hurufKolom(v.kolom);aturan.push(`<dataValidation type="decimal" allowBlank="1" showErrorMessage="1" errorTitle="Nilai tidak valid" error="Isi nilai ${v.min} sampai ${v.max}." sqref="${h}${BARIS_KEPALA+1}:${h}${terakhir}"><formula1>${v.min}</formula1><formula2>${v.max}</formula2></dataValidation>`);}
   kolom.forEach((k,i)=>{
+    if(!k.angka||terakhir<=BARIS_KEPALA)return;
+    const h=hurufKolom(i);
+    aturan.push(`<dataValidation type="decimal" allowBlank="1" showErrorMessage="1" errorTitle="Nilai tidak valid" error="Isi angka ${k.angka.min} sampai ${k.angka.max}." sqref="${h}${BARIS_KEPALA+1}:${h}${terakhir}"><formula1>${k.angka.min}</formula1><formula2>${k.angka.max}</formula2></dataValidation>`);
+  });
+  kolom.forEach((k,i)=>{
     if(!Array.isArray(k.pilihan)||!k.pilihan.length||terakhir<=BARIS_KEPALA)return;
     const h=hurufKolom(i);
     aturan.push(`<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pilihan tidak valid" error="Pilih: ${xmlAman(k.pilihan.join(' / '))}." sqref="${h}${BARIS_KEPALA+1}:${h}${terakhir}"><formula1>"${xmlAman(k.pilihan.join(','))}"</formula1></dataValidation>`);
   });
   const validasi=aturan.length?`<dataValidations count="${aturan.length}">${aturan.join('')}</dataValidations>`:'';
-  const lembarSatu=lembarXml({kolom,barisXml,akhir,terakhir,BARIS_KEPALA,akhirTampak,validasi});
+  const lembarSatu=lembarXml({kolom,barisXml,akhir,terakhir,BARIS_KEPALA,akhirTampak,validasi,bekuKolom:Number(lembar.bekuKolom)||0,lanskap:lembar.lanskap===true});
   const namaAman=nama=>xmlAman(String(nama||'Data').replace(/[\\/?*[\]:]/g,' ').slice(0,31));
   const lampiran=lembar.lampiran||null;
   let lembarDua=null;

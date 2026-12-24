@@ -1,5 +1,6 @@
 import { CLASSES, currentSemesterLabel } from '../data/constants.js';
 import { loadDb, updateDb } from './storage.js';
+import { normalizeMappingOrder } from './mapping.js';
 
 function clone(value){return JSON.parse(JSON.stringify(value));}
 function clean(value,max=180){return String(value??'').trim().replace(/\s+/g,' ').slice(0,max);}
@@ -45,14 +46,38 @@ export function copyAcademicYearData(session,{fromAcademicYear,toAcademicYear}){
   updateDb(db=>{const collections=['subjectMappings','assessmentSettings','learningObjectives'];['Ganjil','Genap'].forEach(name=>{const fromSemester=`${name} ${fromAcademicYear}`,toSemester=`${name} ${toAcademicYear}`,fromPrefix=`${fromAcademicYear}|${fromSemester}|`,toPrefix=`${toAcademicYear}|${toSemester}|`;collections.forEach(collection=>{Object.entries(db[collection]||{}).filter(([recordKey])=>recordKey.startsWith(fromPrefix)).forEach(([recordKey,record])=>{const targetKey=`${toPrefix}${recordKey.slice(fromPrefix.length)}`;if(Object.hasOwn(db[collection],targetKey)){counts.skipped+=1;return;}db[collection][targetKey]=collection==='subjectMappings'?clone(record):{...clone(record),academicYear:toAcademicYear,semester:toSemester,updatedAt:new Date().toISOString()};counts[collection]+=1;});});});return db;});return {...counts,copiedMappings:counts.subjectMappings,copiedAssessmentSettings:counts.assessmentSettings,copiedLearningObjectives:counts.learningObjectives};
 }
 
+/* v1.5.36 - permintaan pemilik: Kelompok A (Wajib) / B (Pilihan) dapat diatur Admin, misalnya
+   Bahasa Sunda yang diwajibkan Pemda atau Bahasa Inggris yang menjadi wajib. Kelompok hanya
+   LABEL penggolongan: urutan Mapping, Cetak Rapor, Leger, Transkrip, dan kiriman Dapodik tidak
+   membacanya. Satu-satunya pembaca lain adalah penataan Mapping lama yang nomornya masih kembar
+   per kelompok; karena itu Mapping semacam itu dirapikan DULU dengan kelompok lamanya, baru
+   kelompoknya diganti, sehingga urutan mapel tidak bergeser sedikit pun. */
+export const LABEL_KELOMPOK=Object.freeze({A:'Kelompok Mata Pelajaran Wajib',B:'Kelompok Mata Pelajaran Pilihan'});
+function gantiKelompok(daftar,subjectId,group){
+  if(!Array.isArray(daftar))return daftar;
+  const rapi=normalizeMappingOrder(daftar);
+  const item=rapi.find(subject=>subject.id===subjectId);
+  if(!item)return daftar;
+  item.group=group;item.groupLabel=LABEL_KELOMPOK[group];
+  return rapi;
+}
 export function updateReferenceSubject(session,subjectId,input){
   assertAdmin(session);const name=clean(input?.name,180);if(!name)throw new Error('Nama mata pelajaran wajib diisi.');let saved;
+  const adaKelompok=input&&input.group!==undefined&&input.group!==null&&input.group!=='';
+  const group=adaKelompok?String(input.group).trim().toUpperCase():null;
+  if(adaKelompok&&!Object.hasOwn(LABEL_KELOMPOK,group))throw new Error('Kelompok mata pelajaran harus A atau B.');
   updateDb(db=>{
     const subjects=db.masterData.references.subjects;const index=subjects.findIndex(item=>item.id===subjectId);
     if(index<0)throw new Error('Mata pelajaran tidak ditemukan pada master.');
     if(subjects.some(item=>item.id!==subjectId&&item.name.toLowerCase()===name.toLowerCase()))throw new Error(`Mata pelajaran ${name} sudah tersedia.`);
-    saved={...subjects[index],name,updatedAt:new Date().toISOString()};subjects[index]=saved;
+    const ubahKelompok=adaKelompok&&subjects[index].group!==group;
+    saved={...subjects[index],name,...(ubahKelompok?{group,groupLabel:LABEL_KELOMPOK[group]}:{}),updatedAt:new Date().toISOString()};subjects[index]=saved;
     Object.values(db.subjectMappings||{}).forEach(mapping=>{if(!Array.isArray(mapping))return;const item=mapping.find(subject=>subject.id===subjectId);if(item)item.name=name;});
+    if(ubahKelompok){
+      db.masterData.references.subjects=gantiKelompok(subjects,subjectId,group);
+      saved=db.masterData.references.subjects.find(item=>item.id===subjectId);
+      for(const [key,mapping] of Object.entries(db.subjectMappings||{}))db.subjectMappings[key]=gantiKelompok(mapping,subjectId,group);
+    }
     return db;
   });return clone(saved);
 }

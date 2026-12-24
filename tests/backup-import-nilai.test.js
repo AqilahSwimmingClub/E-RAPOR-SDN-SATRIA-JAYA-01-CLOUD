@@ -187,14 +187,15 @@ test('Backup rilis lama tanpa koleksi baru tetap dapat direstore',()=>{
 test('9-10. Template nilai berisi seluruh siswa rombel aktif beserta nilai yang sudah ada',()=>{
   const {session,islam,kristen}=siapkanData();
   const rows=templateRows(session,'mtk');
-  assert.deepEqual(rows[1],ASSESSMENT_HEADERS,'format kolom template nilai');
-  assert.equal(rows.length,4,'baris info + header + 2 siswa');
-  assert.match(rows[0].join(' | '),/Tahun Pelajaran: .*Semester: .*Rombel: 5B.*Mapel: Matematika.*Mapel ID: mtk/,'informasi scope tertulis di berkas');
+  /* v1.5.43: template berformat = baris judul, baris keterangan (info scope), header, data. */
+  assert.deepEqual(rows[2],ASSESSMENT_HEADERS,'format kolom template nilai');
+  assert.equal(rows.length,5,'judul + info + header + 2 siswa');
+  assert.match(rows[1].join(' | '),/Tahun Pelajaran: .*Semester: .*Rombel: 5B.*Mapel: Matematika.*Mapel ID: mtk/,'informasi scope tertulis di berkas');
   const barisIslam=barisSiswa(rows,islam.id);
   assert.equal(barisIslam[KOL.formative],80,'nilai Formatif yang sudah ada ikut terisi');
   assert.equal(barisIslam[KOL.daily],90,'nilai Harian yang sudah ada ikut terisi');
   assert.equal(barisIslam[KOL.practice],'','komponen yang belum dinilai tetap kosong');
-  assert.deepEqual(rows[1].slice(6,11),['Sumatif LM1','Sumatif LM2','Sumatif LM3','Sumatif LM4','Sumatif LM5'],'Sumatif Lingkup Materi dipecah per bab');
+  assert.deepEqual(rows[2].slice(6,11),['Sumatif LM1','Sumatif LM2','Sumatif LM3','Sumatif LM4','Sumatif LM5'],'Sumatif Lingkup Materi dipecah per bab');
   const barisKristen=barisSiswa(rows,kristen.id);
   assert.equal(barisKristen[KOL.formative],70);
 });
@@ -204,8 +205,8 @@ test('11. Rombel tanpa siswa menghasilkan template nilai berisi header saja',()=
   const session=guru('5B');
   aktifkan(session,['mtk']);
   const rows=templateRows(session,'mtk');
-  assert.equal(rows.length,2,'baris info + header');
-  assert.deepEqual(rows[1],ASSESSMENT_HEADERS);
+  assert.equal(rows.length,3,'judul + info + header');
+  assert.deepEqual(rows[2],ASSESSMENT_HEADERS);
 });
 
 test('12. Round-trip template nilai tidak mengubah nilai dan tidak menggandakan record',()=>{
@@ -246,7 +247,7 @@ test('15. Import nilai seluruh siswa sekaligus berhasil',()=>{
   const daftar=[];
   for(let index=1;index<=33;index+=1)daftar.push(siswa(session,String(index).padStart(2,'0')));
   const rows=templateRows(session,'mtk');
-  rows.slice(2).forEach(row=>{row[KOL.formative]=80;row[KOL.daily]=81;row[KOL.practice]=82;row[KOL.lm1]=83;row[KOL.lm2]=85;row[KOL.semesterSummative]=84;});
+  rows.slice(3).forEach(row=>{row[KOL.formative]=80;row[KOL.daily]=81;row[KOL.practice]=82;row[KOL.lm1]=83;row[KOL.lm2]=85;row[KOL.semesterSummative]=84;});
   const preview=importRows(session,'mtk',rows);
   assert.equal(preview.rows.length,33);
   /* Template mapel tanpa Sumatif Tengah Semester (opsional) hanya memuat lima komponen wajib. */
@@ -306,11 +307,11 @@ test('19. Berkas mapel, rombel, semester, atau tahun lain ditolak',()=>{
   const {session}=siapkanData();
   const rows=templateRows(session,'mtk');
   assert.throws(()=>importRows(session,'agama',rows),/milik mata pelajaran mtk/);
-  const rombelLain=rows.map(row=>[...row]);rombelLain[0]=rombelLain[0].map(cell=>String(cell).replace('Rombel: 5B','Rombel: 5C'));
+  const rombelLain=rows.map(row=>[...row]);rombelLain[1]=rombelLain[1].map(cell=>String(cell).replace('Rombel: 5B','Rombel: 5C'));
   assert.throws(()=>importRows(session,'mtk',rombelLain),/milik rombel 5C/);
-  const tahunLain=rows.map(row=>[...row]);tahunLain[0]=tahunLain[0].map(cell=>String(cell).replace(`Tahun Pelajaran: ${ACADEMIC_YEAR}`,'Tahun Pelajaran: 2020/2021'));
+  const tahunLain=rows.map(row=>[...row]);tahunLain[1]=tahunLain[1].map(cell=>String(cell).replace(`Tahun Pelajaran: ${ACADEMIC_YEAR}`,'Tahun Pelajaran: 2020/2021'));
   assert.throws(()=>importRows(session,'mtk',tahunLain),/tahun pelajaran 2020\/2021/);
-  const semesterLain=rows.map(row=>[...row]);semesterLain[0]=semesterLain[0].map(cell=>String(cell).replace(`Semester: Ganjil ${ACADEMIC_YEAR}`,`Semester: Genap ${ACADEMIC_YEAR}`));
+  const semesterLain=rows.map(row=>[...row]);semesterLain[1]=semesterLain[1].map(cell=>String(cell).replace(`Semester: Ganjil ${ACADEMIC_YEAR}`,`Semester: Genap ${ACADEMIC_YEAR}`));
   assert.throws(()=>importRows(session,'mtk',semesterLain),/milik Genap/);
 });
 
@@ -318,8 +319,8 @@ test('Nilai tidak wajar dan siswa asing ditolak dengan alasan yang jelas',()=>{
   const {session}=siapkanData();
   const rows=templateRows(session,'mtk');
   const rusak=rows.map(row=>[...row]);
-  rusak[2][KOL.formative]='abc';
-  rusak[3][KOL.daily]=150;
+  rusak[3][KOL.formative]='abc';
+  rusak[4][KOL.daily]=150;
   rusak.push(['NIS-ASING','NISN-ASING','Siswa Asing','','','','','','','','','','']);
   const preview=importRows(session,'mtk',rusak);
   assert.equal(preview.canCommit,false);

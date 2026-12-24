@@ -1,5 +1,5 @@
 import { ASSESSMENT_TYPES, MID_SUMMATIVE_TYPE, SCOPE_SUMMATIVE_PARTS, SCOPE_SUMMATIVE_TYPE, getAssessmentSettings, getAssessmentSheet, saveAssessmentScores, scopeSummativeAverage, sumatifTengahDipakai } from './assessment.js';
-import { createWorkbookBytes, readWorkbookRows, SEL_RUMUS_TANPA_NILAI } from './excel.js';
+import { createTemplateWorkbookBytes, readWorkbookRows, SEL_RUMUS_TANPA_NILAI } from './excel.js';
 import { listStudents } from './students.js';
 import { requireActiveSubject } from './subjects.js';
 
@@ -66,7 +66,22 @@ export function assessmentTemplateWorkbook(session,subjectId){
     }),
     student.id,
   ]);
-  return createWorkbookBytes('Nilai',[infoRow(session,subject),denganSts?ASSESSMENT_HEADERS_STS:ASSESSMENT_HEADERS,...rows],{columnWidths:denganSts?[14,18,30,12,12,12,10,10,10,10,10,14,18,38]:[14,18,30,12,12,12,10,10,10,10,10,18,38]});
+  /* v1.5.43: template berformat. Baris keterangan memuat informasi pengunci berkas (tahun,
+     semester, rombel, mapel) dengan pemisah " | " seperti dulu, lalu petunjuk pengisian. */
+  const kepala=denganSts?ASSESSMENT_HEADERS_STS:ASSESSMENT_HEADERS;
+  const kolom=kepala.map((judul,i)=>{
+    if(i===0)return {judul,lebar:13,teks:true};
+    if(i===1)return {judul,lebar:15,teks:true};
+    if(i===2)return {judul,lebar:32};
+    if(judul===ASSESSMENT_ID_HEADER)return {judul,lebar:20,tersembunyi:true};
+    return {judul,lebar:/^Sumatif LM/i.test(judul)?10:13,isian:true,angka:{min:0,max:100}};
+  });
+  return createTemplateWorkbookBytes({
+    nama:'Nilai',
+    judul:`FORMAT IMPORT NILAI PENILAIAN ${String(subject.name).toUpperCase().replace(/,/g,'')} - KELAS ${session.classId}`,
+    keterangan:`${infoRow(session,subject).join(' | ')} | Isi nilai 0-100 pada kolom kuning. Sel kosong tidak mengubah nilai lama. Jangan mengubah kolom tersembunyi ID Sistem.`,
+    tinggiKepala:44,bekuKolom:3,lanskap:true,kolom,baris:rows
+  });
 }
 
 export function assessmentTemplateFilename(session,subjectId){
@@ -75,8 +90,11 @@ export function assessmentTemplateFilename(session,subjectId){
   return `TEMPLATE-NILAI-${bersih(session.classId)}-${bersih(subject.name)}-${bersih(String(session.semester).split(' ')[0])}-${bersih(session.academicYear)}.xlsx`;
 }
 
+/* Baris informasi dibaca dari semua baris di atas kepala tabel: berkas lama menaruhnya di baris 1,
+   template berformat (v1.5.43) menaruhnya di baris keterangan (baris 2). */
 function bacaInfo(rows){
-  const gabungan=(rows[0]||[]).map(normalize).join(' | ');
+  const kepala=cariHeader(rows);
+  const gabungan=(kepala>0?rows.slice(0,kepala):rows.slice(0,1)).flat().map(normalize).join(' | ');
   const ambil=label=>{const cocok=new RegExp(`${label}\\s*:\\s*([^|]+)`,'i').exec(gabungan);return cocok?cocok[1].trim():'';};
   return {academicYear:ambil('Tahun Pelajaran'),semester:ambil('Semester'),classId:ambil('Rombel'),subjectId:ambil('Mapel ID'),ada:Boolean(gabungan.trim())};
 }

@@ -12,7 +12,11 @@ function useMemoryStorage(){simpanan=new Map();pasangStorage();}
 function bukaUlang(){const isi=simpanan.get(storageKey());simpanan=new Map([[storageKey(),isi]]);pasangStorage();}
 const guru=(classId='5B')=>({role:'teacher',classId,academicYear:ACADEMIC_YEAR,semester:`Ganjil ${ACADEMIC_YEAR}`});
 function siswa(session,suffix,extra={}){return createStudent(session,{classId:session.classId,nis:`2223${suffix}`,nisn:`3157${suffix}`,name:`Siswa ${suffix}`,gender:'L',religion:'Islam',birthPlace:'Bekasi',birthDate:'2015-01-02',parentName:'Orang Tua',phone:'0812',address:'Kp. Gebang',photo:'',...extra});}
-const templateRows=(session,classId)=>readWorkbookRows(studentTemplateWorkbook(session,{classId}));
+/* v1.5.43: template berformat diawali baris judul + keterangan dan diakhiri baris kosong untuk
+   siswa baru. Test di berkas ini memeriksa isi tabel, jadi dimulai dari baris kepala dan baris
+   kosong dibuang. Berkas utuhnya diuji impor apa adanya di tests/template-excel-rapi.test.js. */
+const tabelSaja=rows=>{const i=rows.findIndex(row=>row[0]==='NIS'&&row[1]==='NISN');return rows.slice(Math.max(0,i)).filter(row=>row.some(cell=>String(cell??'').trim()!==''));};
+const templateRows=(session,classId)=>tabelSaja(readWorkbookRows(studentTemplateWorkbook(session,{classId})));
 const importKembali=(session,rows,classId='5B')=>previewStudentWorkbookImport(session,createWorkbookBytes('Data Siswa',rows),{classId});
 
 /* --------------------------------------------------------------- 1-3. Template unduhan */
