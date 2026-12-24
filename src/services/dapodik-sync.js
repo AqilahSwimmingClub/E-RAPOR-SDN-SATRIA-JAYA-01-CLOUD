@@ -235,6 +235,7 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
   const namaRombelDapodik=new Map((dataset.classes||[]).map(kelas=>[kelas.dapodikId,clean(kelas.name,40)]));
   const students=[];
   const tersentuh=new Set();
+  const bedaRombelDapodik=[];
 
   for(const remote of dataset.students||[]){
     const classId=rombel.get(remote.classDapodikId)||'';
@@ -260,9 +261,20 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
       students.push(row({...dasar,action:'create',localId:'',matchedBy:'none',reason:''}));
       continue;
     }
-    const berubah=differs(cocok.student,remote,classId);
-    students.push(row({...dasar,action:berubah?'update':'unchanged',localId:cocok.student.id,matchedBy:cocok.kind,reason:''}));
+    /* v1.5.37 - permintaan pemilik: siswa yang SUDAH ADA di rapor tidak pernah dipindah rombel
+       oleh Tarik Data. Rombel di Dapodik bisa keliru (mis. tercatat 5D padahal belajar di 5B),
+       dan nilai/deskripsi tersimpan per rombel, sehingga pemindahan membuat data rapornya hilang
+       dari kelas aslinya. Siswa tetap di rombel rapor; biodata lain tetap diperbarui. Pindah rombel
+       yang memang benar dilakukan Admin lewat Edit Data Siswa. */
+    const rombelLokal=clean(cocok.student.classId,4);
+    const bedaRombel=CLASSES.includes(rombelLokal)&&rombelLokal!==classId;
+    const tetap=bedaRombel?rombelLokal:classId;
+    if(bedaRombel)bedaRombelDapodik.push({nama:dasar.name,rapor:rombelLokal,dapodik:classId});
+    const berubah=differs(cocok.student,remote,tetap);
+    students.push(row({...dasar,classId:tetap,...(bedaRombel?{rombelDapodik:classId}:{}),action:berubah?'update':'unchanged',localId:cocok.student.id,matchedBy:cocok.kind,
+      reason:bedaRombel?`Di Dapodik tercatat di rombel ${classId}. Tetap di ${rombelLokal} sesuai rapor; nilai dan deskripsi tidak berpindah.`:''}));
   }
+  if(bedaRombelDapodik.length)peringatan.push(`${bedaRombelDapodik.length} siswa tercatat di rombel berbeda pada Dapodik (${bedaRombelDapodik.slice(0,5).map(item=>`${item.nama}: rapor ${item.rapor}, Dapodik ${item.dapodik}`).join('; ')}${bedaRombelDapodik.length>5?'; ...':''}). Siswa tersebut TETAP di rombel rapor beserta nilainya. Bila rombel Dapodik yang benar, pindahkan lewat Edit Data Siswa.`);
 
   /* Hanya record asal Dapodik yang boleh diarsipkan. Siswa manual dan record lama tanpa origin
      tidak pernah hilang hanya karena tidak muncul pada respons Dapodik. */
