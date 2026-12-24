@@ -1234,7 +1234,8 @@ body{font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-
 .hb-foto{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 78%;
   animation:hb-zoom 40s ease-in-out infinite alternate}
 @keyframes hb-zoom{from{transform:scale(1.02)}to{transform:scale(1.1) translateX(-1.5%)}}
-.hb-digital{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;pointer-events:none}
+.hb-digital{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 30%,#000 50%);mask-image:linear-gradient(90deg,transparent 30%,#000 50%)}
+@media(max-width:819px){.hb-digital{-webkit-mask-image:linear-gradient(180deg,transparent 52%,#000 60%);mask-image:linear-gradient(180deg,transparent 52%,#000 60%)}}
 .hb-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(ellipse 46% 52% at 16% 34%,rgba(251,251,248,.9) 0%,rgba(251,251,248,.72) 45%,rgba(251,251,248,0) 80%),
     linear-gradient(180deg,rgba(251,251,248,.85) 0,rgba(251,251,248,0) 130px)}

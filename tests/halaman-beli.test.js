@@ -664,6 +664,11 @@ test('33a. Beranda Alam Digital: gambar sekolah, lapisan digital, dan tautan yan
   const skrip=read('public/beli/latar-digital.js');
   assert.match(skrip,/prefers-reduced-motion: reduce/,'lapisan digital diam saat kurangi gerakan');
   assert.match(skrip,/document\.hidden/,'berhenti saat tab disembunyikan');
+  /* v1.5.47: pilihan pemilik "burung saja" bergaya anime, digambar sendiri (tanpa pustaka 3D). */
+  assert.match(skrip,/function burung\(/,'burung gaya anime digambar di kanvas');
+  for(const luar of ['three','VANTA','import '])
+    assert.equal(skrip.includes(luar),false,`burung tidak memakai ${luar}`);
+  assert.match(read('public/beli/beli.css'),/\.hb-digital\{[^}]*mask-image:linear-gradient\(90deg,transparent 30%/,'burung memudar sebelum menutupi judul');
   for(const jejak of ['fetch(','XMLHttpRequest','localStorage','location.'])
     assert.equal(skrip.includes(jejak),false,`lapisan digital tidak memakai ${jejak}`);
   const gaya=read('public/beli/beli.css');

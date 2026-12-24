@@ -1,53 +1,96 @@
-/* Lapisan "digital" di atas ilustrasi Beranda toko Djawas Tech (v1.5.45).
+/* Burung gaya anime di atas ilustrasi Beranda toko Djawas Tech (v1.5.47, pilihan pemilik).
 
-   Hanya hiasan: titik cahaya yang naik pelan, garis jaringan tipis di antaranya, dan sapuan
-   cahaya. Digambar dengan canvas 2D di bagian kanan gambar supaya tulisan di kiri tetap
-   bersih. Berkas ini tidak menyentuh formulir, pembayaran, maupun data apa pun.
+   Hanya hiasan: kawanan burung bersiluet ramping (sayap bersiku, ujung runcing berbulu,
+   ekor bercabang) yang mengepak lalu melayang, terbang dari kanan ke kiri. Burung yang jauh
+   lebih kecil dan warnanya memudar ke warna langit. Sisi kiri kanvas dipudarkan lewat CSS
+   (mask) supaya burung tidak pernah menutupi judul; di HP (tulisan selebar layar) burung
+   terbang di bawah tombol, di atas atap sekolah. Digambar dengan canvas 2D tanpa pustaka
+   luar; berkas ini tidak menyentuh formulir, pembayaran, maupun data apa pun.
 
    Hemat daya: gambar berhenti saat Beranda tidak tampil, saat kanvas tergulir keluar layar,
    atau saat tab disembunyikan. Bila perangkat meminta "kurangi gerakan", hanya satu bingkai
-   diam yang digambar. */
+   diam (burung melayang) yang digambar. */
 
 const kanvas=document.querySelector('#latar-digital');
 const konteks=kanvas?.getContext?.('2d');
 
 if(kanvas&&konteks){
   const diam=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  const rasio=Math.min(globalThis.devicePixelRatio||1,1.5);
-  let lebar=0,tinggi=0,titik=[],terlihat=true,berjalan=false;
+  const rasio=Math.min(globalThis.devicePixelRatio||1,2);
+  const WARNA=[30,62,52], LANGIT=[196,222,226];
+  let lebar=0,tinggi=0,kawanan=[],terlihat=true,berjalan=false;
   const acak=(a,b)=>a+Math.random()*(b-a);
+
+  function buatKawanan(awal){
+    const jauh=Math.random();
+    const skala=(1-jauh)+.35;
+    const anggota=[];
+    const jumlah=Math.round(acak(3,7));
+    for(let i=0;i<jumlah;i++)anggota.push({
+      dx:i*acak(26,40)*skala,
+      dy:(i%2?1:-1)*Math.ceil(i/2)*acak(10,18)*skala+acak(-6,6),
+      fase:acak(0,6.28),frek:acak(.0075,.0095),ayun:acak(0,6.28)});
+    const m=jauh*.55;
+    return {x:awal?acak(lebar*.3,lebar*1.1):lebar+acak(60,260),y:lebar<820?acak(tinggi*.6,tinggi*.76):acak(tinggi*.08,tinggi*.45),
+      skala,jauh,kec:acak(.55,1)*skala,anggota,gelombang:acak(0,6.28),
+      isi:`rgb(${WARNA.map((c,i)=>Math.round(c+(LANGIT[i]-c)*m)).join(',')})`};
+  }
 
   function ukur(){
     lebar=kanvas.clientWidth;tinggi=kanvas.clientHeight;
     if(!lebar||!tinggi)return false;
     kanvas.width=Math.round(lebar*rasio);kanvas.height=Math.round(tinggi*rasio);
     konteks.setTransform(rasio,0,0,rasio,0,0);
-    const jumlah=Math.min(lebar<700?55:130,Math.round(lebar*tinggi/9000));
-    titik=Array.from({length:jumlah},()=>({x:acak(lebar*.35,lebar),y:acak(0,tinggi),r:acak(.6,2.2),v:acak(.08,.35),f:acak(0,6.28)}));
+    if(!kawanan.length)kawanan=Array.from({length:lebar<700?3:4},()=>buatKawanan(true));
     return true;
   }
 
-  function gambar(waktu){
+  /* Satu sayap. arah -1 kiri, 1 kanan; kepak 1 (atas) .. -1 (bawah). */
+  function sayap(s,arah,kepak){
+    const B=30*s;
+    const sikuX=arah*B*.4, sikuY=-kepak*8*s-2*s;
+    const ujungX=arah*B+3*s, ujungY=-kepak*15*s+(kepak<0?3*s:0);
+    konteks.moveTo(0,0);konteks.lineTo(arah*1.5*s,-.8*s);
+    konteks.quadraticCurveTo(arah*B*.18,sikuY-2.6*s,sikuX,sikuY-1.4*s);
+    konteks.quadraticCurveTo(arah*B*.75,sikuY+(ujungY-sikuY)*.55-2.4*s,ujungX,ujungY);
+    const dx=sikuX-ujungX, dy=(sikuY+2.6*s)-ujungY;
+    for(const t of [.1,.19,.28]){
+      const px=ujungX+dx*t, py=ujungY+dy*t;
+      konteks.lineTo(px+2.2*s,py+1.6*s);konteks.lineTo(px+.3*s,py+.2*s);
+    }
+    konteks.quadraticCurveTo(arah*B*.42,sikuY+3.4*s,arah*2*s,2.4*s);
+    konteks.lineTo(-1.5*s,2.4*s);konteks.closePath();
+  }
+  function burung(x,y,s,kepak,isi,miring){
+    konteks.save();konteks.translate(x,y);konteks.rotate(miring);konteks.fillStyle=isi;
+    konteks.beginPath();sayap(s,-1,kepak);konteks.fill();
+    konteks.beginPath();sayap(s,1,kepak);konteks.fill();
+    konteks.beginPath();
+    konteks.moveTo(-9.6*s,.5*s);konteks.lineTo(-7.4*s,-.4*s);
+    konteks.quadraticCurveTo(-5*s,-1.6*s,-1.5*s,-1.1*s);
+    konteks.quadraticCurveTo(4*s,-.7*s,6.6*s,-.2*s);
+    konteks.lineTo(11.5*s,-2*s);konteks.lineTo(8.4*s,.7*s);konteks.lineTo(11.5*s,2.8*s);konteks.lineTo(6.4*s,1.4*s);
+    konteks.quadraticCurveTo(2*s,2.7*s,-2*s,2.2*s);
+    konteks.quadraticCurveTo(-6*s,1.9*s,-7.4*s,1.1*s);konteks.closePath();konteks.fill();
+    konteks.restore();
+  }
+
+  function gambar(waktu,gerak=true){
     konteks.clearRect(0,0,lebar,tinggi);
-    for(const t of titik){t.y-=t.v;if(t.y<-5){t.y=tinggi+5;t.x=acak(lebar*.35,lebar);}}
-    konteks.lineWidth=.6;
-    for(let i=0;i<titik.length;i++)for(let j=i+1;j<titik.length;j++){
-      const a=titik[i],b=titik[j],dx=a.x-b.x,dy=a.y-b.y,jarak=dx*dx+dy*dy;
-      if(jarak<9000){
-        konteks.strokeStyle=`rgba(120,240,225,${.22*(1-jarak/9000)})`;
-        konteks.beginPath();konteks.moveTo(a.x,a.y);konteks.lineTo(b.x,b.y);konteks.stroke();
+    kawanan.sort((a,b)=>b.jauh-a.jauh);
+    for(const k of kawanan){
+      if(gerak){k.x-=k.kec;k.gelombang+=.004;}
+      for(const b of k.anggota){
+        /* Beberapa kali mengepak, lalu melayang. */
+        const melayang=!gerak||Math.sin((waktu*b.frek*.12+b.fase)%(Math.PI*2))>.35;
+        const kepak=melayang?.18+Math.sin(waktu*.002+b.fase)*.06:Math.sin(waktu*b.frek+b.fase);
+        const x=k.x+b.dx;
+        const y=k.y+b.dy+Math.sin(k.gelombang*3+b.ayun)*6*k.skala-(melayang?0:kepak*1.5*k.skala);
+        burung(x,y,k.skala,kepak,k.isi,Math.sin(k.gelombang*2+b.ayun)*.08);
       }
+      const ujung=Math.max(...k.anggota.map(b=>b.dx));
+      if(gerak&&k.x+ujung<-80)Object.assign(k,buatKawanan(false));
     }
-    for(const t of titik){
-      const kedip=.55+.45*Math.sin(waktu/600+t.f);
-      const cahaya=konteks.createRadialGradient(t.x,t.y,0,t.x,t.y,t.r*5);
-      cahaya.addColorStop(0,`rgba(210,255,248,${.9*kedip})`);cahaya.addColorStop(1,'rgba(64,224,208,0)');
-      konteks.fillStyle=cahaya;konteks.beginPath();konteks.arc(t.x,t.y,t.r*5,0,7);konteks.fill();
-    }
-    const posisi=((waktu/9000)%1)*(lebar+600)-300;
-    const sapuan=konteks.createLinearGradient(posisi-200,0,posisi+200,0);
-    sapuan.addColorStop(0,'rgba(255,255,255,0)');sapuan.addColorStop(.5,'rgba(190,255,245,.10)');sapuan.addColorStop(1,'rgba(255,255,255,0)');
-    konteks.fillStyle=sapuan;konteks.fillRect(0,0,lebar,tinggi);
   }
 
   const bolehJalan=()=>terlihat&&!document.hidden&&kanvas.clientWidth>0;
@@ -61,7 +104,7 @@ if(kanvas&&konteks){
     if(!lebar&&!ukur())return;
     berjalan=true;requestAnimationFrame(putar);
   }
-  function gambarDiam(){if(ukur()){for(let i=0;i<40;i++)gambar(4000);}}
+  function gambarDiam(){if(ukur())gambar(0,false);}
 
   globalThis.addEventListener('resize',()=>{if(diam)gambarDiam();else if(ukur())mulai();},{passive:true});
   document.addEventListener('visibilitychange',mulai);
