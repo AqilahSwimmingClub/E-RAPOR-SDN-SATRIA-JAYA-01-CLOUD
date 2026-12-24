@@ -16,7 +16,9 @@ const konteks=kanvas?.getContext?.('2d');
 
 if(kanvas&&konteks){
   const diam=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  const rasio=Math.min(globalThis.devicePixelRatio||1,2);
+  /* Layar sentuh (tablet/HP): kanvas 1x supaya hemat memori grafis; burungnya kecil, tetap halus. */
+  const sentuh=globalThis.matchMedia?.('(pointer: coarse)')?.matches;
+  const rasio=sentuh?1:Math.min(globalThis.devicePixelRatio||1,2);
   const WARNA=[30,62,52], LANGIT=[196,222,226];
   let lebar=0,tinggi=0,kawanan=[],terlihat=true,berjalan=false;
   const acak=(a,b)=>a+Math.random()*(b-a);
@@ -97,6 +99,15 @@ if(kanvas&&konteks){
     }
   }
 
+  /* Pengaman: setiap Beranda tampil lagi, gambar sekolah dipaksa digambar ulang utuh
+     (di tablet Android sebagian ubinnya bisa terbuang saat pindah menu). */
+  const foto=kanvas.closest('.layar')?.querySelector('.hb-foto');
+  function segarkanFoto(){
+    if(!foto)return;
+    foto.style.transform='translateZ(0)';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{foto.style.transform='';}));
+  }
+
   const bolehJalan=()=>terlihat&&!document.hidden&&kanvas.clientWidth>0;
   function putar(waktu){
     if(!bolehJalan()){berjalan=false;return;}
@@ -115,7 +126,7 @@ if(kanvas&&konteks){
   /* Beranda ditampilkan/disembunyikan oleh tampilan.js lewat atribut hidden pada layarnya. */
   const layar=kanvas.closest('.layar');
   if(layar&&'MutationObserver' in globalThis)
-    new MutationObserver(()=>{if(!layar.hidden){if(diam)gambarDiam();else{ukur();mulai();}}}).observe(layar,{attributes:true,attributeFilter:['hidden']});
+    new MutationObserver(()=>{if(!layar.hidden){segarkanFoto();if(diam)gambarDiam();else{ukur();mulai();}}}).observe(layar,{attributes:true,attributeFilter:['hidden']});
   if('IntersectionObserver' in globalThis)
     new IntersectionObserver(([entri])=>{terlihat=entri.isIntersecting;mulai();}).observe(kanvas);
 

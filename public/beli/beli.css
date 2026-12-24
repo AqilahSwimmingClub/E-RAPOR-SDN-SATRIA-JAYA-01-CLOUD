@@ -599,6 +599,9 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
 .layar.masuk .judul-layar{animation-name:judul-masuk}
 @keyframes layar-keluar{to{opacity:0;transform:translateY(-26px) scale(.97) rotateX(6deg)}}
 @keyframes layar-masuk{from{opacity:0;transform:translateY(46px) scale(.94) rotateX(-12deg)}to{opacity:1;transform:none}}
+/* v1.5.51: versi pudar tanpa 3D untuk layar sentuh (lihat HEMAT MEMORI GRAFIS LAYAR SENTUH). */
+@keyframes layar-pudar-masuk{from{opacity:0}to{opacity:1}}
+@keyframes layar-pudar-keluar{to{opacity:0}}
 @keyframes judul-masuk{from{opacity:0;transform:translateY(-18px);letter-spacing:.04em}to{opacity:1;transform:none}}
 .judul-layar{margin:10px auto 10px;text-align:center;font:400 clamp(28px,3.6vw,46px)/1.15 var(--serif);color:#1d2025;letter-spacing:-.005em}
 .sub-layar{margin:0 auto 30px;text-align:center;font-size:clamp(14.5px,1.5vw,19px);color:#2c2c2c;max-width:920px}
@@ -1382,4 +1385,19 @@ body{font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-
 /* Langkah tutorial kiri-kanan sejajar: nomor di atas tiap baris, tombol setinggi barisnya. */
 .tutor-langkah button{align-items:flex-start;height:100%}
 .tutor-langkah span{padding-top:1px}
+/* ------------------------------------------- HEMAT MEMORI GRAFIS LAYAR SENTUH (v1.5.51) */
+/* Rekaman pemilik di tablet Android: setelah pindah menu lalu kembali ke Beranda, bagian bawah
+   gambar sekolah hilang. Lima gumpalan cahaya raksasa dan dua lapisan debu setinggi dua layar
+   yang terus bergerak menghabiskan memori grafis, sehingga Chrome membuang ubin gambar yang
+   diam. Di layar sentuh latar dibuat diam dan ringan; warnanya tetap sama. */
+@media (pointer:coarse){
+  .lg-awan,.lg-debu,.lg-kilau{animation:none!important;will-change:auto}
+  .lg-ikut{transition:none}
+  .lg-debu{height:100%}
+  .lg-d2,.lg-kilau{display:none}
+  /* Pindah menu tanpa efek 3D: blok tulisan yang berputar 3D di atas gambar sekolah ikut
+     memicu ubin gambar terbuang. Cukup pudar. */
+  .layar.keluar{animation-name:layar-pudar-keluar}
+  .layar.masuk .anim,.layar.masuk .judul-layar{animation-name:layar-pudar-masuk}
+}
 

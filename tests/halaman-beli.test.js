@@ -710,6 +710,17 @@ test('33d. Beranda tidak terpotong di tablet Android dan angka/langkah rapi (v1.
   assert.match(halaman(),/<b>1&ndash;6<\/b><small>Kelas SD<\/small>/,'Kelas SD 1-6');
 });
 
+test('33e. Layar sentuh hemat memori grafis supaya Beranda tidak terpotong (v1.5.51)',()=>{
+  const gaya=read('public/beli/beli.css');
+  const blok=gaya.slice(gaya.indexOf('HEMAT MEMORI GRAFIS LAYAR SENTUH (v1.5.51)'));
+  assert.match(blok,/@media \(pointer:coarse\)\{\s*\.lg-awan,\.lg-debu,\.lg-kilau\{animation:none!important;will-change:auto\}/);
+  assert.match(blok,/\.lg-d2,\.lg-kilau\{display:none\}/);
+  assert.match(blok,/\.layar\.masuk \.anim,\.layar\.masuk \.judul-layar\{animation-name:layar-pudar-masuk\}/,'pindah menu tanpa 3D di layar sentuh');
+  const skrip=read('public/beli/latar-digital.js');
+  assert.match(skrip,/const rasio=sentuh\?1:/,'kanvas 1x di layar sentuh');
+  assert.match(skrip,/segarkanFoto\(\);/,'gambar sekolah digambar ulang saat Beranda tampil');
+});
+
 test('33b. Delapan menu tetap tampil di tablet; tombol menu hanya untuk HP',()=>{
   const gaya=read('public/beli/beli.css');
   /* Permintaan pemilik (v1.4.84-1.4.85): di tablet menu atas tampil satu baris di tengah
