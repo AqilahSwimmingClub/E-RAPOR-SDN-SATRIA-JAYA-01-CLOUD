@@ -266,15 +266,16 @@ test('17. Pemesanan tidak membuat lisensi, kunci, maupun ikatan perangkat',()=>{
 
 test('18. Isi promosi, alur pembelian, dan identitas pengembang tampil',()=>{
   const teks=halaman();
-  /* Hero. v1.4.82: tampilan Djawas Tech krem-arang mengikuti gambar pemilik. */
-  assert.match(teks,/<h1>Kelola Rapor Sekolah Lebih <br\/>Mudah, Rapi, dan Terintegrasi<\/h1>/);
-  assert.match(teks,/Solusi Digital Pengelolaan Rapor Sekolah — Data tetap milik sekolah,\s+Offline-first, dan mudah digunakan/);
+  /* Hero. v1.5.45: tampilan "Alam Digital" (desain B pilihan pemilik): sekolah di pegunungan. */
+  assert.match(teks,/<h1>Rapor Rapi\.<br\/><span>Nilai Terkirim\./);
+  assert.match(teks,/Aplikasi rapor SD yang bekerja offline: nilai, deskripsi, leger, dan kirim nilai ke Dapodik — data tetap milik sekolah\./);
   assert.match(teks,/e-Rapor membantu sekolah mengelola data siswa, penilaian,\s+kegiatan pembelajaran, rapor, dan leger dalam satu aplikasi yang praktis\./);
   assert.match(teks,/href="#form-pemesanan"[\s\S]{0,400}?Daftarkan Sekolah Anda/,'CTA utama menuju formulir');
   assert.match(teks,/data-wa-developer[\s\S]{0,400}?Chat WhatsApp Sekarang/,'CTA WhatsApp di panel Hubungi Developer');
   /* Harga tidak ditulis di markup; diisi dari payment-config ke setiap [data-harga]. */
   assert.match(teks,/<span data-harga>Harga Lisensi<\/span>&nbsp;\/ Lisensi/);
-  for(const papan of ['Offline-First<br/>&amp; Aman','Data Lokal<br/>Sekolah','Sekolah Dasar (SD)','Mulai<br/>Sekarang'])
+  for(const papan of ['<b>Jenjang</b><small>SD Kelas 1–6</small>','<b>Perangkat</b><small>Windows &amp; Android</small>',
+    '<b>Pembayaran</b><small>Mandiri · GoPay · QRIS</small>','<b>Bekerja Offline</b>','<b>Kirim ke Dapodik</b>'])
     assert.ok(teks.includes(papan),`papan beranda ${papan}`);
   /* Gambar: lambang e-Rapor dan ilustrasi webp dari gambar pemilik di /beli/assets/djawas/.
      Tidak ada foto stok dari luar dan tidak ada gambar QR karangan. */
@@ -286,7 +287,8 @@ test('18. Isi promosi, alur pembelian, dan identitas pengembang tampil',()=>{
   assert.match(teks,/<link rel="icon" href="\/beli\/assets\/djawas\/ikon-dt-32\.png" sizes="32x32"/);
   assert.match(teks,/<link rel="apple-touch-icon" href="\/beli\/assets\/djawas\/ikon-dt-180\.png"\/>/);
   assert.equal(/<link rel="icon" href="\/assets\/app-icon-192\.png"/.test(teks),false,'ikon biru e-Rapor tidak dipakai lagi di toko');
-  assert.match(teks,/<div class="hero-visual anim" aria-hidden="true">\s*<img class="hero-gambar" src="\/beli\/assets\/djawas\/beranda-sekolah\.webp" alt=""/);
+  assert.match(teks,/<img class="hb-foto" src="\/beli\/assets\/djawas\/hero-sekolah\.webp" alt=""/);
+  assert.match(teks,/<img class="hb-foto-b" src="\/beli\/assets\/djawas\/banner-guru\.webp" alt="[^"]+"/);
 
   /* Enam kartu keunggulan sesuai desain final. */
   for(const kelompok of ['Administrasi Sekolah','Penilaian','Kegiatan Pembelajaran',
@@ -460,13 +462,13 @@ test('24. Berkas hasil build dilayani dengan tipe konten yang benar',()=>{
 
 const MENU_BELI=[['Beranda','beranda'],['Keunggulan','keunggulan'],['Pemesanan','pemesanan'],
   ['Pembayaran','pembayaran'],['Unduh','unduh'],['Tutorial','tutorial'],['Produk','produk'],
-  ['Hubungi Developer','kontak']];
+  ['Kontak','kontak']];
 
 test('25. Navbar memuat merek Djawas Tech dan delapan menu',()=>{
   const teks=halaman();
   /* v1.4.82: navbar mengikuti gambar pemilik - merek DJAWAS TECH, delapan menu dalam satu
      papan pil, dan tombol Daftarkan Sekolah. Hubungi Developer kini menjadi menu sendiri. */
-  assert.match(teks,/<img class="nav-logo" src="\/beli\/assets\/djawas\/logo-dt\.webp"/,'lambang toko Djawas Tech, bukan logo sekolah tertentu');
+  /* v1.5.45: merek di navbar cukup tulisan logo resmi DJAWAS TECH sesuai desain B. */
   assert.match(teks,/<span class="nav-kata"><img src="\/beli\/assets\/djawas\/logo-dt-teks\.webp" alt="DJAWAS TECH — Digital Solutions"/);
   for(const [label,tujuan] of MENU_BELI){
     assert.ok(teks.includes(`<a class="nav-tautan" href="#${tujuan}" data-nav="${tujuan}">${label}</a>`),
@@ -476,7 +478,8 @@ test('25. Navbar memuat merek Djawas Tech dan delapan menu',()=>{
   /* v1.4.85: tombol Daftarkan Sekolah di navbar dihapus atas permintaan pemilik; tombol yang
      sama ada di Beranda. */
   assert.equal(/id="tombol-daftar"/.test(teks),false);
-  assert.match(teks,/class="bu-tombol bu-daftar" href="#form-pemesanan"/);
+  assert.match(teks,/class="hb-tbl" href="#form-pemesanan">Daftarkan Sekolah Anda/);
+  assert.match(teks,/class="nav-pesan" href="#form-pemesanan">Pesan Lisensi/,'tombol Pesan Lisensi di navbar menuju formulir');
   assert.match(teks,/id="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="nav-menu"/,'tombol menu ponsel');
 });
 
@@ -645,21 +648,27 @@ test('33. Harga, rekening, GoPay, QRIS, dan nomor developer tetap dari konfigura
   assert.match(skrip,/CONTACT_WHATSAPP/);
 });
 
-test('33a. Beranda memakai gambar desain utuh dengan tombol dan papan yang bisa diklik',()=>{
+test('33a. Beranda Alam Digital: gambar sekolah, lapisan digital, dan tautan yang bisa diklik',()=>{
   const teks=halaman();
-  /* v1.4.83: atas permintaan pemilik, beranda menempelkan gambar desainnya utuh (papan
-     jenjang diubah menjadi SD); tombol & papan dipotong dari gambar yang sama dan diletakkan
-     tepat di posisinya supaya timbul dan dapat diklik. */
-  assert.match(teks,/<img class="bu-dasar" src="\/beli\/assets\/djawas\/beranda-utuh\.webp"/);
-  for(const [nama,tujuan] of [['daftar','#form-pemesanan'],['harga','#pembayaran'],['aman','#keunggulan'],
-    ['data','#pembayaran'],['mulai','#pemesanan']])
-    assert.match(teks,new RegExp(`class="bu-tombol bu-${nama}" href="${tujuan}"[^>]*aria-label="[^"]+"`),`papan ${nama} menuju ${tujuan}`);
-  assert.ok(existsSync(new URL('public/beli/assets/djawas/beranda-utuh.webp',root)));
+  /* v1.5.45: atas permintaan pemilik, beranda memakai desain B: ilustrasi sekolah di pegunungan
+     dengan partikel cahaya, bilah ringkas pemesanan, produk, panduan, dan banner lisensi.
+     Setiap papan adalah tautan ke panel yang sesuai. */
+  for(const gambar of ['hero-sekolah.webp','banner-guru.webp','unduh-laptop-bersih.webp','plus-jakarta-sans-latin.woff2'])
+    assert.ok(existsSync(new URL(`public/beli/assets/djawas/${gambar}`,root)),gambar);
+  const beranda=teks.slice(teks.indexOf('id="beranda"'),teks.indexOf('id="keunggulan"'));
+  for(const tujuan of ['#form-pemesanan','#pembayaran','#keunggulan','#unduh','#tutorial','#produk'])
+    assert.ok(beranda.includes(`href="${tujuan}"`),`beranda menautkan ${tujuan}`);
+  assert.match(beranda,/<canvas class="hb-digital" id="latar-digital"><\/canvas>/);
+  assert.match(beranda,/class="hb-chat" data-wa-developer href="#"/,'Chat Developer memakai nomor dari konfigurasi');
+  assert.match(teks,/<script type="module" src="\/beli\/latar-digital\.js"><\/script>/);
+  const skrip=read('public/beli/latar-digital.js');
+  assert.match(skrip,/prefers-reduced-motion: reduce/,'lapisan digital diam saat kurangi gerakan');
+  assert.match(skrip,/document\.hidden/,'berhenti saat tab disembunyikan');
+  for(const jejak of ['fetch(','XMLHttpRequest','localStorage','location.'])
+    assert.equal(skrip.includes(jejak),false,`lapisan digital tidak memakai ${jejak}`);
   const gaya=read('public/beli/beli.css');
-  assert.match(gaya,/\.bu-tombol:active\{transform:translateY\(var\(--tekan\)\)/,'papan amblas saat ditekan');
-  /* Di HP susunan teks yang tampil supaya tetap terbaca; gambar utuh mulai 760px. */
-  assert.match(gaya,/\.beranda-utuh\{display:none\}/);
-  assert.match(gaya,/@media\(min-width:760px\)\{\s*\.beranda-utuh\{display:block/);
+  assert.match(gaya,/TEMA ALAM DIGITAL \(v1\.5\.45\)/);
+  assert.match(gaya,/@media\(prefers-reduced-motion:reduce\)\{\.hb-foto\{animation:none\}\}/);
 });
 
 test('33b. Delapan menu tetap tampil di tablet; tombol menu hanya untuk HP',()=>{

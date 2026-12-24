@@ -111,6 +111,13 @@ if(layar.length){
   document.fonts?.ready?.then(geserPenanda);
 }
 
+/* v1.5.45: navbar bening di atas gambar Beranda; begitu halaman digulir, navbar mendapat
+   latar kaca supaya menu tetap terbaca di atas isi halaman. */
+const bilahNav=document.querySelector('#navbar');
+const cekGulirNav=()=>bilahNav?.classList.toggle('tergulir',(globalThis.scrollY||0)>8);
+globalThis.addEventListener('scroll',cekGulirNav,{passive:true});
+cekGulirNav();
+
 /* --------------------------------------------------------- Hiasan kartu pembayaran */
 const aset=nama=>`/beli/assets/djawas/${nama}`;
 function daftarPoin(baris){
@@ -159,7 +166,7 @@ for(const kartu of document.querySelectorAll('.kartu-bayar')){
 
 /* ----------------------------------------------------------- Hiasan kartu unduhan */
 const HIAS_UNDUH={
-  windows:{gambar:'unduh-laptop.webp',judul:'Versi Windows',sub:'(PC / Laptop)',
+  windows:{gambar:'unduh-laptop-bersih.webp',judul:'Versi Windows',sub:'(PC / Laptop)',
     poin:['Minimum: Windows 10 (64-bit)','Pemasangan cepat dan mudah','Mendukung offline-first']},
   android:{gambar:'unduh-hp.webp',judul:'Versi Android',sub:'(Smartphone / Tablet)',
     poin:['Minimum: Android 7.0','Tampilan menyesuaikan layar HP','Aktivasi sekali, data tersimpan di perangkat']},
