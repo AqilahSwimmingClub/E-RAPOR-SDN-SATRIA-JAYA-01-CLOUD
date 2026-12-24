@@ -75,3 +75,41 @@ test('B. Tarik ulang sesudahnya: tidak ada perubahan berulang; siswa baru tetap 
   assert.equal(listStudents(admin,{classId:'5D'}).map(item=>item.name).join(),'Siswa Baru','siswa baru masuk rombel Dapodik');
   assert.equal(listStudents(admin,{classId:'5B'}).map(item=>item.id).join(),siswa.id);
 });
+
+test('C. Nilai yang dulu terkirim ke rombel Dapodik keliru dikirim ulang sesudah operator membetulkan rombel',async()=>{
+  siapkan();
+  saveSubjectMapping(guru5B,SUBJECTS_DEFAULT.map(item=>({...item})));
+  const { buildDapodikScoreQueue, recordDapodikPushResult } = await import('../src/services/dapodik-sync.js');
+  const { updateDb } = await import('../src/services/storage.js');
+  const siswa=createStudent(guru5B,{classId:'5B',nis:'101',nisn:'0123456789',name:'Siswa Salah Rombel',gender:'P',religion:'Islam',photo:''});
+  saveManualReportScore(guru5B,'mtk',siswa.id,88);
+  updateDb(db=>{db.dapodikMappings={'subject|mtk':{dapodikId:'mtk-d',candidates:['mtk-d']}};return db;});
+  const tarik=rombel=>terapkanSemua(buildDapodikPreview(admin,dataset([{dapodikId:'pd-1',nisn:'0123456789',nis:'101',name:'Siswa Salah Rombel',gender:'P',classDapodikId:rombel,isActive:true}]),konteks));
+  tarik('r-5d');
+  let antre=buildDapodikScoreQueue(admin,{classId:'5B'});
+  assert.equal(antre.items.length,1,'nilai siswa ikut antrean kelas 5B rapor');
+  recordDapodikPushResult(admin,{items:[{queueId:antre.items[0].queueId,status:'success',rombelId:'r-5d'}]});
+  assert.equal(buildDapodikScoreQueue(admin,{classId:'5B'}).items.length,0,'sudah terkirim, tidak dobel');
+  tarik('r-5d');
+  assert.equal(buildDapodikScoreQueue(admin,{classId:'5B'}).items.length,0,'rombel Dapodik sama: tetap tidak dikirim ulang');
+  tarik('r-5b');
+  antre=buildDapodikScoreQueue(admin,{classId:'5B'});
+  assert.equal(antre.items.length,1,'operator membetulkan rombel: nilai disiapkan kirim ulang');
+  recordDapodikPushResult(admin,{items:[{queueId:antre.items[0].queueId,status:'success',rombelId:'r-5b'}]});
+  assert.equal(buildDapodikScoreQueue(admin,{classId:'5B'}).items.length,0);
+  assert.equal(listStudents(guru5B,{classId:'5B'})[0].id,siswa.id);
+});
+
+test('D. Data lama tanpa catatan rombel Dapodik tidak memicu kirim ulang',async()=>{
+  siapkan();
+  saveSubjectMapping(guru5B,SUBJECTS_DEFAULT.map(item=>({...item})));
+  const { buildDapodikScoreQueue, recordDapodikPushResult } = await import('../src/services/dapodik-sync.js');
+  const { updateDb } = await import('../src/services/storage.js');
+  const siswa=createStudent(guru5B,{classId:'5B',nis:'101',nisn:'0123456789',name:'Siswa Lama',gender:'P',religion:'Islam',photo:''});
+  updateDb(db=>{for(const r of Object.values(db.students))if(r.id===siswa.id)r.dapodikId='pd-1';db.dapodikMappings={'subject|mtk':{dapodikId:'mtk-d',candidates:['mtk-d']}};return db;});
+  saveManualReportScore(guru5B,'mtk',siswa.id,80);
+  const antre=buildDapodikScoreQueue(admin,{classId:'5B'});
+  recordDapodikPushResult(admin,{items:[{queueId:antre.items[0].queueId,status:'success'}]});
+  terapkanSemua(buildDapodikPreview(admin,dataset([{dapodikId:'pd-1',nisn:'0123456789',nis:'101',name:'Siswa Lama',gender:'P',classDapodikId:'r-5b',isActive:true}]),konteks));
+  assert.equal(buildDapodikScoreQueue(admin,{classId:'5B'}).items.length,0,'kiriman lama tanpa rombelId dianggap tetap berhasil');
+});

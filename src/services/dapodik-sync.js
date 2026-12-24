@@ -108,6 +108,9 @@ function bioOf(remote){return Object.fromEntries(BIO_FIELDS.map(field=>[field,cl
 function differs(local,remote,classId){
   if(remote.dapodikId&&clean(local.dapodikId,120)!==remote.dapodikId)return true;
   if(local.isActive===false&&remote.isActive!==false)return true;
+  /* Rombel Dapodik siswa dicatat (bukan untuk memindahkan rombel rapor) supaya Kirim Nilai tahu
+     bila nilai yang dulu terkirim berada di rombel Dapodik lama. */
+  if(clean(remote.classDapodikId,120)&&clean(local.dapodikRombelId,120)&&clean(local.dapodikRombelId,120)!==clean(remote.classDapodikId,120))return true;
   const target={nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId};
   if(COMPARED_FIELDS.some(field=>{
     const lama=field==='nisn'?normalizeNisn(local[field]):clean(local[field],150);
@@ -240,7 +243,7 @@ export function buildDapodikPreview(session,dataset,expectedContext,{modeGuru='n
   for(const remote of dataset.students||[]){
     const classId=rombel.get(remote.classDapodikId)||'';
     const cocok=matchStudent(remote,locals);
-    const dasar={dapodikId:remote.dapodikId,nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId,remoteActive:remote.isActive!==false,bio:Object.freeze(bioOf(remote))};
+    const dasar={rombelDapodikId:clean(remote.classDapodikId,120),dapodikId:remote.dapodikId,nisn:normalizeNisn(remote.nisn),nis:clean(remote.nis,40),name:clean(remote.name,150),gender:clean(remote.gender,1).toUpperCase(),classId,remoteActive:remote.isActive!==false,bio:Object.freeze(bioOf(remote))};
     /* Siswa ini ADA pada respons Dapodik. Ditandai lebih dulu supaya baris yang perlu
        diperiksa tidak sekaligus diusulkan untuk dinonaktifkan. */
     for(const lokal of cocok.candidates||(cocok.student?[cocok.student]:[]))tersentuh.add(lokal.id);
@@ -379,6 +382,12 @@ function applyAcceptedActions(database,session,preview,accepted){
   const awalanPeriode=`${session.academicYear}|${session.semester}|`;
   const entries=Object.entries(database.students||{}).filter(([key])=>key.startsWith(awalanPeriode));
   for(const action of preview.students){
+    /* Siswa yang datanya sama: hanya catatan teknis rombel Dapodik yang dilengkapi (tidak tampil
+       di mana pun), supaya Kirim Nilai dapat mengenali bila rombel Dapodiknya kelak dibetulkan. */
+    if(action.action==='unchanged'&&action.localId&&action.rombelDapodikId){
+      const sama=entries.find(([,student])=>student.id===action.localId);
+      if(sama&&!clean(sama[1].dapodikRombelId,120))database.students[sama[0]]={...sama[1],dapodikRombelId:action.rombelDapodikId};
+    }
     if(!accepted.has(action.id)||action.action==='unchanged'){
       if(action.action!=='unchanged')counts.skipped.students+=1;
       continue;
@@ -389,7 +398,7 @@ function applyAcceptedActions(database,session,preview,accepted){
       const id=newStudentId();
       database.students[studentKey(session,action.classId,id)]={
         id,classId:action.classId,academicYear:session.academicYear,semester:session.semester,
-        dapodikId:action.dapodikId,nisn:action.nisn,nis:action.nis,name:action.name,gender:action.gender,
+        dapodikId:action.dapodikId,dapodikRombelId:action.rombelDapodikId||'',nisn:action.nisn,nis:action.nis,name:action.name,gender:action.gender,
         religion:'',birthPlace:'',birthDate:'',parentName:'',phone:'',address:'',photo:'',...bio,
         origin:'dapodik',createdBy:actor,createdAt:now,updatedAt:now,syncState:'synced',isActive:true
       };
@@ -404,7 +413,7 @@ function applyAcceptedActions(database,session,preview,accepted){
       counts.archived.students+=1;
       continue;
     }
-    const updated={...existing,...bio,dapodikId:action.dapodikId||existing.dapodikId,
+    const updated={...existing,...bio,dapodikId:action.dapodikId||existing.dapodikId,dapodikRombelId:action.rombelDapodikId||existing.dapodikRombelId||'',
       /* Kolom kosong dari Dapodik tidak menghapus isian lokal. */
       nisn:action.nisn||existing.nisn||'',nis:action.nis||existing.nis||'',
       name:action.name,gender:action.gender||existing.gender||'',classId:action.classId,origin:existing.origin||'dapodik',
@@ -571,7 +580,11 @@ export function buildDapodikScoreQueue(session,{classId=''}={}){
     const tersimpan=state.items?.[queueId];
     const agama=student?alasanAgama(db,student,record?.subjectId):'';
     if(agama&&pernahTerkirim.has(localKey))agamaTerkirim.push(Object.freeze({studentId:student.id,classId:kelas,subjectId:record.subjectId,subjectName:clean(SUBJECTS_DEFAULT.find(item=>item.id===record.subjectId)?.name||record.subjectName||record.subjectId,150),reasonCode:agama}));
-    if(tersimpan?.status==='success'){success+=1;continue;}
+    /* v1.5.37: nilai yang dulu berhasil dikirim ke rombel Dapodik LAIN (operator kemudian
+       membetulkan rombel siswa) disiapkan untuk dikirim ulang ke rombel barunya. */
+    const rombelBerubah=tersimpan?.status==='success'&&clean(tersimpan.rombelId,120)&&clean(student?.dapodikRombelId,120)
+      &&clean(tersimpan.rombelId,120)!==clean(student.dapodikRombelId,120);
+    if(tersimpan?.status==='success'&&!rombelBerubah){success+=1;continue;}
     /* Alasan blokir hanya memuat kode dan ID internal; tidak ada NISN, nama, atau alamat. */
     if(!student||!clean(student.dapodikId,120)){
       blocked.push(Object.freeze({queueId,localKey,reasonCode:'STUDENT_NOT_MAPPED'}));
@@ -645,6 +658,7 @@ export function recordDapodikPushResult(session,result){
       state.items[queueId]={
         queueId,status,
         reasonCode:status==='failed'?clean(entry?.reasonCode,40)||'UNKNOWN':'',
+        ...(status==='success'&&clean(entry?.rombelId,120)?{rombelId:clean(entry.rombelId,120)}:{}),
         updatedAt:new Date().toISOString(),
         payload:status==='failed'?(byId.get(queueId)||{queueId}):undefined
       };

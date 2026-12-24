@@ -406,7 +406,8 @@ function createDapodikProtocol({kirimMentah,alamatLokal=()=>[],cobaPort=null,aca
         for(const item of terkirim){
           const row=kini.get(item.member.anggotaRombelId);
           const cocok=nilaiCocok(row,item);
-          hasil.items.push(cocok?{queueId:item.row.queueId,status:'success'}:gagal(item.row,'NOT_VERIFIED'));
+          /* rombelId dicatat supaya aplikasi tahu nilai ini berada di rombel Dapodik mana (v1.5.37). */
+          hasil.items.push(cocok?{queueId:item.row.queueId,status:'success',rombelId:str(item.member.rombelId)}:gagal(item.row,'NOT_VERIFIED'));
         }
       }
     }
