@@ -1,9 +1,9 @@
-export const APP_VERSION='1.5.39';
-export const VERSION_CODE=178;
+export const APP_VERSION='1.5.40';
+export const VERSION_CODE=179;
 export const APP_SCHEMA_VERSION=5;
 /* Penanda build sementara. Ditampilkan di halaman Pengaturan supaya terlihat langsung apakah
    aplikasi yang sedang dibuka benar-benar hasil build terbaru, bukan APK/EXE lama. */
-export const BUILD_TAG='1.5.39-INPUT-AGAMA-SESUAI';
+export const BUILD_TAG='1.5.40-TEMPLATE-TRANSKRIP-RAPI';
 /* Rilis APK sebelumnya. Dipakai test untuk memastikan versionCode selalu naik sehingga APK
    baru dapat dipasang menimpa APK lama. Perbarui bersamaan saat menaikkan versi di atas. */
-export const PREVIOUS_RELEASE=Object.freeze({version:'1.5.38',versionCode:177});
+export const PREVIOUS_RELEASE=Object.freeze({version:'1.5.39',versionCode:178});

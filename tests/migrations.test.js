@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.39 uses versionCode 178 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.39');
-  assert.equal(VERSION_CODE,178);
+test('release v1.5.40 uses versionCode 179 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.40');
+  assert.equal(VERSION_CODE,179);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.40: template Excel Transkrip-SKL-SKKB dan Nomor & Status Dokumen berformat rapi.
      Rilis 1.5.39: Input Nilai Rapor mapel agama hanya menampilkan siswa yang agamanya sesuai.
      Rilis 1.5.38: nilai yang terkirim ke rombel Dapodik keliru dikirim ulang otomatis sesudah operator membetulkan rombel.
      Rilis 1.5.37: Tarik Data Dapodik tidak lagi memindahkan rombel siswa yang sudah ada di rapor.
@@ -424,10 +425,10 @@ test('release v1.5.39 uses versionCode 178 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.39-INPUT-AGAMA-SESUAI');
+  assert.equal(BUILD_TAG,'1.5.40-TEMPLATE-TRANSKRIP-RAPI');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.38',versionCode:177});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.39',versionCode:178});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

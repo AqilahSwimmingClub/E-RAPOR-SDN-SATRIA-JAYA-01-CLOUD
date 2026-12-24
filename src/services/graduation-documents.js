@@ -1,5 +1,5 @@
 import { phaseForClassId } from '../data/learning-objective-defaults.js';
-import { cellText } from './excel.js';
+import { cellText, createTemplateWorkbookBytes } from './excel.js';
 import { getGraduationStatus, saveGraduationStatus } from './completeness.js';
 import { getSchoolMaster } from './master.js';
 import { formatIndonesianPrintDate } from './print-settings.js';
@@ -291,8 +291,11 @@ function importSubjects(scope){
   const terlihat=new Map();
   for(const student of students)
     for(const row of subjectRows(scope,student.id))
-      if(!terlihat.has(row.subjectId))terlihat.set(row.subjectId,row.name);
-  return [...terlihat].map(([id,name])=>({id,name}));
+      if(!terlihat.has(row.subjectId))terlihat.set(row.subjectId,{name:row.name,number:row.number,ke:terlihat.size});
+  /* v1.5.40: diurutkan menurut nomor urut Mapping. Sebelumnya urutannya urutan pertama kali
+     terlihat, sehingga Agama Kristen jatuh di kolom paling kanan bila siswa Kristen bukan siswa
+     pertama. Nama kolom tidak berubah, jadi berkas lama tetap terbaca (import membaca per nama). */
+  return [...terlihat].sort(([,a],[,b])=>(a.number-b.number)||(a.ke-b.ke)).map(([id,item])=>({id,name:item.name}));
 }
 
 export function documentImportTemplate(session,classId){
@@ -316,6 +319,38 @@ export function documentImportTemplate(session,classId){
     rows:[[IMPORT_GUIDE],[],header,...rows],
     columnWidths:[16,14,28,22,24,24,24,18,14,15,...subjects.map(()=>13)],
     subjects,studentCount:students.length};
+}
+
+/* TEMPLATE BERFORMAT (v1.5.40). Isi dan urutan kolom PERSIS sama dengan documentImportTemplate
+   (pembaca import mencari baris kepala lewat kolom NISN, jadi berkas lama tetap terbaca). Yang
+   berubah hanya tampilannya: judul dan identitas di atas, kepala biru, garis, sel isian kuning,
+   kolom nomor bertipe teks, pilihan LULUS/TIDAK LULUS dan predikat, batas nilai 0-100, serta
+   kolom NISN-NIS-Nama dan baris kepala dibekukan. */
+const PETUNJUK_TRANSKRIP='Kolom kuning diisi. NISN, NIS, dan Nama Siswa hanya penunjuk baris, jangan diubah. Kolom yang dikosongkan tidak mengubah data tersimpan. Status SKL dan Predikat SKKB dipilih dari daftar; nilai mapel angka 0-100. Sel abu-abu tidak perlu diisi (mapel agama yang bukan agama siswa).';
+function judulTemplate(session,scope,jenis){
+  const sekolah=clean(getSchoolMaster(session)?.name,150);
+  return `${jenis} - KELAS ${scope.classId} - TAHUN PELAJARAN ${yearOf(session)}${sekolah?` - ${sekolah.toUpperCase()}`:''}`;
+}
+export function documentImportTemplateBytes(session,classId){
+  const template=documentImportTemplate(session,classId);
+  const scope=teacherScope(session,classId);
+  const header=template.rows[2];const baris=template.rows.slice(3);
+  const nomor=judul=>({judul,lebar:20,isian:true,teks:true});
+  const kolom=[
+    {judul:header[0],lebar:14,teks:true},{judul:header[1],lebar:13,teks:true},{judul:header[2],lebar:32},
+    nomor(header[3]),nomor(header[4]),nomor(header[5]),nomor(header[6]),nomor(header[7]),
+    {judul:header[8],lebar:14,isian:true,pilihan:GRADUATION_DECISIONS.map(item=>item.label)},
+    {judul:header[9],lebar:15,isian:true,pilihan:CONDUCT_PREDICATES.map(item=>item.toUpperCase())},
+    ...header.slice(10).map(judul=>({judul,lebar:14,isian:true,angka:{min:0,max:100}})),
+  ];
+  /* Mapel agama mengikuti agama siswa: kolom agama lain dibuat abu-abu pada baris siswa itu,
+     sebab nilainya memang tidak dipakai Transkrip dan diabaikan saat import. */
+  const students=listStudents(scope,{classId:scope.classId});
+  const berlaku=students.map(student=>new Set(subjectRows(scope,student.id).map(row=>row.subjectId)));
+  const tidakBerlaku=(n,i)=>i>=10&&students.length===baris.length&&Boolean(template.subjects[i-10])&&!berlaku[n].has(template.subjects[i-10].id);
+  return createTemplateWorkbookBytes({nama:template.sheetName,
+    judul:judulTemplate(session,scope,'TEMPLATE TRANSKRIP, SKL, DAN SKKB'),keterangan:PETUNJUK_TRANSKRIP,
+    kolom,baris,tidakBerlaku,tinggiKepala:62,bekuKolom:3,lanskap:true});
 }
 
 function normalizeHeader(value){return String(value??'').replace(/^﻿/,'').trim().toLowerCase().replace(/\s+/g,' ');}
@@ -512,6 +547,25 @@ export function numberStatusTemplate(session,classId){
     columnWidths:[6,18,30,24,26,26,26,20,15,16],
     textColumns:[...NUMBER_STATUS_TEXT_COLUMNS],
     identity:identitas,studentCount:students.length,classId:scope.classId,academicYear:year};
+}
+
+/* Template Nomor & Status berformat (v1.5.40). Isi sama dengan numberStatusTemplate; pembaca
+   import mencari kepala lewat kolom NIS/NISN, jadi identitas sekolah dipindah ke judul. */
+export function numberStatusTemplateBytes(session,classId){
+  const template=numberStatusTemplate(session,classId);
+  const scope=teacherScope(session,classId);
+  const nomor=judul=>({judul,lebar:22,isian:true,teks:true});
+  const kolom=[
+    {judul:'No',lebar:5,rata:'tengah'},{judul:'NIS/NISN',lebar:16,teks:true},{judul:'Nama Siswa',lebar:32},
+    nomor('No. Ijazah'),nomor('No. Transkrip'),nomor('No. SKL'),nomor('No. SKKB'),nomor('No. Peserta Ujian'),
+    {judul:'Status SKL',lebar:14,isian:true,pilihan:GRADUATION_DECISIONS.map(item=>item.label)},
+    {judul:'Predikat SKKB',lebar:15,isian:true,pilihan:CONDUCT_PREDICATES.map(item=>item.toUpperCase())},
+  ];
+  const kepala=template.rows.findIndex(row=>row[1]==='NIS/NISN');
+  return createTemplateWorkbookBytes({nama:template.sheetName,
+    judul:judulTemplate(session,scope,'TEMPLATE NOMOR DAN STATUS DOKUMEN'),
+    keterangan:'Kolom kuning diisi. No, NIS/NISN, dan Nama Siswa hanya penunjuk baris, jangan diubah. Kolom yang dikosongkan tidak mengubah data tersimpan. Status SKL dan Predikat SKKB dipilih dari daftar.',
+    kolom,baris:template.rows.slice(kepala+1),tinggiKepala:32,bekuKolom:3,lanskap:true});
 }
 
 const NUMBER_STATUS_FIELDS=Object.freeze(['no','identifier','name','diplomaNumber','transcriptNumber','sklNumber','skkbNumber','examNumber','graduationStatus','conductPredicate']);

@@ -1,9 +1,9 @@
 import { CLASSES } from '../data/constants.js';
 import { listStudents, parseCsv } from '../services/students.js';
 import { getGraduationStatus, saveGraduationStatus } from '../services/completeness.js';
-import { CONDUCT_PREDICATES, GRADUATION_DECISIONS, commitNumberStatusImport, getGraduationSettings, getStudentDocument, numberStatusTemplate, previewNumberStatusImport, saveGraduationSettings, saveStudentDocuments } from '../services/graduation-documents.js';
+import { CONDUCT_PREDICATES, GRADUATION_DECISIONS, commitNumberStatusImport, getGraduationSettings, getStudentDocument, numberStatusTemplate, numberStatusTemplateBytes, previewNumberStatusImport, saveGraduationSettings, saveStudentDocuments } from '../services/graduation-documents.js';
 import { getDiplomaNumber, getTranscriptSettings, saveDiplomaNumbers, saveTranscriptSettings } from '../services/transcript-admin.js';
-import { createWorkbookBytes, readWorkbookRows } from '../services/excel.js';
+import { readWorkbookRows } from '../services/excel.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { confirmDialog, el, escapeHtml, toast } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
@@ -69,11 +69,11 @@ export function renderTranscriptAdmin(session,section='numbers'){
      ditampilkan sebagai preview beserta setiap baris bermasalah, dan tombol simpan baru
      terbuka bila seluruh baris valid. */
   async function unduhTemplate(){
+    /* v1.5.40: template berformat; isi kolom sama dengan numberStatusTemplate. */
     const template=numberStatusTemplate(session,classId);
     await saveFile({name:template.fileName,
       mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      data:createWorkbookBytes(template.sheetName,template.rows,
-        {columnWidths:template.columnWidths,textColumns:template.textColumns})});
+      data:numberStatusTemplateBytes(session,classId)});
   }
 
   function bukaPreviewImport(preview,fileName){

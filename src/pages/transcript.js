@@ -1,8 +1,8 @@
 import { CLASSES } from '../data/constants.js';
 import { getTranscriptRows, saveTranscriptScores } from '../services/transcript.js';
-import { buildClassDocuments, buildSklDocument, buildSkkbDocument, buildTranscriptDocument, commitDocumentImport, documentImportTemplate, previewDocumentImport } from '../services/graduation-documents.js';
+import { buildClassDocuments, buildSklDocument, buildSkkbDocument, buildTranscriptDocument, commitDocumentImport, documentImportTemplateBytes, previewDocumentImport } from '../services/graduation-documents.js';
 import { listStudents, parseCsv } from '../services/students.js';
-import { createWorkbookBytes, readWorkbookRows } from '../services/excel.js';
+import { readWorkbookRows } from '../services/excel.js';
 import { pickFile, saveFile } from '../services/file-io.js';
 import { printCurrentDocument } from '../services/print-service.js';
 import { setPrintPageSize } from './print.js';
@@ -50,10 +50,10 @@ export function renderTranscript(session,mode='input'){
   }
 
   async function downloadTemplate(){
-    const template=documentImportTemplate(session,classId);
+    /* v1.5.40: template berformat (judul, kepala, garis, kolom isian, pilihan, batas nilai). */
     await saveFile({name:`TEMPLATE-TRANSKRIP-SKL-SKKB-${classId}-${session.academicYear.replace('/','-')}.xlsx`,
       mime:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      data:createWorkbookBytes(template.sheetName,template.rows,{columnWidths:template.columnWidths})});
+      data:documentImportTemplateBytes(session,classId)});
   }
 
   function openImportPreview(preview,fileName){
