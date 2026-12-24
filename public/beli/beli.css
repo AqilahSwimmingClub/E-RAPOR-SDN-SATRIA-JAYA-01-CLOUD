@@ -1356,3 +1356,8 @@ body{font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-
 .bayar-bantu{background:#f3faf6;border-color:#b9d8c5}
 .bayar-bantu p{color:#3d4b44}
 @media(max-width:819px){.hb-kepala h2{font-size:22px}.hb-kepala a{white-space:nowrap}}
+/* v1.5.45: tidak ada lagi warna krem di halaman toko (permintaan pemilik). */
+.label-status{color:#1f5a45;background:linear-gradient(180deg,#e4f3ea,#c6e4d3);box-shadow:0 2px 0 #9fcbb2}
+.warna-emas{background:#f6fbf8;border-color:#cfe6d8}.warna-emas .kartu-ikon{background:#e3f1e8}
+.langkah-visual.emas{background:#e3f1e8}
+.koin{background:radial-gradient(circle at 35% 30%,#ffffff,#a9dcc0 55%,#3f9a72)}

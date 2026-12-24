@@ -570,9 +570,9 @@ test('28. Tutorial memuat tiga belas panduan dengan isi yang benar',()=>{
 test('29. Footer memuat lambang; kontak WhatsApp dan identitas pengembang ada di Hubungi Developer',()=>{
   const teks=halaman();
   const kaki=teks.slice(teks.indexOf('<footer class="kaki">'));
-  /* v1.4.86: atas permintaan pemilik, footer memakai lambang Djawas Tech berwarna cokelat
+  /* v1.5.45: footer memakai lambang resmi Djawas Tech (oranye), tanpa cokelat/krem. v1.4.86: semula cokelat
      tanpa teks e-Rapor, dengan slogan "Solusi Digital Pengelolaan Data Sekolah". */
-  assert.match(kaki,/<img src="\/beli\/assets\/djawas\/logo-dt-coklat\.webp" alt="Lambang Djawas Tech"/,'lambang Djawas Tech di footer');
+  assert.match(kaki,/<img src="\/beli\/assets\/djawas\/logo-dt\.webp" alt="Lambang Djawas Tech"/,'lambang Djawas Tech di footer');
   assert.match(kaki,/<span>Solusi Digital Pengelolaan Data Sekolah<\/span>/);
   assert.equal(/<strong>e-Rapor<\/strong>/.test(kaki),false,'tanpa teks e-Rapor');
   /* v1.4.82: kontak dan kredit pindah ke panel Hubungi Developer sesuai gambar pemilik. */
@@ -668,6 +668,10 @@ test('33a. Beranda Alam Digital: gambar sekolah, lapisan digital, dan tautan yan
     assert.equal(skrip.includes(jejak),false,`lapisan digital tidak memakai ${jejak}`);
   const gaya=read('public/beli/beli.css');
   assert.match(gaya,/TEMA ALAM DIGITAL \(v1\.5\.45\)/);
+  /* Permintaan pemilik: tidak ada lagi gambar berlatar krem; dipakai versi berlatar mint. */
+  for(const lama of ['ikon-unggul-1','ikon-unggul-2','ikon-unggul-3','ikon-unggul-4','ikon-unggul-5','ikon-unggul-6',
+    'keunggulan-sekolah','kontak-dev','kontak-surat','logo-dt-coklat','unduh-laptop'])
+    assert.equal(teks.includes(`/beli/assets/djawas/${lama}.webp`),false,`${lama}.webp berlatar krem tidak dipakai`);
   assert.match(gaya,/@media\(prefers-reduced-motion:reduce\)\{\.hb-foto\{animation:none\}\}/);
 });
 
