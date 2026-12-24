@@ -805,7 +805,6 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
 @media(min-width:620px){
   .tutor-langkah{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(7,auto);column-gap:22px}
   .tutor-langkah::before{content:"";position:absolute;grid-row:1/8;grid-column:1/-1;left:50%;top:10px;bottom:10px;border-left:2px solid rgba(150,203,175,.35)}
-  .tutor-akhir{grid-row:8;grid-column:1/-1;justify-self:center}
 }
 .tutor-lengkap{display:none;margin-top:30px}
 .tutor-lengkap.terbuka{display:block;animation:layar-masuk .6s cubic-bezier(.2,.85,.25,1) both}
@@ -1362,3 +1361,19 @@ body{font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-
 .warna-emas{background:#f6fbf8;border-color:#cfe6d8}.warna-emas .kartu-ikon{background:#e3f1e8}
 .langkah-visual.emas{background:#e3f1e8}
 .koin{background:radial-gradient(circle at 35% 30%,#ffffff,#a9dcc0 55%,#3f9a72)}
+
+/* ------------------------------------------------ PERAPIAN TATA LETAK (v1.5.49) */
+/* Permintaan pemilik dari tangkapan layar tablet. */
+/* 1. Kartu Keunggulan: ikon dan judul di tengah, daftar ikut di tengah. */
+.unggul-papan .kartu{text-align:center}
+.unggul-papan .kartu-ikon{margin:0 auto 10px}
+.unggul-papan .kartu ul{display:inline-block;text-align:left}
+/* 2. Kotak "Sudah membayar?" dan tombol Kirim Bukti Bayar di tengah. */
+.bayar-bantu{text-align:center;justify-items:center}
+.bayar-bantu .btn{justify-self:center}
+/* 3. Tombol Unduh Windows dan Unduh Android sejajar di dasar kartu. */
+.kartu-unduh h3 small{display:block}
+.kartu-unduh .btn-unduh{margin-top:auto}
+/* 4. Langkah 13 (Backup Data) tepat di bawah Langkah 12 pada kolom kanan. */
+
+.tutor-akhir{justify-self:stretch}

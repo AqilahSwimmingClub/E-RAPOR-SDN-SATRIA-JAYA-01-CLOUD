@@ -687,6 +687,18 @@ test('33a. Beranda Alam Digital: gambar sekolah, lapisan digital, dan tautan yan
   assert.match(gaya,/@media\(prefers-reduced-motion:reduce\)\{\.hb-foto\{animation:none\}\}/);
 });
 
+test('33c. Perapian tata letak toko dari tangkapan layar tablet pemilik (v1.5.49)',()=>{
+  const gaya=read('public/beli/beli.css');
+  const blok=gaya.slice(gaya.indexOf('PERAPIAN TATA LETAK (v1.5.49)'));
+  assert.ok(blok.length>40,'blok perapian ada');
+  assert.match(blok,/\.unggul-papan \.kartu-ikon\{margin:0 auto/,'ikon Keunggulan di tengah');
+  assert.match(blok,/\.bayar-bantu \.btn\{justify-self:center\}/,'tombol Kirim Bukti Bayar di tengah');
+  assert.match(blok,/\.kartu-unduh \.btn-unduh\{margin-top:auto\}/,'tombol Unduh sejajar di dasar kartu');
+  /* Langkah 13 mengikuti alur kolom kanan (di bawah 12), tidak lagi dipaksa ke baris sendiri. */
+  assert.equal(/\.tutor-akhir\{grid-row:8/.test(gaya),false);
+  assert.match(gaya,/\.tutor-langkah\{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat\(7,auto\)/);
+});
+
 test('33b. Delapan menu tetap tampil di tablet; tombol menu hanya untuk HP',()=>{
   const gaya=read('public/beli/beli.css');
   /* Permintaan pemilik (v1.4.84-1.4.85): di tablet menu atas tampil satu baris di tengah
