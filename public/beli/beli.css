@@ -1031,3 +1031,69 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
 @media(prefers-reduced-motion:reduce){.bu-tombol,.bu-mulai::after{animation:none!important;transition:none}}
 @media(max-width:619px){.hero h1 br{display:none}}
 @media(max-width:619px){.pesan-bantuan{flex-direction:column;align-items:stretch;text-align:center}.pesan-bantuan .btn{justify-content:center}}
+
+
+/* =====================================================================================
+   LATAR BERGERAK (v1.5.44): cahaya emas, krem, dan karamel mengalir pelan di belakang
+   seluruh halaman, ditambah kilau sutra yang lewat sesekali dan debu emas yang naik pelan.
+   Semua gerak memakai transform/opacity sehingga ringan di HP; berhenti total bila
+   perangkat meminta "kurangi gerakan", dan tidak ikut tercetak.
+   ===================================================================================== */
+body{background:transparent}
+.latar-gerak{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:linear-gradient(180deg,#f6ecdb 0%,#efe0c8 100%)}
+.lg-ikut{position:absolute;inset:-12%;transform:translate3d(calc(var(--mx,0) * -26px),calc(var(--my,0) * -20px),0);
+  transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.lg-awan{position:absolute;border-radius:50%;will-change:transform}
+.lg-a1{width:62vmax;height:62vmax;left:-8%;top:-14%;
+  background:radial-gradient(closest-side,rgba(255,250,240,.95),rgba(255,250,240,.45) 45%,rgba(255,250,240,0));
+  animation:lg-alir-1 17s ease-in-out infinite alternate}
+.lg-a2{width:58vmax;height:58vmax;right:-14%;top:4%;
+  background:radial-gradient(closest-side,rgba(226,170,92,.72),rgba(226,170,92,.3) 50%,rgba(226,170,92,0));
+  animation:lg-alir-2 20s ease-in-out infinite alternate}
+.lg-a3{width:70vmax;height:70vmax;left:18%;bottom:-38%;
+  background:radial-gradient(closest-side,rgba(196,140,86,.58),rgba(196,140,86,.22) 55%,rgba(196,140,86,0));
+  animation:lg-alir-3 24s ease-in-out infinite alternate}
+.lg-a4{width:40vmax;height:40vmax;left:-10%;bottom:-6%;
+  background:radial-gradient(closest-side,rgba(92,80,68,.26),rgba(92,80,68,.1) 55%,rgba(92,80,68,0));
+  animation:lg-alir-4 19s ease-in-out infinite alternate}
+.lg-a5{width:46vmax;height:46vmax;right:6%;bottom:-20%;
+  background:radial-gradient(closest-side,rgba(236,168,132,.42),rgba(236,168,132,.16) 55%,rgba(236,168,132,0));
+  animation:lg-alir-5 22s ease-in-out infinite alternate}
+@keyframes lg-alir-5{0%{transform:translate3d(0,0,0) scale(.9)}50%{transform:translate3d(-20vw,-16vh,0) scale(1.15)}100%{transform:translate3d(-6vw,-30vh,0) scale(1)}}
+@keyframes lg-alir-1{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(14vw,8vh,0) scale(1.12)}100%{transform:translate3d(26vw,-4vh,0) scale(.94)}}
+@keyframes lg-alir-2{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-16vw,14vh,0) scale(.9)}100%{transform:translate3d(-30vw,2vh,0) scale(1.1)}}
+@keyframes lg-alir-3{0%{transform:translate3d(0,0,0) scale(1.05)}50%{transform:translate3d(-12vw,-12vh,0) scale(.92)}100%{transform:translate3d(14vw,-20vh,0) scale(1.12)}}
+@keyframes lg-alir-4{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(18vw,-26vh,0) scale(1.2)}}
+
+/* Debu emas: dua lapis titik halus yang naik dengan kecepatan berbeda (kesan kedalaman). */
+.lg-debu{position:absolute;left:0;right:0;top:0;height:200%;will-change:transform;opacity:.75}
+.lg-d1{background-image:
+  radial-gradient(circle at 12% 18%,rgba(190,140,60,.55) 0 1.4px,transparent 2.2px),
+  radial-gradient(circle at 63% 41%,rgba(255,255,255,.9) 0 1.2px,transparent 2px),
+  radial-gradient(circle at 37% 77%,rgba(190,140,60,.45) 0 1.1px,transparent 1.9px),
+  radial-gradient(circle at 86% 64%,rgba(205,160,85,.5) 0 1.5px,transparent 2.3px);
+  background-size:260px 300px;animation:lg-naik 70s linear infinite}
+.lg-d2{background-image:
+  radial-gradient(circle at 24% 52%,rgba(205,160,85,.4) 0 2px,transparent 3px),
+  radial-gradient(circle at 74% 12%,rgba(255,255,255,.8) 0 1.8px,transparent 2.8px),
+  radial-gradient(circle at 52% 88%,rgba(180,130,55,.35) 0 2.2px,transparent 3.2px);
+  background-size:420px 460px;opacity:.6;animation:lg-naik 46s linear infinite}
+@keyframes lg-naik{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-50%,0)}}
+
+/* Kilau sutra: pita cahaya miring yang menyapu layar, lalu jeda. */
+.lg-kilau{position:absolute;top:-20%;bottom:-20%;left:0;width:45vw;will-change:transform;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,250,238,.0) 30%,rgba(255,252,244,.8) 50%,rgba(255,250,238,0) 70%,rgba(255,255,255,0) 100%);
+  transform:translate3d(-60vw,0,0) skewX(-14deg);animation:lg-sapu 8s cubic-bezier(.45,0,.25,1) .8s infinite}
+@keyframes lg-sapu{0%{transform:translate3d(-60vw,0,0) skewX(-14deg)}45%,100%{transform:translate3d(130vw,0,0) skewX(-14deg)}}
+
+@media(max-width:700px){
+  .lg-d2{display:none}
+  .lg-kilau{width:80vw}
+}
+@media(prefers-reduced-motion:reduce){
+  .lg-awan,.lg-debu,.lg-kilau{animation:none!important}
+  .lg-kilau{display:none}
+  .lg-ikut{transition:none;transform:none}
+}
+@media print{.latar-gerak{display:none}}

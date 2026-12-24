@@ -277,3 +277,20 @@ formCepat?.addEventListener('submit',peristiwa=>{
   ].filter((baris,i,semua)=>baris!==''||(semua[i-1]!==''&&i>0)).join('\n');
   globalThis.open(whatsappUrl(teks,CONTACT_WHATSAPP),'_blank','noopener,noreferrer');
 });
+
+
+/* ------------------------------------------------------------ Latar bergerak (v1.5.44) */
+/* Cahaya latar ikut bergeser sedikit mengikuti arah tetikus (hanya di laptop/PC dan bila
+   perangkat tidak meminta "kurangi gerakan"). Diperbarui paling banyak sekali per frame. */
+const latarIkut=document.querySelector('.latar-gerak');
+if(latarIkut&&!geraklambat&&globalThis.matchMedia?.('(pointer: fine)')?.matches){
+  let tunda=0;
+  addEventListener('pointermove',e=>{
+    if(tunda)return;
+    tunda=requestAnimationFrame(()=>{
+      tunda=0;
+      latarIkut.style.setProperty('--mx',((e.clientX/innerWidth)*2-1).toFixed(3));
+      latarIkut.style.setProperty('--my',((e.clientY/innerHeight)*2-1).toFixed(3));
+    });
+  },{passive:true});
+}
