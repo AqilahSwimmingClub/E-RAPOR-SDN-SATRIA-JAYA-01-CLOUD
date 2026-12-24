@@ -8,7 +8,7 @@ import { hasCpButir } from '../data/cp-butir-defaults.js';
 import { getSchoolMaster, getTeacherProfile } from './master.js';
 import { listStudents } from './students.js';
 import { bacaDenganWarisanGenap, getSubjectMapping, loadDb, scopeKey, updateDb } from './storage.js';
-import { getTeacherAssignment } from './teacher-assignments.js';
+import { assignedSubjectIds, getTeacherAssignment } from './teacher-assignments.js';
 
 /* Kesiapan penggunaan e-Rapor oleh Guru, dikendalikan Admin lokal per tahun pelajaran dan
    semester pada perangkat ini.
@@ -54,7 +54,15 @@ function punyaCapaian(konteks,subjectId){
    Dipakai panel Alur Pengerjaan Rapor di Dashboard Guru; aturannya sama dengan kesiapan Admin. */
 export function mapelTanpaCapaian(session){
   const mapping=getSubjectMapping(session);
-  const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active);
+  /* v1.5.52 - laporan pemilik: Dashboard Guru 5B meminta Butir CP "Pendidikan Agama Kristen"
+     padahal Admin sudah mengeluarkannya dari mapel yang ditugaskan. Layanan Butir CP menolak
+     membaca mapel di luar penugasan, dan penolakan itu dulu terbaca sebagai "belum ada Butir
+     CP". Panel ini kini memakai batas yang sama dengan menu Guru lain (listActiveSubjects):
+     hanya mapel aktif di Mapping YANG DITUGASKAN. Pandangan Admin (izin null) tetap melihat
+     seluruh Mapping. */
+  const izin=assignedSubjectIds(session);
+  const aktif=(Array.isArray(mapping)?mapping:[]).filter(item=>item.active)
+    .filter(item=>izin===null||izin.includes(item.id));
   return aktif.filter(item=>wajibPunyaCp(session?.classId,item.id)&&!punyaCapaian(session,item.id))
     .map(item=>item.name||SUBJECTS_DEFAULT.find(x=>x.id===item.id)?.name||item.id);
 }
