@@ -699,6 +699,17 @@ test('33c. Perapian tata letak toko dari tangkapan layar tablet pemilik (v1.5.49
   assert.match(gaya,/\.tutor-langkah\{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat\(7,auto\)/);
 });
 
+test('33d. Beranda tidak terpotong di tablet Android dan angka/langkah rapi (v1.5.50)',()=>{
+  const gaya=read('public/beli/beli.css');
+  /* Rekaman pemilik: setiap kembali ke Beranda, bagian bawah gambar sekolah hilang. */
+  const gelombang=gaya.match(/\.hb-gelombang\{[^}]*\}/)[0];
+  assert.match(gelombang,/clip-path:polygon\(/,'gelombang memakai clip-path');
+  assert.equal(/mask/.test(gelombang.replace(/\/\*[\s\S]*?\*\//g,'')),false,'tanpa mask SVG');
+  assert.equal(/@keyframes layar-keluar\{[^}]*filter/.test(gaya),false,'animasi keluar tanpa blur');
+  assert.match(gaya,/\.tutor-langkah button\{align-items:flex-start;height:100%\}/,'langkah kiri-kanan sejajar');
+  assert.match(halaman(),/<b>1&ndash;6<\/b><small>Kelas SD<\/small>/,'Kelas SD 1-6');
+});
+
 test('33b. Delapan menu tetap tampil di tablet; tombol menu hanya untuk HP',()=>{
   const gaya=read('public/beli/beli.css');
   /* Permintaan pemilik (v1.4.84-1.4.85): di tablet menu atas tampil satu baris di tengah
