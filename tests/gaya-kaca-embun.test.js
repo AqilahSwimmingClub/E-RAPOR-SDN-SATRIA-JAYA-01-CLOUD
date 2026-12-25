@@ -62,3 +62,10 @@ test('F. terpasang: index.html, service worker, tombol di jendela Tema', ()=>{
   const picker=read('src/ui/theme-picker.js');
   assert.match(picker,/data-pilih-dalam/);assert.match(picker,/data-hapus-dalam/);assert.match(picker,/accept="image\/\*" hidden data-berkas-dalam/);
 });
+
+test('G. dirapikan (v1.5.64): satu warna aksen dari tema, kartu tanpa buram per kartu, latar dilembutkan sekali', ()=>{
+  assert.match(tanpaKomentar,/--k-aksen:var\(--t-utama,/);
+  assert.doesNotMatch(tanpaKomentar,/rgb\(84,120,230\)\)!important|--k-biru/,'tidak ada warna biru mati yang bertabrakan dengan warna tema');
+  assert.match(tanpaKomentar,/\.content :is\(\.card,\.dash-panel,\.dash-stat,\.dash-hero,\.panduan-menu,\.langkah-alur\)\{\n  background:var\(--k-kaca\)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important/);
+  assert.match(tanpaKomentar,/\.app-shell::before\{content:"";position:fixed;inset:-24px;z-index:-1;pointer-events:none/);
+});
