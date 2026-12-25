@@ -237,9 +237,18 @@ test('Butir Akun Guru dan Penugasan menyebut rombel yang belum siap',async()=>{
   useMemoryStorage();
   await lengkapiChecklist();
   saveTeacherProfile(admin,'3C',{name:'Wali Kelas 3C',nip:'198502022010012003',phone:'',email:'',photo:''});
-  const items=getAdminReadiness(admin).items;
-  const akun=items.find(item=>item.id==='teacher-accounts');
+  /* v1.5.53 - permintaan pemilik: rombel yang akun Gurunya Nonaktif dianggap TIDAK DIPAKAI.
+     Nama wali kelas tidak perlu dikosongkan; rombel itu tidak menahan kesiapan. */
+  let items=getAdminReadiness(admin).items;
+  assert.equal(items.find(item=>item.id==='teacher-accounts').done,true);
+  assert.deepEqual(items.find(item=>item.id==='teacher-assignments').detail,[],'3C nonaktif tidak dituntut penugasan');
+  /* Begitu Admin menekan Aktifkan, rombel 3C dipakai dan penugasannya dituntut dengan menyebut rombelnya. */
+  await setTeacherActive(admin,'3C',true);
+  items=getAdminReadiness(admin).items;
   const tugas=items.find(item=>item.id==='teacher-assignments');
-  assert.equal(akun.done,false);assert.deepEqual(akun.detail,['Akun Guru 3C']);assert.match(akun.reason,/Akun Guru 3C/);
   assert.equal(tugas.done,false);assert.deepEqual(tugas.detail,['Penugasan 3C']);assert.match(tugas.reason,/Penugasan 3C/);
+  /* Bila tidak ada satu pun akun Guru yang aktif, butir Akun Guru menahan dan menjelaskan sebabnya. */
+  await setTeacherActive(admin,'3C',false);await setTeacherActive(admin,'5B',false);
+  const akun=getAdminReadiness(admin).items.find(item=>item.id==='teacher-accounts');
+  assert.equal(akun.done,false);assert.match(akun.reason,/Aktifkan/);
 });

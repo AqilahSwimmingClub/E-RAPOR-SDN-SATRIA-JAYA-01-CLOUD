@@ -7,7 +7,7 @@ import { cpNaskahGaps } from '../src/data/curriculum-cp.js';
 import { flattenNavigation, navigationForRole } from '../src/data/navigation.js';
 import { listCpButir, setCpButirActive } from '../src/services/cp-butir.js';
 import { getAdminReadiness } from '../src/services/admin-readiness.js';
-import { ensureSecurityBootstrap } from '../src/services/auth.js';
+import { ensureSecurityBootstrap, setTeacherActive } from '../src/services/auth.js';
 import { listActiveSubjects, requireActiveSubject } from '../src/services/subjects.js';
 import { assignedSubjectIds, setTeacherAssignment } from '../src/services/teacher-assignments.js';
 import { addReferenceObjectives, listReferenceObjectives } from '../src/services/learning-objectives.js';
@@ -186,6 +186,8 @@ test('8. Kesiapan Guru menyebut penyebab yang konkret, bukan checklist tetap',as
   /* Rombel dianggap dipakai setelah Admin mengisi identitas wali kelasnya. */
   saveTeacherProfile(sesi,'5B',{name:'Fahmi Djawas, S.Pd.',nip:'198501012010011001',
     phone:'08',email:'f@contoh.sch.id',photo:''});
+  /* v1.5.53: rombel dianggap dipakai bila akun Gurunya Aktif (permintaan pemilik). */
+  await setTeacherActive(sesi,'5B',true);
   saveSubjectMapping(kelas,SUBJECTS_DEFAULT.map((item,index)=>
     ({...item,active:['mtk','ipas'].includes(item.id),order:index+1})));
 
@@ -287,12 +289,15 @@ test('11. CP tanpa naskah resmi dilaporkan apa adanya, bukan diisi karangan',()=
   assert.match(sumber,/tidak boleh menjadi sumber kedua/,'alasannya tercatat di kode');
 });
 
-test('12. Pandangan Admin tidak ikut dipersempit oleh penugasan satu Guru',()=>{
+test('12. Pandangan Admin tidak ikut dipersempit oleh penugasan satu Guru',async()=>{
   useMemoryStorage();
+  await ensureSecurityBootstrap();
   const sesi=admin();
   const kelas=guru('5B');
   saveTeacherProfile(sesi,'5B',{name:'Fahmi Djawas, S.Pd.',nip:'198501012010011001',
     phone:'08',email:'f@contoh.sch.id',photo:''});
+  /* v1.5.53: rombel dianggap dipakai bila akun Gurunya Aktif (permintaan pemilik). */
+  await setTeacherActive(sesi,'5B',true);
   saveSubjectMapping(kelas,SUBJECTS_DEFAULT.map((item,index)=>
     ({...item,active:['mtk','ipas'].includes(item.id),order:index+1})));
   /* Kedua mapel dilengkapi TP. */

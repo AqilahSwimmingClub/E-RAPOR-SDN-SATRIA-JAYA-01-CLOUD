@@ -239,11 +239,14 @@ test('13. Pembelajaran/CP tidak otomatis terbuka untuk seluruh mapel aktif',()=>
   assert.throws(()=>listCpButir(sesi,kedua),/tidak termasuk penugasan/i);
 });
 
-test('14. Kesiapan Guru melaporkan penugasan yang belum lengkap sebagai penghalang',()=>{
+test('14. Kesiapan Guru melaporkan penugasan yang belum lengkap sebagai penghalang',async()=>{
   useMemoryStorage();
   aktifkanSeluruhMapping(kelasUji);
   saveTeacherProfile(admin,kelasUji,{name:'Wali Kelas Uji',nip:'198001012005011001',
     phone:'08',email:'w@contoh.sch.id',photo:''});
+  /* v1.5.53: rombel dianggap dipakai bila akun Gurunya Aktif (permintaan pemilik). */
+  await ensureSecurityBootstrap();
+  await setTeacherActive(admin,kelasUji,true);
   const sebelum=getAdminReadiness(admin);
   const butir=sebelum.items.find(item=>item.id==='teacher-assignments');
   assert.equal(butir.done,false);

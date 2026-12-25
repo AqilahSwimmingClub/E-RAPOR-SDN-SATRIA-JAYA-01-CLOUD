@@ -333,12 +333,16 @@ test('16. Intrakurikuler hanya menawarkan TP aktif tanpa menghapus TP nonaktif',
   assert.equal(tersimpan.active,false);
 });
 
-test('17. Kesiapan Guru tidak menuntut TP untuk mapel yang belum berlaku pada fase itu',()=>{
+test('17. Kesiapan Guru tidak menuntut TP untuk mapel yang belum berlaku pada fase itu',async()=>{
   useMemoryStorage();
+  /* v1.5.53: rombel dianggap dipakai bila akun Gurunya Aktif (permintaan pemilik). */
+  const {ensureSecurityBootstrap,setTeacherActive}=await import('../src/services/auth.js');
+  await ensureSecurityBootstrap();
   const admin={role:'admin',academicYear:ACADEMIC_YEAR,semester:`Ganjil ${ACADEMIC_YEAR}`,userName:'Admin'};
   const kelasSatu=guru('1A');
   aktifkanMapel(kelasSatu,['mtk','koding','bing']);
   saveTeacherProfile(admin,'1A',{name:'Wali Kelas Satu',nip:'198501012010011001',phone:'08',email:'a@b.id',photo:''});
+  await setTeacherActive(admin,'1A',true);
   const referensi=listReferenceObjectives(kelasSatu,'mtk');
   addReferenceObjectives(kelasSatu,'mtk',referensi.map(item=>item.id));
   const butir=getAdminReadiness(admin).items.find(item=>item.id==='learning-objectives');
@@ -353,6 +357,7 @@ test('17. Kesiapan Guru tidak menuntut TP untuk mapel yang belum berlaku pada fa
   const kelasLima=guru('5B');
   aktifkanMapel(kelasLima,['koding']);
   saveTeacherProfile(admin,'5B',{name:'Wali Kelas Lima',nip:'198501012010011002',phone:'08',email:'c@d.id',photo:''});
+  await setTeacherActive(admin,'5B',true);
   const lima=getAdminReadiness(admin).items.find(item=>item.id==='learning-objectives');
   assert.equal(lima.detail.some(teks=>/Koding.*5B/.test(teks)),false,
     'Butir CP Koding Fase C tersedia sejak awal');

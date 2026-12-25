@@ -34,11 +34,13 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.52 uses versionCode 191 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.52');
-  assert.equal(VERSION_CODE,191);
+test('release v1.5.54 uses versionCode 193 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.54');
+  assert.equal(VERSION_CODE,193);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.54: akun Guru Nonaktif berarti rombel tidak dipakai; tabel Penugasan Guru berupa kartu di tablet.
+     Rilis 1.5.53: Kesiapan Guru (Admin) hanya menuntut Butir CP, KKTP, dan bobot mapel yang ditugaskan.
      Rilis 1.5.52: langkah Capaian Pembelajaran di Dashboard Guru hanya memeriksa mapel yang ditugaskan Admin.
      Rilis 1.5.51: toko hemat memori grafis di tablet/HP (latar diam, kanvas 1x) supaya gambar Beranda tidak terpotong.
      Rilis 1.5.50: Beranda toko tidak lagi terpotong di tablet (gelombang clip-path), Kelas SD 1-6, langkah tutorial sejajar.
@@ -437,10 +439,10 @@ test('release v1.5.52 uses versionCode 191 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.52-CP-IKUT-PENUGASAN');
+  assert.equal(BUILD_TAG,'1.5.54-NONAKTIF-TIDAK-DIPAKAI');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.51',versionCode:190});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.53',versionCode:192});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
