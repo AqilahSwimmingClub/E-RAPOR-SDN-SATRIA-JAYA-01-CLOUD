@@ -575,6 +575,28 @@ export function savePromotionStatus(session,studentId,status){
   updateDb(db=>{const key=studentKey(session,studentId);const existing=db.promotionStatus[key];const now=new Date().toISOString();const letter=session.classId.slice(1);saved=scopedRecord(session,studentId,{status,targetClass:status==='PROMOTED'?`${grade+1}${letter}`:session.classId,createdAt:existing?.createdAt||now,updatedAt:now});db.promotionStatus[key]=saved;return db;});return clone(saved);
 }
 
+/* SIMPAN SEKALIGUS (v1.5.58). Permintaan pemilik: seperti "Hadir Semua" di absensi, guru dapat
+   memilih "Naik Semua" dulu, mengubah siswa yang berbeda, lalu menyimpan semuanya sekali tekan.
+   Semua isian diperiksa lebih dulu; bila satu saja tidak valid, TIDAK ADA yang disimpan. Ditulis
+   dalam satu kali simpan supaya cepat di HP. `entri` = [{studentId,status}]. */
+export function savePromotionStatusBulk(session,entri){
+  assertTeacher(session);const grade=gradeOf(session.classId);if(grade===6)throw new Error('Kelas 6 menggunakan struktur status kelulusan terpisah.');
+  const daftar=(Array.isArray(entri)?entri:[]).filter(item=>item&&item.status);
+  for(const item of daftar){requireStudent(session,item.studentId);if(!PROMOTION_STATUSES.some(s=>s.id===item.status))throw new Error('Status kenaikan kelas tidak valid.');}
+  if(!daftar.length)return {saved:0};
+  const letter=session.classId.slice(1);
+  updateDb(db=>{const now=new Date().toISOString();for(const {studentId,status} of daftar){const key=studentKey(session,studentId);const existing=db.promotionStatus[key];db.promotionStatus[key]=scopedRecord(session,studentId,{status,targetClass:status==='PROMOTED'?`${grade+1}${letter}`:session.classId,createdAt:existing?.createdAt||now,updatedAt:now});}return db;});
+  return {saved:daftar.length};
+}
+export function saveGraduationStatusBulk(session,entri){
+  assertTeacher(session);if(gradeOf(session.classId)!==6)throw new Error('Status kelulusan hanya tersedia untuk Kelas 6.');
+  const daftar=(Array.isArray(entri)?entri:[]).filter(item=>item&&item.status);
+  for(const item of daftar){requireStudent(session,item.studentId);if(!GRADUATION_STATUSES.some(s=>s.id===item.status))throw new Error('Status kelulusan tidak valid.');}
+  if(!daftar.length)return {saved:0};
+  updateDb(db=>{const now=new Date().toISOString();for(const {studentId,status} of daftar){const key=studentKey(session,studentId);const existing=db.graduationStatus[key];db.graduationStatus[key]=scopedRecord(session,studentId,{...existing,status,prepared:true,resultType:'GRADUATION',createdAt:existing?.createdAt||now,updatedAt:now});}return db;});
+  return {saved:daftar.length};
+}
+
 export function getGraduationStatus(session,studentId){
   requireStudent(session,studentId);if(gradeOf(session.classId)!==6)throw new Error('Struktur kelulusan hanya tersedia untuk Kelas 6.');const record=loadDb().graduationStatus[studentKey(session,studentId)];return record?clone(record):null;
 }
