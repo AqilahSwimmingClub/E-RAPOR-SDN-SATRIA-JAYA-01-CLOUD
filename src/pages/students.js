@@ -155,6 +155,16 @@ export function renderStudents(session){
   root.querySelector('[data-search]').oninput=event=>{query=event.target.value;draw();};
   root.querySelector('[data-gender]').onchange=event=>{gender=event.target.value;draw();};
   if(isAdmin)root.querySelector('[data-class]').onchange=event=>pilihRombel(event.target.value);
+  /* Datang dari kotak "Cari siswa" pada gaya Retro (v1.5.59): kata pencarian dibawa lewat
+     sessionStorage, dipakai sekali, lalu dihapus. Admin dicarikan di semua rombel. */
+  try{
+    const dariCari=sessionStorage.getItem('erapor:cari-siswa');
+    if(dariCari){
+      sessionStorage.removeItem('erapor:cari-siswa');
+      query=dariCari;root.querySelector('[data-search]').value=dariCari;
+      if(isAdmin){selectedClass='ALL';const pilihan=root.querySelector('[data-class]');if(pilihan)pilihan.value='ALL';}
+    }
+  }catch{/* sessionStorage tidak tersedia: abaikan */}
   root.querySelector('[data-add]').onclick=()=>openForm();root.querySelector('[data-template]').onclick=()=>downloadTemplate().catch(error=>toast(error.message,'error'));
   root.querySelector('[data-import]').onclick=async()=>{if(isAdmin&&selectedClass==='ALL'){toast('Pilih satu rombel sebelum import siswa.','warning');return;}try{const file=await pickFile({accept:'.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv'});if(!file)return;const preview=/\.csv$/i.test(file.name)?previewStudentImport(session,file.text,{classId:selectedClass}):previewStudentWorkbookImport(session,file.arrayBuffer,{classId:selectedClass});openImportPreview(preview,file.name);}catch(error){toast(error.message,'error');}};
   draw();

@@ -614,12 +614,17 @@ html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa{padding-top:24px}
 
 /* Pratinjau mini gaya dashboard di jendela Tema: kotak-kotak CSS, tanpa gambar. */
 .pilihan-gaya-masuk [data-folder-gaya-dashboard]{display:inline-flex;align-items:center;gap:5px}
-.pilihan-gaya-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+/* Kartu gaya ringkas (v1.5.65): kecil dan banyak per baris (4 di laptop, 2-3 di HP), keterangan
+   maksimal 2 baris, supaya gaya baru tetap muat tanpa jendela memanjang. */
+.pilihan-gaya-dashboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}
+.kartu-gaya-dashboard{font-size:12.5px;line-height:1.25;text-align:left}
+@media (max-width:520px){.pilihan-gaya-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}.skema-dash{height:40px}}
+.kartu-gaya-dashboard>.muted{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:10.5px!important}
 .kartu-gaya-dashboard{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:12px;border:1px solid rgba(15,23,42,.14);
   background:rgba(255,255,255,.7);cursor:pointer;font:inherit;font-size:12px;font-weight:600;text-align:left;color:inherit}
 .kartu-gaya-dashboard[aria-pressed="true"]{border-color:var(--maroon,#7d1d3f);box-shadow:0 0 0 2px var(--maroon,#7d1d3f)}
 .kartu-gaya-dashboard:disabled{opacity:.5;cursor:not-allowed}
-.skema-dash{display:flex;flex-direction:column;gap:3px;height:64px;padding:4px;border-radius:8px;background:rgba(15,23,42,.06);overflow:hidden}
+.skema-dash{display:flex;flex-direction:column;gap:3px;height:48px;padding:4px;border-radius:8px;background:rgba(15,23,42,.06);overflow:hidden}
 .skema-dash i{display:block;border-radius:3px;background:rgba(15,23,42,.22);flex:0 0 auto}
 .skema-dash .s-gbr{background:linear-gradient(135deg,rgba(14,165,233,.55),rgba(34,197,94,.5))}
 .skema-dash .s-judul{height:10px}.skema-dash .s-alur{height:12px;background:rgba(125,29,63,.45)}
@@ -630,6 +635,13 @@ html[data-di-aplikasi][data-gaya-dashboard="sapa"] .dash-sapa{padding-top:24px}
 .tombol-tema{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;
   background:rgba(255,255,255,.8);border:1px solid var(--sky-line);color:var(--sky-ink)}
 .pemilih-tema{width:min(760px,100%);max-height:88vh;overflow:auto}
+/* Bagian jendela Tema (v1.5.65): tab Tema / Halaman Masuk / Dashboard / Gambar Sendiri, satu bagian tampil. */
+.tab-bagian-tema{position:sticky;top:-1px;z-index:2;display:flex;gap:6px;margin:12px 0 0;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow-x:auto;scrollbar-width:none}
+.tab-bagian-tema::-webkit-scrollbar{display:none}
+.tab-bagian-tema .tab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.bagian-tema[hidden]{display:none!important}
+@media (max-width:520px){.tab-bagian-tema{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.tab-bagian-tema .tab{padding:8px 6px;font-size:12px}}
+.bagian-tema.pengaturan-tema{border-top:0;padding-top:14px}
 .daftar-tema{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
 /* Folder tema (v1.4.57): empat folder sejajar; hanya isi folder yang dibuka yang ditampilkan. */
 .baris-folder-tema{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 0}

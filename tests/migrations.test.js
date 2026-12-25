@@ -34,11 +34,18 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.58 uses versionCode 197 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.58');
-  assert.equal(VERSION_CODE,197);
+test('release v1.5.65 uses versionCode 204 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.65');
+  assert.equal(VERSION_CODE,204);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.65: Kaca Embun - kartu sejajar dengan bilah atas & kaki, Alur sama tinggi, kaki jadi pil ringkas; jendela Tema dibagi 4 tab (Tema, Halaman Masuk, Dashboard, Gambar Sendiri) dan kartu Gaya Dashboard diringkas (4 per baris).
+     Rilis 1.5.64: Kaca Embun dirapikan - satu warna aksen dari tema/foto, kaca putih bersih, latar dilembutkan, tab bersegmen, tanpa serpihan sudut.
+     Rilis 1.5.63: gaya dashboard Kaca Embun + Gambar Dalam Aplikasi (gambar kedua Gambar Sendiri untuk dalam aplikasi; halaman Masuk tetap gambar pertama).
+     Rilis 1.5.62: latar gaya Retro (aplikasi & halaman Masuk) ikut gambar tema / foto sendiri; tanpa tema tetap warna polos.
+     Rilis 1.5.61: logo halaman Masuk retro di tengah (papan nama dan jendela masuk).
+     Rilis 1.5.60: halaman Masuk ikut bergaya retro (Pastel/Klasik) bila Gaya Dashboard Retro dipilih; kode login tidak berubah.
+     Rilis 1.5.59: gaya dashboard Retro Pastel & Retro Klasik dengan menu Berkas/Edit/Lihat/Rapor/Alat/Bantuan, bilah alat, dan kotak Cari yang berfungsi.
      Rilis 1.5.58: Kenaikan Kelas punya Naik Semua / Lulus Semua lalu Simpan Semua, seperti Hadir Semua di absensi.
      Rilis 1.5.57: Profil Lulusan dan Kegiatan (opsional) hijau bila sudah diisi; Kegiatan menyebut jenis Intra/Ko/Ekstra yang terisi.
      Rilis 1.5.56: langkah Logo/Tanggal Rapor (Admin) dan Tanggal Cetak, KKTP, Penilaian (Guru) hijau bila sudah lengkap.
@@ -443,10 +450,10 @@ test('release v1.5.58 uses versionCode 197 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.58-NAIK-SEMUA');
+  assert.equal(BUILD_TAG,'1.5.65-KACA-SEJAJAR');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.57',versionCode:196});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.64',versionCode:203});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

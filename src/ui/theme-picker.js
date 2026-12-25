@@ -6,7 +6,7 @@ import { bukaPemotongGambar } from './image-cropper.js';
 import { icon } from './icons.js';
 import {
   BATAS_KECERAHAN, DAFTAR_TEMA, FOLDER_GAYA_DASHBOARD, NAMA_GAYA_DASHBOARD, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
-  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
+  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, hapusGambarDalam, simpanGambarDalam, urlGambarDalamSaatIni, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
 import { KATEGORI_TEMA, kategoriTema, temaById } from '../data/themes.js';
 
@@ -43,7 +43,10 @@ const SKEMA_DASHBOARD={
   sapa:'<i class="s-gbr" style="height:30px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.35)"></i><i class="s-angka"></i><i class="s-alur"></i><i class="s-isi"></i>',
   panggung:'<i class="s-gbr" style="height:26px"></i><i class="s-panggung" style="flex:1 1 auto;margin:-12px 4px 0;padding:3px;display:flex;flex-direction:column;gap:3px;background:rgba(15,23,42,.85);border:1px solid rgba(234,190,110,.9)"><b class="s-angka" style="display:block;height:8px;background:repeating-linear-gradient(90deg,rgba(234,190,110,.7) 0 22%,transparent 22% 26%)"></b><b style="display:block;flex:1;border-radius:2px;background:rgba(255,255,255,.75)"></b></i>',
   fokus:'<i class="s-gbr" style="height:8px"></i><i class="s-alur" style="height:22px"></i><i class="s-judul"></i><i class="s-isi"></i>',
-  angka:'<i class="s-gbr" style="height:10px"></i><i class="s-judul"></i><i class="s-angka" style="height:16px"></i><i class="s-alur"></i><i class="s-isi"></i>'
+  angka:'<i class="s-gbr" style="height:10px"></i><i class="s-judul"></i><i class="s-angka" style="height:16px"></i><i class="s-alur"></i><i class="s-isi"></i>',
+  'retro-pastel':'<i style="display:block;height:7px;background:linear-gradient(90deg,#2f55b8,#6d93e0)"></i><i style="display:block;height:5px;background:#f3eee6;border-bottom:1px solid #8f877a"></i><i style="display:flex;flex:1;gap:3px;padding:3px;background:#f3eee6"><b style="width:28%;background:#fff;border:1px solid #8f877a;box-shadow:inset 0 3px 0 #f8d3dc"></b><b style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="height:9px;background:repeating-linear-gradient(90deg,#e7849f 0 22%,transparent 22% 26%)"></b><b style="flex:1;background:#fff;border:1px solid #8f877a"></b></b></i>',
+  'retro-klasik':'<i style="display:block;height:7px;background:linear-gradient(90deg,#0a1f84,#1e5fd6)"></i><i style="display:block;height:5px;background:#c3c3c3;border-bottom:1px solid #404040"></i><i style="display:flex;flex:1;gap:3px;padding:3px;background:#c3c3c3"><b style="width:28%;background:#fff;border:1px solid #404040;box-shadow:inset 0 3px 0 #0a1f84"></b><b style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="height:9px;background:repeating-linear-gradient(90deg,#0a1f84 0 22%,transparent 22% 26%)"></b><b style="flex:1;background:#fff;border:1px solid #404040"></b></b></i>',
+  'kaca-embun':'<i style="display:flex;flex:1;gap:4px;padding:4px;background:linear-gradient(135deg,#c9d6f2,#efe4f4)"><b style="width:26%;border-radius:6px;background:rgba(255,255,255,.7);border:1px solid #fff"></b><b style="flex:1;display:flex;flex-direction:column;gap:4px"><b style="height:10px;display:flex;gap:3px"><b style="flex:1;border-radius:4px;background:rgba(255,255,255,.75)"></b><b style="flex:1;border-radius:4px;background:rgba(255,255,255,.75)"></b><b style="flex:1;border-radius:4px;background:rgba(255,255,255,.75)"></b></b><b style="flex:1;border-radius:6px;background:rgba(255,255,255,.65);border:1px solid #fff"></b></b></i>'
 };
 const KET_GAYA_DASHBOARD={
   standar:'Susunan biasa dengan pita gambar tema.',
@@ -54,7 +57,10 @@ const KET_GAYA_DASHBOARD={
   lukis:'Papan menu melayang, kartu krem berhias bukit warna tema, judul huruf klasik.',
   ceria:'Menu pastel melayang dengan sapaan, spanduk bergambar, kartu pastel timbul.',
   fokus:'Alur Pengerjaan Rapor paling atas.',
-  angka:'Kartu angka besar tepat di bawah judul.'
+  angka:'Kartu angka besar tepat di bawah judul.',
+  'retro-pastel':'Jendela komputer klasik pink-biru, menu Berkas/Edit/Lihat & kotak Cari aktif.',
+  'retro-klasik':'Jendela komputer klasik abu-abu biru tua, menu Berkas/Edit/Lihat & kotak Cari aktif.',
+  'kaca-embun':'Panel kaca buram melayang di atas gambar tema, sudut bulat, tombol biru lembut. Paling cocok dengan Gambar Sendiri.'
 };
 function folderGayaDashboard(gaya){return FOLDER_GAYA_DASHBOARD.find(f=>f.isi.includes(gaya))?.id||FOLDER_GAYA_DASHBOARD[0].id;}
 
@@ -73,17 +79,27 @@ function kartuTema(tema,pref){
   </button>`;
 }
 
+let bagianTerakhir='tema';
 export function bukaPemilihTema(){
   document.querySelector('[data-pemilih-tema]')?.remove();
   const overlay=el(`<div class="modal-backdrop" data-pemilih-tema><div class="modal-card pemilih-tema" role="dialog" aria-modal="true" aria-labelledby="judul-tema">
     <div class="modal-head"><div><h3 id="judul-tema">Tema Tampilan</h3><p>Hanya mengubah tampilan layar di perangkat ini. Nilai, data siswa, dan hasil cetak rapor tidak berubah.</p></div>
       <button class="btn btn-light btn-icon" type="button" data-cancel aria-label="Tutup">${icon('x',17)}</button></div>
+    <div class="tab-bagian-tema" role="tablist" aria-label="Bagian pengaturan tema" data-tab-bagian>
+      <button type="button" class="tab" role="tab" data-buka-bagian="tema">${icon('image',14)} Tema</button>
+      <button type="button" class="tab" role="tab" data-buka-bagian="masuk">${icon('user',14)} Halaman Masuk</button>
+      <button type="button" class="tab" role="tab" data-buka-bagian="dashboard">${icon('grid',14)} Dashboard</button>
+      <button type="button" class="tab" role="tab" data-buka-bagian="gambar">${icon('image',14)} Gambar Sendiri</button>
+    </div>
+    <section class="bagian-tema" data-bagian-tema="tema">
     <div class="baris-folder-tema" role="group" aria-label="Folder tema" data-baris-folder></div>
     <div class="daftar-tema" data-daftar-tema></div>
     <div class="pengaturan-tema">
       <div class="field"><label for="kecerahan-tema">Kecerahan gambar latar</label>
         <input id="kecerahan-tema" type="range" min="${-BATAS_KECERAHAN}" max="${BATAS_KECERAHAN}" step="5" data-kecerahan-tema/>
         <span class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>Lebih gelap</span><span>Normal</span><span>Lebih terang</span></span></div>
+    </div></section>
+    <section class="bagian-tema pengaturan-tema" data-bagian-tema="masuk" hidden>
       <div class="field"><label>Gaya halaman Masuk</label>
         <div class="pilihan-gaya-masuk" role="group" aria-label="Gaya halaman Masuk">
           <button type="button" class="tab" data-pilih-gaya="kaca" aria-pressed="false">Kaca</button>
@@ -93,12 +109,16 @@ export function bukaPemilihTema(){
           <button type="button" class="tab" data-pilih-gaya="miring" aria-pressed="false">Panel Miring</button>
         </div>
         <span class="muted" style="font-size:11px;line-height:1.5" data-ket-gaya-masuk>Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek. Panel Gambar: kartu besar dengan jendela gambar di kiri dan formulir di kanan. Kartu Sapaan: kartu terang berisi salam sesuai waktu (pagi/siang/sore/malam) dan gambar tema, formulir di panel gelap di tepi kanan. Panel Miring: kartu terang dengan jendela gambar bertepi miring di kiri, salam besar dan formulir di kanan.</span></div>
+    </section>
+    <section class="bagian-tema pengaturan-tema" data-bagian-tema="dashboard" hidden>
       <div class="field"><label>Gaya Dashboard</label>
         <div class="pilihan-gaya-masuk" role="group" aria-label="Folder gaya Dashboard" data-folder-dashboard>
           ${FOLDER_GAYA_DASHBOARD.map(f=>`<button type="button" class="tab" data-folder-gaya-dashboard="${f.id}" aria-pressed="false">${icon('folder',13)} ${escapeHtml(f.nama)}</button>`).join('')}
         </div>
         <div class="pilihan-gaya-dashboard" role="group" aria-label="Gaya Dashboard" data-daftar-gaya-dashboard></div>
         <span class="muted" style="font-size:11px;line-height:1.5">Susunan halaman Dashboard, mengikuti gambar dan warna tema (termasuk foto sendiri). Pada tampilan bawaan Langit Biru, gambarnya sama dengan gambar halaman Masuk. Tersimpan di perangkat ini saja. Dashboard selalu diam, tanpa animasi, supaya ringan di HP, tablet, dan Windows.</span></div>
+    </section>
+    <section class="bagian-tema pengaturan-tema" data-bagian-tema="gambar" hidden>
       <div class="field"><label>Gambar Sendiri</label>
         <div class="gambar-sendiri-aksi">
           <button class="btn btn-primary" type="button" data-pilih-gambar>${icon('image',17)} Pilih Gambar dari Galeri</button>
@@ -110,8 +130,14 @@ export function bukaPemilihTema(){
           <label for="geser-x">Geser gambar kiri - kanan</label><input id="geser-x" type="range" min="0" max="100" step="5" data-posisi="posisiX"/>
           <label for="geser-y">Geser gambar atas - bawah</label><input id="geser-y" type="range" min="0" max="100" step="5" data-posisi="posisiY"/>
         </div>
+        <div class="gambar-sendiri-aksi" data-aksi-dalam>
+          <button class="btn btn-light" type="button" data-pilih-dalam>${icon('image',17)} Gambar Dalam Aplikasi</button>
+          <button class="btn btn-light" type="button" data-hapus-dalam>${icon('trash',17)} Hapus Gambar Dalam</button>
+        </div>
+        <input type="file" accept="image/*" hidden data-berkas-dalam/>
+        <span class="muted" style="font-size:11px;line-height:1.5" data-ket-dalam>Gambar Dalam Aplikasi (opsional): gambar kedua untuk Dashboard dan halaman lain di dalam aplikasi. Gambar pertama tetap untuk halaman Masuk. Pilih gambar pertama dulu.</span>
         <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca. Gambar bergerak (GIF, atau video MP4/WEBM maksimal ${BATAS_GERAK_MB} MB) hanya bergerak di halaman Masuk; di dalam aplikasi tetap diam.</span></div>
-    </div>
+    </section>
     <div class="modal-actions"><button class="btn btn-light" type="button" data-tema-bawaan>Kembalikan Tampilan Bawaan</button><button class="btn btn-primary" type="button" data-tema-selesai>Selesai</button></div>
   </div></div>`);
   document.body.append(overlay);
@@ -134,6 +160,8 @@ export function bukaPemilihTema(){
     overlay.querySelector('[data-hapus-gambar]').disabled=!urlGambarSendiriSaatIni();
     overlay.querySelector('[data-atur-potongan]').disabled=!urlGambarSendiriSaatIni();
     overlay.querySelector('[data-geser-gambar]').hidden=pref.id!==TEMA_SENDIRI;
+    overlay.querySelector('[data-pilih-dalam]').disabled=pref.id!==TEMA_SENDIRI||!urlGambarSendiriSaatIni();
+    overlay.querySelector('[data-hapus-dalam]').disabled=!urlGambarDalamSaatIni();
     overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
     overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.pilihGaya===pref.gayaMasuk));b.disabled=pref.id===TEMA_BAWAAN;});
     overlay.querySelectorAll('[data-folder-gaya-dashboard]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.folderGayaDashboard===folderDash)));
@@ -211,7 +239,32 @@ export function bukaPemilihTema(){
     terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null,potongan:null,bergerak:null});
     toast('Gambar sendiri dihapus dari perangkat ini.');
   };
+  /* Gambar kedua: dipasang utuh, tanpa jendela potong; tidak mengubah warna tema. */
+  const berkasDalam=overlay.querySelector('[data-berkas-dalam]');
+  overlay.querySelector('[data-pilih-dalam]').onclick=()=>berkasDalam.click();
+  berkasDalam.addEventListener('change',async()=>{
+    const file=berkasDalam.files?.[0];berkasDalam.value='';
+    if(!file||sibuk)return;
+    sibuk=true;
+    try{await simpanGambarDalam(file);terapkan({});toast('Gambar dalam aplikasi dipasang. Halaman Masuk tetap memakai gambar pertama.');}
+    catch(error){toast(error?.message||'Gambar tidak dapat dipasang.','error');}
+    finally{sibuk=false;}
+  });
+  overlay.querySelector('[data-hapus-dalam]').onclick=async()=>{
+    try{await hapusGambarDalam();}catch{}
+    terapkan({});toast('Gambar dalam aplikasi dihapus. Dalam aplikasi kembali memakai gambar pertama.');
+  };
   overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar'});
+  /* Bagian (v1.5.65): satu bagian tampil sekaligus supaya jendela tidak menumpuk. Bagian terakhir
+     yang dibuka diingat selama aplikasi terbuka. */
+  const bukaBagian=id=>{
+    bagianTerakhir=id;
+    overlay.querySelectorAll('[data-bagian-tema]').forEach(b=>{b.hidden=b.dataset.bagianTema!==id;});
+    overlay.querySelectorAll('[data-buka-bagian]').forEach(b=>{const aktif=b.dataset.bukaBagian===id;b.classList.toggle('active',aktif);b.setAttribute('aria-selected',String(aktif));});
+    overlay.querySelector('.pemilih-tema').scrollTop=0;
+  };
+  overlay.querySelectorAll('[data-buka-bagian]').forEach(b=>b.addEventListener('click',()=>bukaBagian(b.dataset.bukaBagian)));
+  bukaBagian(bagianTerakhir);
   const tutup=()=>overlay.remove();
   overlay.querySelector('[data-cancel]').onclick=tutup;
   overlay.querySelector('[data-tema-selesai]').onclick=tutup;
