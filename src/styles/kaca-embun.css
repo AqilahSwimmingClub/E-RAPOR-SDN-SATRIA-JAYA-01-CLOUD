@@ -1,0 +1,109 @@
+/* GAYA DASHBOARD KACA EMBUN (v1.5.63) + GAMBAR DALAM APLIKASI.
+
+   1) Gambar Dalam Aplikasi: bila guru memasang gambar kedua di "Gambar Sendiri", gambar itu
+      dipakai di dalam aplikasi, sedangkan gambar pertama tetap untuk halaman Masuk. Gambar kedua
+      hanya tersimpan di perangkat itu (IndexedDB), tidak pernah ikut di berkas aplikasi.
+   2) Kaca Embun: panel-panel putih buram (kaca beku) melayang di atas gambar tema, sudut
+      membulat, bayangan lembut, tombol utama biru lembut. Rancangan asli e-Rapor.
+
+   Batasan yang dijaga:
+   - hanya @media screen -> lembar cetak & Simpan PDF tetap putih resmi;
+   - hanya html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"] -> halaman Masuk & gaya lain
+     tidak tersentuh;
+   - pratinjau dokumen (.document-a4 / .letter-a4) tidak diberi efek kaca;
+   - di HP keburaman dikurangi dan panel dibuat lebih padat supaya ringan dan tetap terbaca. */
+
+@media screen{
+/* ---------- gambar kedua untuk di dalam aplikasi ---------- */
+/* data-di-aplikasi juga terpasang di halaman Masuk (app.js), jadi halaman Masuk dikecualikan. */
+html[data-di-aplikasi][data-gambar-dalam]:not([data-route="login"]){--t-gambar:var(--t-gambar-dalam)!important;--t-posisi:50% 50%!important}
+
+/* ---------- Kaca Embun ---------- */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]{
+  --k-kaca:rgba(255,255,255,.64);--k-kaca-padat:rgba(255,255,255,.78);--k-garis:rgba(255,255,255,.75);
+  --k-tinta:rgb(27,35,64);--k-redup:rgb(84,94,128);--k-biru:rgb(84,120,230);--k-biru2:rgb(132,160,245);
+  --k-bayang:0 10px 30px rgba(22,30,60,.14),inset 0 1px 0 rgba(255,255,255,.85);
+  --k-blur:blur(18px) saturate(1.35);
+}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell{
+  background-color:rgb(222,228,240)!important;
+  background-image:linear-gradient(rgba(240,244,252,.34),rgba(240,244,252,.34)),var(--t-lapis,linear-gradient(transparent,transparent)),var(--t-gambar,linear-gradient(135deg,rgb(214,224,245),rgb(240,232,245)))!important;
+  background-size:cover,cover,cover!important;background-position:center,center,var(--t-posisi,center)!important;
+  background-repeat:no-repeat!important;background-attachment:fixed!important;
+  color:var(--k-tinta)!important;gap:16px;padding:16px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) :is(.sidebar,.topbar,.footer){
+  background:var(--k-kaca)!important;-webkit-backdrop-filter:var(--k-blur)!important;backdrop-filter:var(--k-blur)!important;
+  border:1px solid var(--k-garis)!important;box-shadow:var(--k-bayang)!important;color:var(--k-tinta)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar{border-radius:26px!important;padding:16px 12px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar :is(.sidebar-kutip,.sidebar-kartu){display:none!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar .brand{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar :is(.brand-title){color:var(--k-tinta)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar :is(.brand-sub,.brand-sapa){color:var(--k-redup)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar :is(.nav-group-toggle,.nav-item){
+  color:var(--k-tinta)!important;background:transparent!important;border:1px solid transparent!important;border-radius:14px!important;box-shadow:none!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar :is(.nav-group-toggle,.nav-item):hover{background:rgba(255,255,255,.55)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar .nav-item.active{
+  background:rgba(255,255,255,.92)!important;border-color:rgba(255,255,255,.95)!important;color:var(--k-biru)!important;
+  box-shadow:0 6px 16px rgba(22,30,60,.12)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar .nav-group-toggle.active{color:var(--k-tinta)!important;background:rgba(255,255,255,.4)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar .nav-children{background:transparent!important;border-left:1px solid rgba(84,120,230,.25)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar .icon{color:var(--k-redup)}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar .active>.icon{color:var(--k-biru)}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .main{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .topbar{border-radius:22px!important;margin:0 0 4px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .topbar :is(.page-title,.profile-text strong){color:var(--k-tinta)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .topbar :is(.page-sub,.profile-text span){color:var(--k-redup)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .topbar :is(.semester-chip,.tombol-tema,.mobile-menu,.global-back){
+  background:rgba(255,255,255,.75)!important;border:1px solid var(--k-garis)!important;color:var(--k-tinta)!important;border-radius:999px!important;box-shadow:0 4px 12px rgba(22,30,60,.08)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content{background:transparent!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .footer{border-radius:16px!important;color:var(--k-redup)!important}
+/* Judul halaman di atas gambar: diberi papan kaca tipis supaya selalu terbaca. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content>.page-head,
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content>*>.page-head{
+  background:var(--k-kaca)!important;-webkit-backdrop-filter:var(--k-blur);backdrop-filter:var(--k-blur);border:1px solid var(--k-garis);border-radius:20px;padding:14px 18px!important;box-shadow:var(--k-bayang)}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .page-head :is(h1){color:var(--k-tinta)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .page-head :is(p){color:var(--k-redup)!important}
+/* Kartu, panel, statistik: kaca beku. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.card,.dash-panel,.dash-stat,.dash-hero,.panduan-menu,.langkah-alur){
+  background:var(--k-kaca)!important;-webkit-backdrop-filter:var(--k-blur)!important;backdrop-filter:var(--k-blur)!important;
+  border:1px solid var(--k-garis)!important;border-radius:22px!important;box-shadow:var(--k-bayang)!important;color:var(--k-tinta)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.card,.dash-panel) :is(.card,.dash-panel){
+  background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border-radius:16px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.muted,.dash-panel-head p,.dash-stat-label){color:var(--k-redup)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(h1,h2,h3,.dash-stat-value){color:var(--k-tinta)!important;-webkit-text-fill-color:currentColor;background:none}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content .dash-panel-head{background:transparent!important;border:0!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.tema-pita,.dash-kutip){display:none!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.dash-stat-icon,.stat-icon){background:rgba(255,255,255,.85)!important;color:var(--k-biru)!important;border-radius:14px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content .alur-item{
+  background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.8)!important;border-radius:16px!important;box-shadow:none!important;color:var(--k-tinta)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content .alur-item.is-next{background:rgba(255,255,255,.92)!important;box-shadow:0 0 0 2px rgba(84,120,230,.45),0 8px 18px rgba(22,30,60,.12)!important}
+/* Hiasan kilap tema lama dimatikan: kaca sudah punya kilap sendiri. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell :is(.btn,.nav-item,.nav-group-toggle,.alur-item,.card,.dash-panel,.dash-stat)::before{display:none!important}
+/* Tombol: utama biru lembut bergradasi, lainnya kaca putih. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell .btn{
+  border-radius:999px!important;background:rgba(255,255,255,.8)!important;color:var(--k-tinta)!important;
+  border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 4px 12px rgba(22,30,60,.1)!important;text-shadow:none!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell .btn:hover{background:rgba(255,255,255,.96)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell .btn-primary{
+  background:linear-gradient(135deg,var(--k-biru),var(--k-biru2))!important;color:rgb(255,255,255)!important;border-color:rgba(255,255,255,.6)!important;
+  box-shadow:0 6px 16px rgba(84,120,230,.35),inset 0 1px 0 rgba(255,255,255,.45)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell .btn-danger{background:linear-gradient(135deg,rgb(222,86,104),rgb(240,128,140))!important;color:rgb(255,255,255)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell :is(.input,input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){
+  background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.95)!important;border-radius:12px!important;color:var(--k-tinta)!important;box-shadow:inset 0 1px 3px rgba(22,30,60,.08)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.badge,.dash-chip,.dash-sapa-chip){border-radius:999px!important}
+/* Tabel: baris putih bening, kepala tabel kaca padat. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.table-wrap,.tabel-wrap){background:rgba(255,255,255,.6)!important;border-radius:16px!important;border:1px solid var(--k-garis)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content table:not(.document-a4 table) th{background:rgba(255,255,255,.85)!important;color:var(--k-redup)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content table:not(.document-a4 table) td{background:rgba(255,255,255,.45)!important;color:var(--k-tinta)!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content table:not(.document-a4 table) tbody tr:hover td{background:rgba(255,255,255,.8)!important}
+/* Pratinjau dokumen resmi tetap kertas putih biasa. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"] .content :is(.document-a4,.letter-a4,.report-a4,.surat-pindah){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"] .content :is(.document-a4,.letter-a4,.report-a4,.surat-pindah) :is(td,th){background:transparent!important}
+/* Jendela & notifikasi ikut kaca padat. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"] .modal-card{background:var(--k-kaca-padat)!important;-webkit-backdrop-filter:var(--k-blur);backdrop-filter:var(--k-blur);border:1px solid var(--k-garis)!important;border-radius:24px!important;color:var(--k-tinta)!important}
+@media(max-width:767px){
+  html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]{--k-kaca:rgba(255,255,255,.74);--k-blur:blur(8px)}
+  html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell{padding:8px!important;background-attachment:scroll!important}
+  html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .sidebar{border-radius:0 22px 22px 0!important;background:rgba(255,255,255,.9)!important}
+}
+}

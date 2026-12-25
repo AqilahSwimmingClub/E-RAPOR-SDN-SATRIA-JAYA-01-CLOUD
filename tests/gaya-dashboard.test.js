@@ -15,7 +15,7 @@ test('A. setiap gaya masuk tepat satu folder, dan setiap gaya punya nama',()=>{
   const isi=FOLDER_GAYA_DASHBOARD.flatMap(f=>f.isi);
   assert.equal(new Set(isi).size,isi.length);
   assert.deepEqual([...isi].sort(),[...GAYA_DASHBOARD].sort());
-  assert.deepEqual(FOLDER_GAYA_DASHBOARD.map(f=>f.nama),['Klasik','Bergambar','Fokus Kerja','Retro']);
+  assert.deepEqual(FOLDER_GAYA_DASHBOARD.map(f=>f.nama),['Klasik','Bergambar','Fokus Kerja','Retro','Kaca']);
   for(const g of GAYA_DASHBOARD)assert.ok(NAMA_GAYA_DASHBOARD[g],g);
 });
 
@@ -49,8 +49,8 @@ test('D. dashboard: setiap bagian punya penanda, pita tema tetap ada, sapaan mem
 });
 
 test('E. CSS gaya dashboard: setiap gaya punya aturan, hanya di dalam aplikasi',()=>{
-  /* Gaya Retro (v1.5.59) punya berkas sendiri, src/styles/retro.css (diuji di gaya-retro.test.js). */
-  for(const g of GAYA_DASHBOARD.filter(g=>g!=='standar'&&!g.startsWith('retro-')))assert.match(bagianGaya,new RegExp(`html\\[data-di-aplikasi\\]\\[data-gaya-dashboard="${g}"\\]`),g);
+  /* Gaya Retro (v1.5.59) & Kaca Embun (v1.5.63) punya berkas sendiri (diuji di gaya-retro / gaya-kaca-embun.test.js). */
+  for(const g of GAYA_DASHBOARD.filter(g=>g!=='standar'&&!g.startsWith('retro-')&&g!=='kaca-embun'))assert.match(bagianGaya,new RegExp(`html\\[data-di-aplikasi\\]\\[data-gaya-dashboard="${g}"\\]`),g);
   const pemilih=bagianGaya.match(/^[^{}@/\n][^{}]*\{/gm)||[];
   for(const p of pemilih.filter(p=>p.includes('data-gaya-dashboard')))
     assert.match(p,/html\[data-di-aplikasi\]\[data-gaya-dashboard/,p);

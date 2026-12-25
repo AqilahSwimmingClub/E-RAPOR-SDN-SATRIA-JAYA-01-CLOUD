@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.62 uses versionCode 201 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.62');
-  assert.equal(VERSION_CODE,201);
+test('release v1.5.63 uses versionCode 202 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.63');
+  assert.equal(VERSION_CODE,202);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.63: gaya dashboard Kaca Embun + Gambar Dalam Aplikasi (gambar kedua Gambar Sendiri untuk dalam aplikasi; halaman Masuk tetap gambar pertama).
      Rilis 1.5.62: latar gaya Retro (aplikasi & halaman Masuk) ikut gambar tema / foto sendiri; tanpa tema tetap warna polos.
      Rilis 1.5.61: logo halaman Masuk retro di tengah (papan nama dan jendela masuk).
      Rilis 1.5.60: halaman Masuk ikut bergaya retro (Pastel/Klasik) bila Gaya Dashboard Retro dipilih; kode login tidak berubah.
@@ -447,10 +448,10 @@ test('release v1.5.62 uses versionCode 201 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.62-RETRO-IKUT-TEMA');
+  assert.equal(BUILD_TAG,'1.5.63-KACA-EMBUN');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.61',versionCode:200});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.62',versionCode:201});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

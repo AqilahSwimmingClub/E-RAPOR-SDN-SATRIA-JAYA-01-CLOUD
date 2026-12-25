@@ -6,7 +6,7 @@ import { bukaPemotongGambar } from './image-cropper.js';
 import { icon } from './icons.js';
 import {
   BATAS_KECERAHAN, DAFTAR_TEMA, FOLDER_GAYA_DASHBOARD, NAMA_GAYA_DASHBOARD, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
-  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
+  BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, hapusGambarDalam, simpanGambarDalam, urlGambarDalamSaatIni, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
 import { KATEGORI_TEMA, kategoriTema, temaById } from '../data/themes.js';
 
@@ -45,7 +45,8 @@ const SKEMA_DASHBOARD={
   fokus:'<i class="s-gbr" style="height:8px"></i><i class="s-alur" style="height:22px"></i><i class="s-judul"></i><i class="s-isi"></i>',
   angka:'<i class="s-gbr" style="height:10px"></i><i class="s-judul"></i><i class="s-angka" style="height:16px"></i><i class="s-alur"></i><i class="s-isi"></i>',
   'retro-pastel':'<i style="display:block;height:7px;background:linear-gradient(90deg,#2f55b8,#6d93e0)"></i><i style="display:block;height:5px;background:#f3eee6;border-bottom:1px solid #8f877a"></i><i style="display:flex;flex:1;gap:3px;padding:3px;background:#f3eee6"><b style="width:28%;background:#fff;border:1px solid #8f877a;box-shadow:inset 0 3px 0 #f8d3dc"></b><b style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="height:9px;background:repeating-linear-gradient(90deg,#e7849f 0 22%,transparent 22% 26%)"></b><b style="flex:1;background:#fff;border:1px solid #8f877a"></b></b></i>',
-  'retro-klasik':'<i style="display:block;height:7px;background:linear-gradient(90deg,#0a1f84,#1e5fd6)"></i><i style="display:block;height:5px;background:#c3c3c3;border-bottom:1px solid #404040"></i><i style="display:flex;flex:1;gap:3px;padding:3px;background:#c3c3c3"><b style="width:28%;background:#fff;border:1px solid #404040;box-shadow:inset 0 3px 0 #0a1f84"></b><b style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="height:9px;background:repeating-linear-gradient(90deg,#0a1f84 0 22%,transparent 22% 26%)"></b><b style="flex:1;background:#fff;border:1px solid #404040"></b></b></i>'
+  'retro-klasik':'<i style="display:block;height:7px;background:linear-gradient(90deg,#0a1f84,#1e5fd6)"></i><i style="display:block;height:5px;background:#c3c3c3;border-bottom:1px solid #404040"></i><i style="display:flex;flex:1;gap:3px;padding:3px;background:#c3c3c3"><b style="width:28%;background:#fff;border:1px solid #404040;box-shadow:inset 0 3px 0 #0a1f84"></b><b style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="height:9px;background:repeating-linear-gradient(90deg,#0a1f84 0 22%,transparent 22% 26%)"></b><b style="flex:1;background:#fff;border:1px solid #404040"></b></b></i>',
+  'kaca-embun':'<i style="display:flex;flex:1;gap:4px;padding:4px;background:linear-gradient(135deg,#c9d6f2,#efe4f4)"><b style="width:26%;border-radius:6px;background:rgba(255,255,255,.7);border:1px solid #fff"></b><b style="flex:1;display:flex;flex-direction:column;gap:4px"><b style="height:10px;display:flex;gap:3px"><b style="flex:1;border-radius:4px;background:rgba(255,255,255,.75)"></b><b style="flex:1;border-radius:4px;background:rgba(255,255,255,.75)"></b><b style="flex:1;border-radius:4px;background:rgba(255,255,255,.75)"></b></b><b style="flex:1;border-radius:6px;background:rgba(255,255,255,.65);border:1px solid #fff"></b></b></i>'
 };
 const KET_GAYA_DASHBOARD={
   standar:'Susunan biasa dengan pita gambar tema.',
@@ -58,7 +59,8 @@ const KET_GAYA_DASHBOARD={
   fokus:'Alur Pengerjaan Rapor paling atas.',
   angka:'Kartu angka besar tepat di bawah judul.',
   'retro-pastel':'Jendela komputer klasik pink-biru, menu Berkas/Edit/Lihat & kotak Cari aktif.',
-  'retro-klasik':'Jendela komputer klasik abu-abu biru tua, menu Berkas/Edit/Lihat & kotak Cari aktif.'
+  'retro-klasik':'Jendela komputer klasik abu-abu biru tua, menu Berkas/Edit/Lihat & kotak Cari aktif.',
+  'kaca-embun':'Panel kaca buram melayang di atas gambar tema, sudut bulat, tombol biru lembut. Paling cocok dengan Gambar Sendiri.'
 };
 function folderGayaDashboard(gaya){return FOLDER_GAYA_DASHBOARD.find(f=>f.isi.includes(gaya))?.id||FOLDER_GAYA_DASHBOARD[0].id;}
 
@@ -114,6 +116,12 @@ export function bukaPemilihTema(){
           <label for="geser-x">Geser gambar kiri - kanan</label><input id="geser-x" type="range" min="0" max="100" step="5" data-posisi="posisiX"/>
           <label for="geser-y">Geser gambar atas - bawah</label><input id="geser-y" type="range" min="0" max="100" step="5" data-posisi="posisiY"/>
         </div>
+        <div class="gambar-sendiri-aksi" data-aksi-dalam>
+          <button class="btn btn-light" type="button" data-pilih-dalam>${icon('image',17)} Gambar Dalam Aplikasi</button>
+          <button class="btn btn-light" type="button" data-hapus-dalam>${icon('trash',17)} Hapus Gambar Dalam</button>
+        </div>
+        <input type="file" accept="image/*" hidden data-berkas-dalam/>
+        <span class="muted" style="font-size:11px;line-height:1.5" data-ket-dalam>Gambar Dalam Aplikasi (opsional): gambar kedua untuk Dashboard dan halaman lain di dalam aplikasi. Gambar pertama tetap untuk halaman Masuk. Pilih gambar pertama dulu.</span>
         <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca. Gambar bergerak (GIF, atau video MP4/WEBM maksimal ${BATAS_GERAK_MB} MB) hanya bergerak di halaman Masuk; di dalam aplikasi tetap diam.</span></div>
     </div>
     <div class="modal-actions"><button class="btn btn-light" type="button" data-tema-bawaan>Kembalikan Tampilan Bawaan</button><button class="btn btn-primary" type="button" data-tema-selesai>Selesai</button></div>
@@ -138,6 +146,8 @@ export function bukaPemilihTema(){
     overlay.querySelector('[data-hapus-gambar]').disabled=!urlGambarSendiriSaatIni();
     overlay.querySelector('[data-atur-potongan]').disabled=!urlGambarSendiriSaatIni();
     overlay.querySelector('[data-geser-gambar]').hidden=pref.id!==TEMA_SENDIRI;
+    overlay.querySelector('[data-pilih-dalam]').disabled=pref.id!==TEMA_SENDIRI||!urlGambarSendiriSaatIni();
+    overlay.querySelector('[data-hapus-dalam]').disabled=!urlGambarDalamSaatIni();
     overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
     overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.pilihGaya===pref.gayaMasuk));b.disabled=pref.id===TEMA_BAWAAN;});
     overlay.querySelectorAll('[data-folder-gaya-dashboard]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.folderGayaDashboard===folderDash)));
@@ -214,6 +224,21 @@ export function bukaPemilihTema(){
     try{await hapusGambarSendiri();}catch{}
     terapkan({id:pref.id===TEMA_SENDIRI?TEMA_BAWAAN:pref.id,warnaSendiri:null,potongan:null,bergerak:null});
     toast('Gambar sendiri dihapus dari perangkat ini.');
+  };
+  /* Gambar kedua: dipasang utuh, tanpa jendela potong; tidak mengubah warna tema. */
+  const berkasDalam=overlay.querySelector('[data-berkas-dalam]');
+  overlay.querySelector('[data-pilih-dalam]').onclick=()=>berkasDalam.click();
+  berkasDalam.addEventListener('change',async()=>{
+    const file=berkasDalam.files?.[0];berkasDalam.value='';
+    if(!file||sibuk)return;
+    sibuk=true;
+    try{await simpanGambarDalam(file);terapkan({});toast('Gambar dalam aplikasi dipasang. Halaman Masuk tetap memakai gambar pertama.');}
+    catch(error){toast(error?.message||'Gambar tidak dapat dipasang.','error');}
+    finally{sibuk=false;}
+  });
+  overlay.querySelector('[data-hapus-dalam]').onclick=async()=>{
+    try{await hapusGambarDalam();}catch{}
+    terapkan({});toast('Gambar dalam aplikasi dihapus. Dalam aplikasi kembali memakai gambar pertama.');
   };
   overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar'});
   const tutup=()=>overlay.remove();

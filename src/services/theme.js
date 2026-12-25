@@ -27,6 +27,9 @@ const KUNCI_ASLI=`${TEMA_SENDIRI}-asli`;
 /* Gambar bergerak (v1.4.34): berkas aslinya (GIF / WEBP / PNG animasi, atau video MP4 / WEBM)
    disimpan apa adanya, karena kanvas hanya bisa menyimpan satu bingkai. */
 const KUNCI_GERAK=`${TEMA_SENDIRI}-gerak`;
+/* Gambar Dalam Aplikasi (v1.5.63): gambar kedua milik guru, dipakai di DALAM aplikasi, sedangkan
+   gambar pertama tetap untuk halaman Masuk. Hanya di perangkat ini; opsional. */
+const KUNCI_DALAM=`${TEMA_SENDIRI}-dalam`;
 export const JENIS_GERAK=Object.freeze(['animasi','video']);
 export const BATAS_GERAK_MB=15;
 /* Gaya halaman Masuk saat tema aktif: papan kaca, bingkai dengan kertas bertepi sobek (v1.4.37),
@@ -45,17 +48,20 @@ export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa','miring']
    Gaya lain tetap memakai papan menu bawaan setinggi layar.
    v1.5.59: gaya "Retro Pastel" dan "Retro Klasik" - aplikasi tampil sebagai jendela komputer klasik
    lengkap dengan menu Berkas/Edit/Lihat/Rapor/Alat/Bantuan, bilah alat, dan kotak Cari yang
-   berfungsi (src/ui/menu-retro.js, src/styles/retro.css). Warnanya milik gaya sendiri. */
-export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','panggung','lukis','ceria','fokus','angka','retro-pastel','retro-klasik']);
+   berfungsi (src/ui/menu-retro.js, src/styles/retro.css). Warnanya milik gaya sendiri.
+   v1.5.63: gaya "Kaca Embun" - panel putih buram (kaca beku) di atas gambar tema
+   (src/styles/kaca-embun.css). */
+export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','panggung','lukis','ceria','fokus','angka','retro-pastel','retro-klasik','kaca-embun']);
 export const FOLDER_GAYA_DASHBOARD=Object.freeze([
   Object.freeze({id:'klasik',nama:'Klasik',isi:Object.freeze(['standar','ringkas'])}),
   Object.freeze({id:'bergambar',nama:'Bergambar',isi:Object.freeze(['panggung','lukis','ceria','sampul','sapa'])}),
   Object.freeze({id:'kerja',nama:'Fokus Kerja',isi:Object.freeze(['fokus','angka'])}),
-  Object.freeze({id:'retro',nama:'Retro',isi:Object.freeze(['retro-pastel','retro-klasik'])})
+  Object.freeze({id:'retro',nama:'Retro',isi:Object.freeze(['retro-pastel','retro-klasik'])}),
+  Object.freeze({id:'kaca',nama:'Kaca',isi:Object.freeze(['kaca-embun'])})
 ]);
 export const NAMA_GAYA_DASHBOARD=Object.freeze({
   standar:'Standar',ringkas:'Ringkas',sampul:'Sampul Besar',sapa:'Sapaan',panggung:'Panggung Kaca',lukis:'Lukisan Alam',ceria:'Pastel Ceria',fokus:'Alur di Depan',angka:'Angka di Depan',
-  'retro-pastel':'Retro Pastel','retro-klasik':'Retro Klasik'
+  'retro-pastel':'Retro Pastel','retro-klasik':'Retro Klasik','kaca-embun':'Kaca Embun'
 });
 
 /* Salam menurut jam setempat untuk gaya Kartu Sapaan (v1.4.55). */
@@ -371,6 +377,7 @@ const kebab=kunci=>kunci.replace(/[A-Z]/g,huruf=>`-${huruf.toLowerCase()}`);
 export const VARIABEL_TEMA=Object.freeze(Object.keys(DAFTAR_TEMA.find(tema=>tema.warna).warna).map(kunci=>`--t-${kebab(kunci)}`));
 
 let urlGambarSendiri=null;
+let urlGambarDalam=null;
 
 /* Memasang tema pada <html>. Tanpa tema (Langit Biru, atau Gambar Sendiri yang gambarnya belum
    ada) seluruh variabel dicabut dan aplikasi tampil persis seperti sebelum v1.4.26. */
@@ -383,7 +390,8 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   if(!tema||!warna||!gambar){
     try{localStorage.removeItem(KUNCI_AWAL);}catch{}
     delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;
-    [...VARIABEL_TEMA,...VARIABEL_TURUNAN,...VARIABEL_NOTIFIKASI,'--t-gambar','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
+    delete root.dataset.gambarDalam;
+    [...VARIABEL_TEMA,...VARIABEL_TURUNAN,...VARIABEL_NOTIFIKASI,'--t-gambar','--t-gambar-dalam','--t-lapis','--t-posisi'].forEach(nama=>root.style.removeProperty(nama));
     /* Tampilan bawaan pun boleh memakai gaya dashboard (v1.4.61). Standar = persis seperti dulu. */
     if(GAYA_DASHBOARD.includes(pref.gayaDashboard)&&pref.gayaDashboard!=='standar')root.dataset.gayaDashboard=pref.gayaDashboard;
     else delete root.dataset.gayaDashboard;
@@ -401,6 +409,12 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
      'assets/tema/x.svg' akan dicari di src/styles/assets/ dan gambar tidak pernah tampil. */
   const alamat=/^data:/.test(gambar)?gambar:new URL(gambar,document.baseURI).href;
   root.style.setProperty('--t-gambar',`url("${String(alamat).replace(/"/g,'%22')}")`);
+  /* Gambar kedua (dalam aplikasi) hanya untuk tema Gambar Sendiri; CSS memakainya bila
+     html[data-di-aplikasi] (src/styles/kaca-embun.css). Halaman Masuk tetap gambar pertama. */
+  if(pref.id===TEMA_SENDIRI&&urlGambarDalam){
+    root.style.setProperty('--t-gambar-dalam',`url("${String(urlGambarDalam).replace(/"/g,'%22')}")`);
+    root.dataset.gambarDalam='';
+  }else{root.style.removeProperty('--t-gambar-dalam');delete root.dataset.gambarDalam;}
   root.style.setProperty('--t-lapis',lapisanKecerahan(pref.kecerahan));
   /* Posisi hanya berlaku untuk foto guru; ilustrasi bawaan selalu di tengah. */
   root.style.setProperty('--t-posisi',pref.id===TEMA_SENDIRI?`${posisiAman(pref.posisiX)}% ${posisiAman(pref.posisiY)}%`:'50% 50%');
@@ -455,6 +469,7 @@ async function muatTemaAwalSekarang(){
     const blob=await bacaGambarSendiri();
     if(!blob)return;
     await gantiUrlSendiri(blob);
+    try{const dalam=await bacaGambarDalam();urlGambarDalam=dalam?await keDataUrl(dalam):null;}catch{urlGambarDalam=null;}
     pasangTema(pref);
     await tungguGambar(urlGambarSendiri);
     if(!bacaCuplikan())await simpanCuplikan(blob);
@@ -513,9 +528,25 @@ async function transaksi(mode,kerja){
 }
 export async function bacaGambarSendiri(){return (await transaksi('readonly',store=>store.get(TEMA_SENDIRI)))||null;}
 export async function hapusGambarSendiri(){
-  await transaksi('readwrite',store=>{store.delete(KUNCI_ASLI);store.delete(KUNCI_GERAK);return store.delete(TEMA_SENDIRI);});
+  await transaksi('readwrite',store=>{store.delete(KUNCI_ASLI);store.delete(KUNCI_GERAK);store.delete(KUNCI_DALAM);return store.delete(TEMA_SENDIRI);});
   await gantiUrlSendiri(null);
+  urlGambarDalam=null;
   try{localStorage.removeItem(KUNCI_CUPLIKAN);}catch{}
+}
+
+/* Gambar Dalam Aplikasi (v1.5.63): disimpan utuh (diperkecil ke 1920px), tanpa potongan. */
+export async function bacaGambarDalam(){return (await transaksi('readonly',store=>store.get(KUNCI_DALAM)))||null;}
+export function urlGambarDalamSaatIni(){return urlGambarDalam;}
+export async function simpanGambarDalam(file){
+  const asli=await siapkanGambarAsli(file);
+  const {blob}=await siapkanGambarSendiri(asli);
+  await transaksi('readwrite',store=>store.put(blob,KUNCI_DALAM));
+  urlGambarDalam=await keDataUrl(blob);
+  return urlGambarDalam;
+}
+export async function hapusGambarDalam(){
+  await transaksi('readwrite',store=>store.delete(KUNCI_DALAM));
+  urlGambarDalam=null;
 }
 
 /* Foto dari galeri diperkecil (sisi terpanjang 1920px, JPEG) supaya ringan di HP lama, lalu

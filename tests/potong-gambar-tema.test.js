@@ -63,7 +63,7 @@ test('G. layanan menyimpan salinan asli + hasil potong; preferensi menyimpan pot
   const js=read('src/services/theme.js');
   assert.match(js,/store\.put\(asli,KUNCI_ASLI\);return store\.put\(blob,TEMA_SENDIRI\);/);
   assert.match(js,/ctx\.drawImage\(bitmap,sx,sy,sw,sh,0,0,w,h\)/);
-  assert.match(js,/store\.delete\(KUNCI_ASLI\);store\.delete\(KUNCI_GERAK\);return store\.delete\(TEMA_SENDIRI\);/,'Hapus Gambar membersihkan keduanya');
+  assert.match(js,/store\.delete\(KUNCI_ASLI\);store\.delete\(KUNCI_GERAK\);(?:store\.delete\(KUNCI_DALAM\);)?return store\.delete\(TEMA_SENDIRI\);/,'Hapus Gambar membersihkan keduanya (v1.5.63: juga gambar dalam aplikasi)');
   assert.match(js,/\(await transaksi\('readonly',store=>store\.get\(KUNCI_ASLI\)\)\)\|\|await bacaGambarSendiri\(\)/,'gambar dari versi lama tetap bisa dipotong');
   assert.match(js,/potongan:data\.potongan\?potonganAman\(data\.potongan\):null/);
 });
