@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.56 uses versionCode 195 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.56');
-  assert.equal(VERSION_CODE,195);
+test('release v1.5.57 uses versionCode 196 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.57');
+  assert.equal(VERSION_CODE,196);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.57: Profil Lulusan dan Kegiatan (opsional) hijau bila sudah diisi; Kegiatan menyebut jenis Intra/Ko/Ekstra yang terisi.
      Rilis 1.5.56: langkah Logo/Tanggal Rapor (Admin) dan Tanggal Cetak, KKTP, Penilaian (Guru) hijau bila sudah lengkap.
      Rilis 1.5.55: perapian tampilan Data Guru dan kolom penting di HP/tablet (Absensi, Nilai Rapor, Mapel, Dashboard, Katrol).
      Rilis 1.5.54: akun Guru Nonaktif berarti rombel tidak dipakai; tabel Penugasan Guru berupa kartu di tablet.
@@ -441,10 +442,10 @@ test('release v1.5.56 uses versionCode 195 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.56-LOGO-TANGGAL-HIJAU');
+  assert.equal(BUILD_TAG,'1.5.57-OPSIONAL-TERISI-HIJAU');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.55',versionCode:194});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.56',versionCode:195});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

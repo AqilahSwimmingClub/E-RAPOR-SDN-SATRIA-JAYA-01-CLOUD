@@ -31,7 +31,24 @@ function langkahDokumen(kurang,lengkap){
 }
 
 /* `cetak` = {kepala,wali,tanggal} dari getPrintSettings(session) (boleh tidak dikirim). */
-export function langkahGuru({report,mapelTanpaCp=[],genap=false,cetak=null}){
+/* `opsional` = {profil,kegiatan}: jumlah siswa yang sudah punya isian (boleh tidak dikirim).
+   Langkah opsional yang sudah dipakai berstatus 'selesai' (hijau) dengan tanda `opsional:true`
+   supaya tetap tidak dihitung sebagai pekerjaan wajib. Yang belum dipakai tetap 'opsional'. */
+function langkahOpsional(jumlah,n,ketBawaan){
+  return jumlah>0?{status:'selesai',opsional:true,ket:`Sudah diisi untuk ${jumlah} dari ${n} siswa.`}:{status:'opsional',ket:ketBawaan};
+}
+/* Kegiatan: sebutkan jenis yang sudah diisi (Intrakurikuler, Kokurikuler, Ekstrakurikuler) beserta
+   jumlah siswanya, dan jenis yang belum, supaya guru tidak ragu. */
+const JENIS_KEGIATAN=[['intrakurikuler','Intrakurikuler'],['kokurikuler','Kokurikuler'],['ekstrakurikuler','Ekstrakurikuler']];
+function langkahKegiatan(opsional,n){
+  const dasar=langkahOpsional(opsional?.kegiatan||0,n,'Isi bila siswa mengikuti kegiatan. Tidak menahan cetak rapor.');
+  const rinci=opsional?.rincianKegiatan;
+  if(dasar.status!=='selesai'||!rinci)return dasar;
+  const terisi=JENIS_KEGIATAN.filter(([k])=>rinci[k]>0).map(([k,label])=>`${label} (${rinci[k]} siswa)`);
+  const belum=JENIS_KEGIATAN.filter(([k])=>!(rinci[k]>0)).map(([,label])=>label);
+  return {...dasar,ket:`Sudah diisi: ${terisi.join(', ')}.${belum.length?` Belum diisi: ${belum.join(', ')}.`:''}`};
+}
+export function langkahGuru({report,mapelTanpaCp=[],genap=false,cetak=null,opsional=null}){
   const murid=report?.students||[];const n=murid.length;
   const jumlah=fungsi=>murid.filter(fungsi).length;
   const kategori=kunci=>persen(jumlah(row=>row.categories?.[kunci]!==false),n);
@@ -49,8 +66,8 @@ export function langkahGuru({report,mapelTanpaCp=[],genap=false,cetak=null}){
     {id:'cp',judul:'Capaian Pembelajaran',ket:mapelTanpaCp.length?`Belum ada Butir CP aktif: ${mapelTanpaCp.slice(0,3).join(', ')}${mapelTanpaCp.length>3?`, dan ${mapelTanpaCp.length-3} lainnya`:''}.`:'Butir CP aktif tersedia untuk semua mapel.',route:'objectives',status:mapelTanpaCp.length?'belum':'selesai'},
     {id:'kktp',judul:'KKTP & Bobot Nilai',ket:'Bawaan KKTP 75. Ubah hanya bila sekolah memakai angka lain.',route:'weights',status:nilaiLengkap?'selesai':'info'},
     {id:'penilaian',judul:'Penilaian',ket:'Isi nilai formatif dan sumatif setiap mata pelajaran.',route:'assessment',status:nilaiLengkap?'selesai':'info'},
-    {id:'sikap',judul:'Profil Lulusan',ket:'Delapan dimensi profil lulusan, bila sekolah memakainya.',route:'attitudes',status:'opsional'},
-    {id:'kegiatan',judul:'Kegiatan (Intra, Ko, Ekstrakurikuler)',ket:'Isi bila siswa mengikuti kegiatan. Tidak menahan cetak rapor.',route:'intracurricular-input',status:'opsional'},
+    {id:'sikap',judul:'Profil Lulusan',route:'attitudes',...langkahOpsional(opsional?.profil||0,n,'Delapan dimensi profil lulusan, bila sekolah memakainya.')},
+    {id:'kegiatan',judul:'Kegiatan (Intra, Ko, Ekstrakurikuler)',route:'intracurricular-input',...langkahKegiatan(opsional,n)},
     {id:'absensi',judul:'Absensi Siswa',ket:'Rekap sakit, izin, dan alpa semester ini.',route:'attendance',...statusDariPersen(kategori('attendance'),n>0)},
     {id:'nilai-rapor',judul:'Input Nilai Rapor & Deskripsi',ket:'Hitung nilai rapor dari penilaian, atau impor nilai manual.',route:'report-input',...statusDariPersen(nilai,n>0)},
     {id:'catatan',judul:'Catatan Wali Kelas',ket:'Satu catatan untuk setiap siswa.',route:'homeroom-note',...statusDariPersen(kategori('homeroomNote'),n>0)},

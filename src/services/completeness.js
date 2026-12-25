@@ -699,3 +699,26 @@ function hapusSemuaExtracurricularLangsung(session,name){
   return {name:kegiatan,classId:session.classId,semester:session.semester,
     academicYear:session.academicYear,terhapus,siswa:siswa.size};
 }
+
+/* PEMAKAIAN LANGKAH OPSIONAL (v1.5.57). Permintaan pemilik: Profil Lulusan dan Kegiatan tetap
+   opsional, tetapi bila sudah dipakai harus tampil hijau supaya guru tidak ragu sudah mengisi
+   atau belum. Mengembalikan jumlah siswa rombel aktif yang punya isian tersimpan pada tahun
+   pelajaran + semester ini. Hanya membaca. */
+export function pemakaianOpsionalKelas(session){
+  if(session?.role!=='teacher'||!session.classId)return {profil:0,kegiatan:0,rincianKegiatan:{intrakurikuler:0,kokurikuler:0,ekstrakurikuler:0}};
+  const db=loadDb();const awalan=`${scopeKey(session)}|`;
+  const murid=new Set(listStudents(session,{classId:session.classId}).map(item=>String(item.id)));
+  const siswaDari=(koleksi)=>{
+    const hasil=new Set();
+    for(const kunci of Object.keys(koleksi||{})){
+      if(!kunci.startsWith(awalan))continue;
+      for(const bagian of kunci.slice(awalan.length).split('|'))if(murid.has(bagian))hasil.add(bagian);
+    }
+    return hasil;
+  };
+  const intra=siswaDari(db.intracurricularScores),ko=siswaDari(db.cocurricularScores),ekstra=siswaDari(db.extracurricularScores);
+  const kegiatan=new Set([...intra,...ko,...ekstra]);
+  /* `rincianKegiatan`: jumlah siswa per jenis, supaya guru tahu kegiatan mana yang sudah diisi. */
+  return {profil:siswaDari(db.attitudeProfiles).size,kegiatan:kegiatan.size,
+    rincianKegiatan:{intrakurikuler:intra.size,kokurikuler:ko.size,ekstrakurikuler:ekstra.size}};
+}
