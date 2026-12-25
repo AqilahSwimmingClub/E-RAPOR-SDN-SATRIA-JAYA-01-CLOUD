@@ -4,6 +4,7 @@ import { getAdminAssessmentStatus } from '../services/admin-status.js';
 import { getAdminReadiness, mapelTanpaCapaian } from '../services/admin-readiness.js';
 import { LABEL_STATUS_ALUR, langkahAdmin, langkahGuru } from '../services/alur-rapor.js';
 import { getReportCompleteness } from '../services/documents.js';
+import { pemakaianOpsionalKelas } from '../services/completeness.js';
 import { statusCetakGuru, statusDokumenAdmin } from '../services/print-settings.js';
 import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services/master.js';
 import { getSubjectMapping } from '../services/storage.js';
@@ -76,7 +77,7 @@ const STATUS_KERJA=Object.freeze({selesai:'Sudah dikerjakan',siap:'Sudah dikerja
 export function rincianKerjaUtama(langkah){
   const baris=langkah.map((item,index)=>{
     const progres=item.status==='selesai'||item.status==='siap'?100:item.status==='proses'?item.persen||0:0;
-    return {no:index+1,judul:item.judul,route:item.route,status:item.status,label:STATUS_KERJA[item.status]||'',progres,dihitung:!['opsional','info'].includes(item.status)};
+    return {no:index+1,judul:item.judul,route:item.route,status:item.status,label:STATUS_KERJA[item.status]||'',progres,dihitung:!['opsional','info'].includes(item.status)&&!item.opsional};
   });
   const dihitung=baris.filter(item=>item.dihitung);
   const total=dihitung.length?Math.round(dihitung.reduce((jumlah,item)=>jumlah+item.progres,0)/dihitung.length):0;
@@ -91,8 +92,9 @@ function panelRincianKerja(langkah,isAdmin){
 /* Panel Alur Pengerjaan Rapor (v1.4.58): langkah bernomor sesuai urutan menu, dengan status dari
    data tersimpan. Setiap langkah adalah tombol yang membuka menunya. */
 function panelAlur(langkah,isAdmin){
-  const selesai=langkah.filter(item=>item.status==='selesai').length;
-  const wajib=langkah.filter(item=>!['opsional','info'].includes(item.status)).length;
+  /* Langkah opsional yang sudah dipakai tampil hijau tetapi tidak ikut hitungan wajib. */
+  const selesai=langkah.filter(item=>item.status==='selesai'&&!item.opsional).length;
+  const wajib=langkah.filter(item=>!['opsional','info'].includes(item.status)&&!item.opsional).length;
   const isi=langkah.map(item=>`<button type="button" class="alur-item alur-${item.status}${item.berikutnya?' is-next':''}" data-alur-route="${escapeHtml(item.route)}">
       <span class="alur-nomor">${item.status==='selesai'?icon('check',15):item.nomor}</span>
       <span class="alur-teks"><strong>${escapeHtml(item.judul)}</strong><small>${escapeHtml(item.ket)}</small></span>
@@ -194,7 +196,7 @@ export function renderDashboard(session){
 
   const langkah=isAdmin
     ?langkahAdmin({kesiapan:getAdminReadiness(session),persenRapor:adminStatus.reportPercentage,dokumen:statusDokumenAdmin(session)})
-    :langkahGuru({report,mapelTanpaCp:mapelTanpaCapaian(session),genap:String(session.semester).startsWith('Genap '),cetak:statusCetakGuru(session)});
+    :langkahGuru({report,mapelTanpaCp:mapelTanpaCapaian(session),genap:String(session.semester).startsWith('Genap '),cetak:statusCetakGuru(session),opsional:pemakaianOpsionalKelas(session)});
 
   /* Pita gambar tema (v1.4.27): tersembunyi pada tampilan bawaan, tampil hanya saat tema
      bergambar aktif. Murni gambar tanpa teks, jadi tidak ada tulisan yang bisa tenggelam. */
