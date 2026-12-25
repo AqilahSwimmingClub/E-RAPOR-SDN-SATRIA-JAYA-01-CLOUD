@@ -135,3 +135,21 @@ export function savePrintSettings(session,input){
   updateDb(db=>{db.printSettings[key(session)]=value;return db;});
   return clone(value);
 }
+
+/* STATUS ISIAN DOKUMEN UNTUK ALUR PENGERJAAN (v1.5.56). Hanya membaca.
+   Admin: minimal satu logo diunggah, nama & NIP kepala sekolah, dan tanggal rapor untuk tahun
+   pelajaran + semester yang sedang dibuka. Guru: setelan cetak efektif rombelnya (mengikuti
+   Admin bila guru belum menyimpan sendiri). */
+const ada=value=>String(value||'').trim().length>0;
+export function statusDokumenAdmin(session){
+  const school=getSchoolMaster();
+  return {logo:['schoolLogo','ministryLogo','regionLogo'].some(kunci=>ada(school[kunci])),
+    kepala:ada(school.principalName)&&ada(school.principalNip),
+    tanggal:ada(getReportDateDefault(session).reportDate)};
+}
+export function statusCetakGuru(session){
+  const setelan=getPrintSettings(session);
+  /* Nama bawaan "Guru / Wali Kelas 5B" belum dihitung terisi (sama dengan butir Data Guru). */
+  const wali=ada(setelan.teacherName)&&!/^Guru \/ Wali Kelas\b/i.test(String(setelan.teacherName).trim());
+  return {kepala:ada(setelan.principalName)&&ada(setelan.principalNip),wali,tanggal:ada(setelan.printDate)};
+}

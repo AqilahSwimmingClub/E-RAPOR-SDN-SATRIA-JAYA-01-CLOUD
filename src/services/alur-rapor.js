@@ -22,32 +22,49 @@ function tandaiBerikutnya(langkah){
 }
 
 /* Guru. `report` = getReportCompleteness(session); `mapelTanpaCp` = mapelTanpaCapaian(session). */
-export function langkahGuru({report,mapelTanpaCp=[],genap=false}){
+/* LOGO, TANDA TANGAN & TANGGAL (v1.5.56). Permintaan pemilik: bila logo sudah diunggah dan
+   tanggal rapor sudah diisi, langkahnya harus hijau, bukan "Periksa" selamanya. Keduanya tetap
+   tidak menahan langkah lain: yang belum lengkap berstatus 'info' dengan keterangan apa yang
+   kurang. `kurang` = daftar nama isian yang masih kosong. */
+function langkahDokumen(kurang,lengkap){
+  return kurang.length?{ket:`Belum diisi: ${kurang.join(', ')}.`,status:'info'}:{ket:lengkap,status:'selesai'};
+}
+
+/* `cetak` = {kepala,wali,tanggal} dari getPrintSettings(session) (boleh tidak dikirim). */
+export function langkahGuru({report,mapelTanpaCp=[],genap=false,cetak=null}){
   const murid=report?.students||[];const n=murid.length;
   const jumlah=fungsi=>murid.filter(fungsi).length;
   const kategori=kunci=>persen(jumlah(row=>row.categories?.[kunci]!==false),n);
   const identitas=persen(jumlah(row=>row.categories?.identity!==false&&row.categories?.religion!==false),n);
   const nilai=persen(jumlah(row=>row.categories?.scores!==false&&row.categories?.descriptions!==false),n);
+  /* KKTP dan Penilaian ikut hijau begitu nilai rapor seluruh siswa lengkap: bobot dan KKTP
+     sudah terpakai dan nilainya sudah ada, jadi tidak ada lagi yang perlu diperiksa. */
+  const nilaiLengkap=n>0&&nilai>=100;
+  const dokumenGuru=cetak
+    ?langkahDokumen([!cetak.kepala&&'nama/NIP kepala sekolah',!cetak.wali&&'nama wali kelas',!cetak.tanggal&&'tanggal rapor'].filter(Boolean),
+      'Kepala sekolah, wali kelas, dan tanggal rapor sudah terisi.')
+    :{ket:'Periksa nama kepala sekolah, wali kelas, kota, dan tanggal rapor.',status:'info'};
   const langkah=[
     {id:'siswa',judul:'Data Siswa',ket:n?'Lengkapi identitas dan agama setiap siswa.':'Belum ada siswa. Tambahkan atau impor data siswa kelas.',route:'student-update',...statusDariPersen(identitas,n>0)},
     {id:'cp',judul:'Capaian Pembelajaran',ket:mapelTanpaCp.length?`Belum ada Butir CP aktif: ${mapelTanpaCp.slice(0,3).join(', ')}${mapelTanpaCp.length>3?`, dan ${mapelTanpaCp.length-3} lainnya`:''}.`:'Butir CP aktif tersedia untuk semua mapel.',route:'objectives',status:mapelTanpaCp.length?'belum':'selesai'},
-    {id:'kktp',judul:'KKTP & Bobot Nilai',ket:'Bawaan KKTP 75. Ubah hanya bila sekolah memakai angka lain.',route:'weights',status:'info'},
-    {id:'penilaian',judul:'Penilaian',ket:'Isi nilai formatif dan sumatif setiap mata pelajaran.',route:'assessment',status:'info'},
+    {id:'kktp',judul:'KKTP & Bobot Nilai',ket:'Bawaan KKTP 75. Ubah hanya bila sekolah memakai angka lain.',route:'weights',status:nilaiLengkap?'selesai':'info'},
+    {id:'penilaian',judul:'Penilaian',ket:'Isi nilai formatif dan sumatif setiap mata pelajaran.',route:'assessment',status:nilaiLengkap?'selesai':'info'},
     {id:'sikap',judul:'Profil Lulusan',ket:'Delapan dimensi profil lulusan, bila sekolah memakainya.',route:'attitudes',status:'opsional'},
     {id:'kegiatan',judul:'Kegiatan (Intra, Ko, Ekstrakurikuler)',ket:'Isi bila siswa mengikuti kegiatan. Tidak menahan cetak rapor.',route:'intracurricular-input',status:'opsional'},
     {id:'absensi',judul:'Absensi Siswa',ket:'Rekap sakit, izin, dan alpa semester ini.',route:'attendance',...statusDariPersen(kategori('attendance'),n>0)},
     {id:'nilai-rapor',judul:'Input Nilai Rapor & Deskripsi',ket:'Hitung nilai rapor dari penilaian, atau impor nilai manual.',route:'report-input',...statusDariPersen(nilai,n>0)},
     {id:'catatan',judul:'Catatan Wali Kelas',ket:'Satu catatan untuk setiap siswa.',route:'homeroom-note',...statusDariPersen(kategori('homeroomNote'),n>0)},
     ...(genap?[{id:'kenaikan',judul:'Kenaikan Kelas',ket:'Tentukan naik kelas / lulus di akhir tahun.',route:'promotion-input',...statusDariPersen(kategori('finalStatus'),n>0)}]:[]),
-    {id:'dokumen',judul:'Tanggal Cetak & Penanda Tangan',ket:'Periksa nama kepala sekolah, wali kelas, kota, dan tanggal rapor.',route:'account-settings',status:'info'},
+    {id:'dokumen',judul:'Tanggal Cetak & Penanda Tangan',route:'account-settings',...dokumenGuru},
     /* Cetak bukan pekerjaan isian: 'siap' bila semua siswa lengkap, selain itu 'tunggu'. */
     {id:'cetak',judul:'Cetak Rapor, Pelengkap & Leger',ket:report?.status==='COMPLETE'?'Semua siswa lengkap. Rapor siap dicetak.':'Bisa dicetak setelah langkah di atas lengkap.',route:'print-report',status:report?.status==='COMPLETE'?'siap':'tunggu'},
   ];
   return tandaiBerikutnya(langkah);
 }
 
-/* Admin. `kesiapan` = getAdminReadiness(session); `persenRapor` = kelengkapan rapor sekolah. */
-export function langkahAdmin({kesiapan,persenRapor=0}){
+/* Admin. `kesiapan` = getAdminReadiness(session); `persenRapor` = kelengkapan rapor sekolah;
+   `dokumen` = {logo,kepala,tanggal} (boleh tidak dikirim). */
+export function langkahAdmin({kesiapan,persenRapor=0,dokumen=null}){
   const butir=Object.fromEntries((kesiapan?.items||[]).map(item=>[item.id,item]));
   const siap=(...ids)=>ids.every(id=>butir[id]?.done);
   const alasan=id=>butir[id]&&!butir[id].done?butir[id].reason:'';
@@ -60,7 +77,11 @@ export function langkahAdmin({kesiapan,persenRapor=0}){
     {id:'cp',judul:'Pembelajaran / CP & KKTP',ket:alasan('learning-objectives')||alasan('assessment-settings')||'Butir CP dan KKTP tersedia untuk semua mapel aktif.',route:'reference-learning',status:siap('learning-objectives','assessment-settings')?'selesai':'belum'},
     {id:'akun',judul:'Akun Guru & Penugasan',ket:alasan('teacher-accounts')||alasan('teacher-assignments')||'Akun dan mapel tugas setiap guru sudah aktif.',route:'teacher-assignments',status:siap('teacher-accounts','teacher-assignments')?'selesai':'belum'},
     {id:'buka',judul:'Kesiapan Guru: Buka e-Rapor untuk Guru',ket:kesiapan?.active?'Guru sudah dapat masuk ke akunnya dan mengerjakan menu Guru.':'Tekan AKTIFKAN e-RAPOR UNTUK GURU setelah langkah di atas lengkap. Setelah itu guru masuk dengan username Guru1A, Guru2A, dst.',route:'teacher-readiness',status:kesiapan?.active?'selesai':'belum'},
-    {id:'dokumen',judul:'Logo, Tanda Tangan & Tanggal Rapor',ket:'Periksa logo, tanda tangan kepala sekolah, dan tanggal rapor sebelum guru mencetak.',route:'reference-branding',status:'info'},
+    {id:'dokumen',judul:'Logo, Tanda Tangan & Tanggal Rapor',route:dokumen&&dokumen.logo&&dokumen.kepala&&!dokumen.tanggal?'reference-report-date':'reference-branding',
+      ...(dokumen
+        ?langkahDokumen([!dokumen.logo&&'logo',!dokumen.kepala&&'nama/NIP kepala sekolah',!dokumen.tanggal&&'tanggal rapor semester ini'].filter(Boolean),
+          'Logo, penanda tangan, dan tanggal rapor semester ini sudah terisi.')
+        :{ket:'Periksa logo, tanda tangan kepala sekolah, dan tanggal rapor sebelum guru mencetak.',status:'info'})},
     {id:'pantau',judul:'Pantau Penilaian Guru',ket:`Kelengkapan rapor seluruh rombel: ${persenRapor}%.`,route:'assessment-status',...statusDariPersen(persenRapor)},
     {id:'kirim',judul:'Kirim Nilai ke Dapodik',ket:'Opsional, setelah rapor seluruh rombel selesai.',route:'dapodik-push',status:'opsional'},
     {id:'transkrip',judul:'Transkrip, SKL & SKKB Kelas 6',ket:'Hanya di akhir tahun untuk siswa kelas 6.',route:'transcript-settings',status:'opsional'},
