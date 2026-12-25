@@ -8,6 +8,7 @@ import { SCHOOL_PLACEHOLDER } from '../data/constants.js';
 import { bukaPemilihTema } from './theme-picker.js';
 import { pasangSejajarMenu } from './sejajar-menu.js';
 import { pasangPanduanMenu } from './panduan-menu.js';
+import { pasangMenuRetro } from './menu-retro.js';
 
 /* Foto pembuat e-Rapor dipakai sebagai branding aplikasi di sidebar. Foto ini TIDAK pernah
    mengikuti foto profil guru, dan hanya tampil di antarmuka, tidak pernah di kertas dokumen. */
@@ -56,7 +57,11 @@ export function renderLayout({session,route,onNavigate,onLogout,onSwitchClass=nu
   const profile=bacaProfil();
   const activeTitle=menu.find(item=>item.route===route)?.label||humanize(route);
   const backButton=route!=='dashboard'?'<button class="btn btn-light btn-small global-back" type="button" data-back aria-label="Kembali">← <span>Kembali</span></button>':'';
+  /* .retro-chrome (v1.5.59): judul jendela, menu Berkas/Edit/Lihat/Rapor/Alat/Bantuan, bilah alat,
+     dan kotak Cari. Hanya tampil pada gaya dashboard Retro; gaya lain menyembunyikannya (display:none
+     tidak mengambil sel grid), jadi susunan gaya lain tidak berubah. */
   const shell=el(`<div class="app-shell">
+    <div class="retro-chrome" data-retro></div>
     <div class="drawer-backdrop hidden" data-backdrop></div>
     <aside class="sidebar" data-sidebar>
       <div class="brand"><img class="brand-photo" src="${BRAND_PHOTO}" alt="Pembuat e-Rapor"/><div><div class="brand-title">${escapeHtml(APP_NAME)}</div><div class="brand-sub">${escapeHtml(String(school.name||'').trim()||SCHOOL_PLACEHOLDER)}</div><div class="brand-sapa">Hai, ${escapeHtml(profile.name)} 👋</div></div></div>
@@ -148,6 +153,10 @@ export function renderLayout({session,route,onNavigate,onLogout,onSwitchClass=nu
   lepasPendengarProfil?.();
   document.addEventListener(PROFILE_UPDATED_EVENT,perbaruiProfil);
   lepasPendengarProfil=()=>document.removeEventListener(PROFILE_UPDATED_EVENT,perbaruiProfil);
+  pasangMenuRetro(shell,{session,route,judul:activeTitle,
+    onNavigate:tujuan=>{closeDrawer();onNavigate(tujuan);},
+    onTema:()=>bukaPemilihTema(),
+    onKeluar:()=>{if(typeof window.confirm!=='function'||window.confirm('Keluar dari e-Rapor?')){clearSession();onLogout();}}});
   pasangSejajarMenu(shell);
   return shell;
 }

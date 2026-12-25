@@ -43,7 +43,9 @@ const SKEMA_DASHBOARD={
   sapa:'<i class="s-gbr" style="height:30px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.35)"></i><i class="s-angka"></i><i class="s-alur"></i><i class="s-isi"></i>',
   panggung:'<i class="s-gbr" style="height:26px"></i><i class="s-panggung" style="flex:1 1 auto;margin:-12px 4px 0;padding:3px;display:flex;flex-direction:column;gap:3px;background:rgba(15,23,42,.85);border:1px solid rgba(234,190,110,.9)"><b class="s-angka" style="display:block;height:8px;background:repeating-linear-gradient(90deg,rgba(234,190,110,.7) 0 22%,transparent 22% 26%)"></b><b style="display:block;flex:1;border-radius:2px;background:rgba(255,255,255,.75)"></b></i>',
   fokus:'<i class="s-gbr" style="height:8px"></i><i class="s-alur" style="height:22px"></i><i class="s-judul"></i><i class="s-isi"></i>',
-  angka:'<i class="s-gbr" style="height:10px"></i><i class="s-judul"></i><i class="s-angka" style="height:16px"></i><i class="s-alur"></i><i class="s-isi"></i>'
+  angka:'<i class="s-gbr" style="height:10px"></i><i class="s-judul"></i><i class="s-angka" style="height:16px"></i><i class="s-alur"></i><i class="s-isi"></i>',
+  'retro-pastel':'<i style="display:block;height:7px;background:linear-gradient(90deg,#2f55b8,#6d93e0)"></i><i style="display:block;height:5px;background:#f3eee6;border-bottom:1px solid #8f877a"></i><i style="display:flex;flex:1;gap:3px;padding:3px;background:#f3eee6"><b style="width:28%;background:#fff;border:1px solid #8f877a;box-shadow:inset 0 3px 0 #f8d3dc"></b><b style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="height:9px;background:repeating-linear-gradient(90deg,#e7849f 0 22%,transparent 22% 26%)"></b><b style="flex:1;background:#fff;border:1px solid #8f877a"></b></b></i>',
+  'retro-klasik':'<i style="display:block;height:7px;background:linear-gradient(90deg,#0a1f84,#1e5fd6)"></i><i style="display:block;height:5px;background:#c3c3c3;border-bottom:1px solid #404040"></i><i style="display:flex;flex:1;gap:3px;padding:3px;background:#c3c3c3"><b style="width:28%;background:#fff;border:1px solid #404040;box-shadow:inset 0 3px 0 #0a1f84"></b><b style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="height:9px;background:repeating-linear-gradient(90deg,#0a1f84 0 22%,transparent 22% 26%)"></b><b style="flex:1;background:#fff;border:1px solid #404040"></b></b></i>'
 };
 const KET_GAYA_DASHBOARD={
   standar:'Susunan biasa dengan pita gambar tema.',
@@ -54,7 +56,9 @@ const KET_GAYA_DASHBOARD={
   lukis:'Papan menu melayang, kartu krem berhias bukit warna tema, judul huruf klasik.',
   ceria:'Menu pastel melayang dengan sapaan, spanduk bergambar, kartu pastel timbul.',
   fokus:'Alur Pengerjaan Rapor paling atas.',
-  angka:'Kartu angka besar tepat di bawah judul.'
+  angka:'Kartu angka besar tepat di bawah judul.',
+  'retro-pastel':'Jendela komputer klasik pink-biru, menu Berkas/Edit/Lihat & kotak Cari aktif.',
+  'retro-klasik':'Jendela komputer klasik abu-abu biru tua, menu Berkas/Edit/Lihat & kotak Cari aktif.'
 };
 function folderGayaDashboard(gaya){return FOLDER_GAYA_DASHBOARD.find(f=>f.isi.includes(gaya))?.id||FOLDER_GAYA_DASHBOARD[0].id;}
 

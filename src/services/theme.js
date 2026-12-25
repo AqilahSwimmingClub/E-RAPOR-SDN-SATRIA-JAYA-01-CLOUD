@@ -42,15 +42,20 @@ export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa','miring']
    v1.4.62: gaya "Lukisan Alam" - papan menu kiri menjadi panel melayang (tidak sampai bawah).
    v1.4.63: gaya "Pastel Ceria" - panel menu pastel melayang dengan sapaan, spanduk sapaan
    bergambar tema dengan tombol Lanjutkan, kartu pastel bergaya clay.
-   Gaya lain tetap memakai papan menu bawaan setinggi layar. */
-export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','panggung','lukis','ceria','fokus','angka']);
+   Gaya lain tetap memakai papan menu bawaan setinggi layar.
+   v1.5.59: gaya "Retro Pastel" dan "Retro Klasik" - aplikasi tampil sebagai jendela komputer klasik
+   lengkap dengan menu Berkas/Edit/Lihat/Rapor/Alat/Bantuan, bilah alat, dan kotak Cari yang
+   berfungsi (src/ui/menu-retro.js, src/styles/retro.css). Warnanya milik gaya sendiri. */
+export const GAYA_DASHBOARD=Object.freeze(['standar','ringkas','sampul','sapa','panggung','lukis','ceria','fokus','angka','retro-pastel','retro-klasik']);
 export const FOLDER_GAYA_DASHBOARD=Object.freeze([
   Object.freeze({id:'klasik',nama:'Klasik',isi:Object.freeze(['standar','ringkas'])}),
   Object.freeze({id:'bergambar',nama:'Bergambar',isi:Object.freeze(['panggung','lukis','ceria','sampul','sapa'])}),
-  Object.freeze({id:'kerja',nama:'Fokus Kerja',isi:Object.freeze(['fokus','angka'])})
+  Object.freeze({id:'kerja',nama:'Fokus Kerja',isi:Object.freeze(['fokus','angka'])}),
+  Object.freeze({id:'retro',nama:'Retro',isi:Object.freeze(['retro-pastel','retro-klasik'])})
 ]);
 export const NAMA_GAYA_DASHBOARD=Object.freeze({
-  standar:'Standar',ringkas:'Ringkas',sampul:'Sampul Besar',sapa:'Sapaan',panggung:'Panggung Kaca',lukis:'Lukisan Alam',ceria:'Pastel Ceria',fokus:'Alur di Depan',angka:'Angka di Depan'
+  standar:'Standar',ringkas:'Ringkas',sampul:'Sampul Besar',sapa:'Sapaan',panggung:'Panggung Kaca',lukis:'Lukisan Alam',ceria:'Pastel Ceria',fokus:'Alur di Depan',angka:'Angka di Depan',
+  'retro-pastel':'Retro Pastel','retro-klasik':'Retro Klasik'
 });
 
 /* Salam menurut jam setempat untuk gaya Kartu Sapaan (v1.4.55). */
