@@ -345,6 +345,10 @@ html[data-gaya-dashboard^="retro-"][data-route="login"] .login-credit{
 html[data-gaya-dashboard^="retro-"][data-route="login"] .login-credit>*{font-size:16px!important;color:inherit!important;font-weight:400!important;letter-spacing:.02em!important;text-transform:none!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important;background:none!important}
 html[data-gaya-dashboard^="retro-"][data-route="login"] .login-credit-name{color:var(--r-aksen)!important}
 html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell-head h2{display:none!important}
+/* Logo di tengah (permintaan pemilik v1.5.61). */
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand{justify-content:center!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-crest-row{justify-content:center!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell-head p{text-align:center!important}
 html[data-gaya-dashboard^="retro-"][data-route="login"] .login-crest-row .login-crest{width:40px!important;height:40px!important;margin:0!important}
 html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field .input,html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field select{font-weight:400!important}
 html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-link,.login-ghost)::before,html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-link,.login-ghost)::after{display:none!important}
@@ -354,7 +358,8 @@ html[data-gaya-dashboard^="retro-"][data-route="login"] .login-link{padding:2px 
   html[data-gaya-dashboard^="retro-"][data-route="login"] .login-layout{width:min(940px,100%)!important;
     grid-template-columns:minmax(0,1fr) 430px!important;grid-template-rows:auto 1fr auto!important;
     grid-template-areas:"brand kartu" ". kartu" "kredit kartu"!important;gap:14px 22px!important}
-  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand{flex-direction:column!important;align-items:flex-start;padding:22px 20px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand{flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:22px 20px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-text{align-items:center}
   html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-mark{width:96px!important;height:96px!important}
   html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-app{font-size:72px!important}
   html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-text strong{font-size:24px!important}
