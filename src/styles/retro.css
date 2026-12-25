@@ -245,3 +245,124 @@ html[data-gaya-dashboard^="retro-"][data-di-aplikasi] .app-shell ::-webkit-scrol
   .retro-hasil{position:fixed;left:6px;right:6px;width:auto;top:auto}
 }
 }
+
+/* ---------- HALAMAN MASUK RETRO (v1.5.60) ----------
+   Bila perangkat memakai Gaya Dashboard Retro, halaman Masuk ikut senada: meja berpola titik,
+   papan nama besar huruf pixel, dan jendela "Masuk ke e-Rapor" bertepi timbul. HANYA tampilan:
+   isian, tombol, pesan salah sandi, Lupa Password, dan pilihan peran tetap kode login yang sama.
+   Mengalahkan semua Gaya halaman Masuk (Kaca/Bingkai/Panel/Sapa/Miring) selama gaya retro dipilih. */
+@media screen{
+html[data-gaya-dashboard^="retro-"][data-route="login"] body{background:var(--r-meja)!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-stage{
+  display:flex!important;align-items:center;justify-content:center;min-height:100dvh;padding:18px 12px!important;
+  background:var(--r-meja) radial-gradient(rgba(255,255,255,.18) 1px,transparent 1px) 0 0/4px 4px!important;
+  color:var(--r-tinta);font-family:'ERaporPixel',ui-monospace,Consolas,monospace!important;font-size-adjust:.55;overflow-y:auto}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-stage :is(button,input,select){font-family:inherit!important;font-size-adjust:.55}
+html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-veil,.latar-gerak,.login-sapa){display:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-stage,.login-layout,.login-card-slot,.login-shell,.login-brand,.login-credit)::before,
+html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-stage,.login-layout,.login-card-slot,.login-brand,.login-credit)::after{display:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-layout{
+  position:relative!important;left:auto!important;margin:auto!important;width:min(460px,100%)!important;min-height:0!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;
+  grid-template-areas:"brand" "kartu" "kredit"!important;gap:14px!important;padding:0!important;
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;clip-path:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Papan nama: E-RAPOR besar + nama sekolah, seperti layar pembuka komputer lama. */
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand{
+  grid-area:brand!important;justify-self:stretch!important;align-self:auto!important;margin:0!important;
+  display:flex!important;flex-direction:row!important;align-items:center;gap:14px!important;text-align:left!important;
+  padding:12px 14px!important;background:var(--r-muka)!important;border:2px solid!important;border-radius:0!important;
+  border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang)!important;box-shadow:2px 2px 0 var(--r-hitam)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--r-tinta)!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-mark{
+  width:64px!important;height:64px!important;flex:none;border-radius:0!important;background:var(--r-isi)!important;padding:4px;
+  border:2px solid!important;border-color:var(--r-gelap) var(--r-terang) var(--r-terang) var(--r-gelap)!important;box-shadow:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-mark img{width:100%!important;height:100%!important;object-fit:contain;border-radius:0!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-text{display:flex;flex-direction:column;min-width:0;gap:2px}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-app{
+  font-size:46px!important;line-height:.95!important;letter-spacing:.06em!important;text-transform:uppercase;font-weight:400!important;
+  color:var(--r-aksen)!important;text-shadow:3px 3px 0 var(--r-gelap)!important;-webkit-text-fill-color:currentColor!important;background:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-text strong{font-size:20px!important;font-weight:400!important;letter-spacing:.04em;color:var(--r-tinta)!important;text-shadow:none!important;white-space:normal}
+/* Jendela masuk. */
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-card-slot{
+  grid-area:kartu!important;justify-self:stretch!important;align-self:auto!important;width:auto!important;margin:0!important;padding:0!important;
+  background:none!important;border:0!important;box-shadow:none!important;clip-path:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell{
+  width:100%!important;max-width:none!important;margin:0!important;padding:38px 16px 12px!important;position:relative!important;
+  background:var(--r-muka)!important;color:var(--r-tinta)!important;border:2px solid!important;border-radius:0!important;
+  border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang)!important;box-shadow:2px 2px 0 var(--r-hitam)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell::before{
+  content:"\25A3  Masuk ke e-Rapor"!important;display:flex!important;align-items:center;position:absolute!important;inset:2px 2px auto 2px!important;
+  height:28px;padding:0 9px;background:var(--r-judul)!important;color:#fff;font-size:20px;letter-spacing:.02em;
+  width:auto!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;box-shadow:none!important;filter:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell::after{
+  content:"_ \25A1  X";position:absolute;top:6px;right:8px;font-size:16px;letter-spacing:.35em;color:var(--r-tinta);
+  background:var(--r-muka);padding:0 2px 0 6px;line-height:20px;border:2px solid;border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang);
+  pointer-events:none;display:block!important;width:auto!important;height:auto!important;inset:6px 8px auto auto!important;opacity:1!important;transform:none!important;border-radius:0!important;box-shadow:none!important;filter:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell-head{text-align:left!important;margin:0 0 10px!important;padding:0!important;border:0!important;background:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-crest-row{justify-content:flex-start!important;gap:8px!important;margin:0 0 8px!important;padding:6px 8px!important;
+  background:var(--r-isi);border:2px solid;border-color:var(--r-gelap) var(--r-terang) var(--r-terang) var(--r-gelap)}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell-head h2{font-size:28px!important;font-weight:400!important;letter-spacing:.03em;color:var(--r-tinta)!important;margin:0!important;-webkit-text-fill-color:currentColor!important;background:none!important;text-shadow:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell-head p{font-size:17px!important;color:var(--r-redup)!important;margin:2px 0 0!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-form{gap:9px!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-anim{animation:none!important;opacity:1!important;transform:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .role-switch{
+  display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .role-switch::before{display:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .role-btn{
+  min-height:38px;font-size:19px!important;font-weight:400!important;color:var(--r-tinta)!important;background:var(--r-muka)!important;border-radius:0!important;
+  border:2px solid!important;border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang)!important;box-shadow:1px 1px 0 var(--r-hitam)!important;transform:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .role-btn.active{
+  background:var(--r-sorot)!important;color:var(--r-teks-sorot)!important;border-color:var(--r-gelap) var(--r-terang) var(--r-terang) var(--r-gelap)!important;box-shadow:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field{
+  position:relative;display:flex!important;align-items:center;background:var(--r-isi)!important;border-radius:0!important;box-shadow:none!important;
+  border:2px solid!important;border-color:var(--r-gelap) var(--r-terang) var(--r-terang) var(--r-gelap)!important;outline:1px solid var(--r-hitam);outline-offset:-3px}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field-icon{color:var(--r-aksen)!important;left:10px!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field .input{
+  min-height:40px!important;font-size:20px!important;color:var(--r-tinta)!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-text-fill-color:var(--r-tinta)!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field .input::placeholder{color:var(--r-redup)!important;-webkit-text-fill-color:var(--r-redup)!important;opacity:1}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field:focus-within{outline:1px dotted var(--r-aksen);outline-offset:-5px}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .password-toggle{background:var(--r-muka)!important;border-radius:0!important;border:2px solid!important;border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang)!important;box-shadow:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-submit{
+  min-height:46px!important;margin-top:4px;font-size:24px!important;font-weight:400!important;letter-spacing:.12em!important;color:#fff!important;
+  background:var(--r-tombol-utama)!important;border-radius:0!important;border:2px solid!important;
+  border-color:var(--r-terang) var(--r-hitam) var(--r-hitam) var(--r-terang)!important;box-shadow:2px 2px 0 var(--r-hitam)!important;text-shadow:1px 1px 0 rgba(0,0,0,.35)!important;transform:none!important;filter:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-submit:active{border-color:var(--r-hitam) var(--r-terang) var(--r-terang) var(--r-hitam)!important;box-shadow:none!important;translate:1px 1px}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-submit::before,html[data-gaya-dashboard^="retro-"][data-route="login"] .login-submit::after{display:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-link,.login-ghost){font-size:18px!important;color:var(--r-aksen)!important;text-decoration:underline;background:none!important;border:0!important;box-shadow:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-ghost{border:2px solid!important;border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang)!important;background:var(--r-muka)!important;text-decoration:none;color:var(--r-tinta)!important;border-radius:0!important;min-height:38px}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-error{font-size:18px!important;border-radius:0!important;background:var(--r-bahaya)!important;color:#5a0d0d!important;border:2px solid #8a1f1f!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-help{font-size:16px!important;color:var(--r-redup)!important;padding:6px 8px!important;border-radius:0!important;background:var(--r-isi)!important;
+  border:2px solid!important;border-color:var(--r-gelap) var(--r-terang) var(--r-terang) var(--r-gelap)!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-version{position:static!important;display:block;text-align:right;margin-top:8px;font-size:16px!important;color:var(--r-redup)!important;background:none!important;border:0!important}
+/* Kredit pembuat sebagai bilah status di bawah. */
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-credit{
+  grid-area:kredit!important;justify-self:stretch!important;align-self:auto!important;max-width:none!important;margin:0!important;
+  display:flex!important;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:5px 10px!important;
+  background:var(--r-muka)!important;color:var(--r-tinta)!important;border:2px solid!important;border-radius:0!important;
+  border-color:var(--r-gelap) var(--r-terang) var(--r-terang) var(--r-gelap)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-credit>*{font-size:16px!important;color:inherit!important;font-weight:400!important;letter-spacing:.02em!important;text-transform:none!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important;background:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-credit-name{color:var(--r-aksen)!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell-head h2{display:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-crest-row .login-crest{width:40px!important;height:40px!important;margin:0!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field .input,html[data-gaya-dashboard^="retro-"][data-route="login"] .login-field select{font-weight:400!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-link,.login-ghost)::before,html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-link,.login-ghost)::after{display:none!important}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .login-link{padding:2px 4px!important;min-height:0!important;justify-self:center}
+/* Layar lebar: papan nama + kredit di kiri, jendela masuk di kanan (muat satu layar). */
+@media(min-width:900px){
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-layout{width:min(940px,100%)!important;
+    grid-template-columns:minmax(0,1fr) 430px!important;grid-template-rows:auto 1fr auto!important;
+    grid-template-areas:"brand kartu" ". kartu" "kredit kartu"!important;gap:14px 22px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand{flex-direction:column!important;align-items:flex-start;padding:22px 20px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-mark{width:96px!important;height:96px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-app{font-size:72px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-text strong{font-size:24px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-credit{flex-direction:column;align-items:flex-start;align-self:end!important}
+}
+@media(max-width:520px){
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-app{font-size:36px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-mark{width:52px!important;height:52px!important}
+  html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-text strong{font-size:17px!important}
+}
+}

@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.59 uses versionCode 198 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.59');
-  assert.equal(VERSION_CODE,198);
+test('release v1.5.60 uses versionCode 199 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.60');
+  assert.equal(VERSION_CODE,199);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.60: halaman Masuk ikut bergaya retro (Pastel/Klasik) bila Gaya Dashboard Retro dipilih; kode login tidak berubah.
      Rilis 1.5.59: gaya dashboard Retro Pastel & Retro Klasik dengan menu Berkas/Edit/Lihat/Rapor/Alat/Bantuan, bilah alat, dan kotak Cari yang berfungsi.
      Rilis 1.5.58: Kenaikan Kelas punya Naik Semua / Lulus Semua lalu Simpan Semua, seperti Hadir Semua di absensi.
      Rilis 1.5.57: Profil Lulusan dan Kegiatan (opsional) hijau bila sudah diisi; Kegiatan menyebut jenis Intra/Ko/Ekstra yang terisi.
@@ -444,10 +445,10 @@ test('release v1.5.59 uses versionCode 198 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.59-GAYA-RETRO');
+  assert.equal(BUILD_TAG,'1.5.60-MASUK-RETRO');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.58',versionCode:197});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.59',versionCode:198});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

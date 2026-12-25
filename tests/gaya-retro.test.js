@@ -106,7 +106,7 @@ test('H. CSS retro: hanya layar, hanya di dalam aplikasi, huruf dokumen rapor ti
   const luar=tanpaKomentar.slice(0,awalMedia).replace(/@font-face\{[^}]*\}/,'').trim();
   assert.equal(luar,'.retro-chrome{display:none}');
   for(const pemilih of tanpaKomentar.match(/^[^{}@\n][^{}]*\{/gm)||[])
-    if(pemilih.includes('data-gaya-dashboard^='))assert.match(pemilih,/\[data-di-aplikasi\]/,pemilih);
+    if(pemilih.includes('data-gaya-dashboard^='))assert.match(pemilih,/\[data-di-aplikasi\]|\[data-route="login"\]/,pemilih);
   assert.match(css,/\.report-a4\{font-family:"Times New Roman"/);
   assert.match(css,/\.document-a4:not\(\.report-a4\)/);
   assert.doesNotMatch(tanpaKomentar,/@media print/);
@@ -125,4 +125,15 @@ test('I. terpasang: layout, index.html, service worker, dan pilihan Tema', ()=>{
   const siswa=read('src/pages/students.js');
   assert.match(siswa,/sessionStorage\.getItem\('erapor:cari-siswa'\)/);
   assert.match(siswa,/sessionStorage\.removeItem\('erapor:cari-siswa'\)/);
+});
+
+test('J. halaman Masuk ikut retro (v1.5.60): hanya tampilan, kode login tidak berubah', ()=>{
+  const css=read('src/styles/retro.css');
+  for(const k of ['.login-stage','.login-shell','.login-brand','.login-credit','.role-btn','.login-submit'])
+    assert.ok(css.includes(`html[data-gaya-dashboard^="retro-"][data-route="login"] ${k}`),k);
+  /* Halaman Masuk retro tidak menyembunyikan isian, tombol, atau pesan apa pun dari login.js. */
+  /* Aturan hiasan ::before/::after boleh dimatikan; elemennya sendiri tidak. */
+  const sembunyi=[...css.matchAll(/\[data-route="login"\] ([^{]+)\{display:none/g)].map(m=>m[1]).filter(x=>!x.includes('::')).join(' ');
+  for(const k of ['login-field','login-submit','login-error','login-link','login-ghost','login-help','role-switch','password-toggle'])
+    assert.ok(!new RegExp(`\\.${k}(?![-\\w])(?!::)`).test(sembunyi),k);
 });
