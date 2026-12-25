@@ -4,6 +4,7 @@ import { getAdminAssessmentStatus } from '../services/admin-status.js';
 import { getAdminReadiness, mapelTanpaCapaian } from '../services/admin-readiness.js';
 import { LABEL_STATUS_ALUR, langkahAdmin, langkahGuru } from '../services/alur-rapor.js';
 import { getReportCompleteness } from '../services/documents.js';
+import { statusCetakGuru, statusDokumenAdmin } from '../services/print-settings.js';
 import { getAdminProfile, getSchoolMaster, getTeacherProfile } from '../services/master.js';
 import { getSubjectMapping } from '../services/storage.js';
 import { salamWaktu } from '../services/theme.js';
@@ -192,8 +193,8 @@ export function renderDashboard(session){
       ]));
 
   const langkah=isAdmin
-    ?langkahAdmin({kesiapan:getAdminReadiness(session),persenRapor:adminStatus.reportPercentage})
-    :langkahGuru({report,mapelTanpaCp:mapelTanpaCapaian(session),genap:String(session.semester).startsWith('Genap ')});
+    ?langkahAdmin({kesiapan:getAdminReadiness(session),persenRapor:adminStatus.reportPercentage,dokumen:statusDokumenAdmin(session)})
+    :langkahGuru({report,mapelTanpaCp:mapelTanpaCapaian(session),genap:String(session.semester).startsWith('Genap '),cetak:statusCetakGuru(session)});
 
   /* Pita gambar tema (v1.4.27): tersembunyi pada tampilan bawaan, tampil hanya saat tema
      bergambar aktif. Murni gambar tanpa teks, jadi tidak ada tulisan yang bisa tenggelam. */
