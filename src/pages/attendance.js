@@ -13,7 +13,7 @@ function statusOptions(selected=''){
 }
 function recapTable(recap){
   if(!recap.students.length)return '<div class="empty-inline">Belum ada siswa untuk direkap.</div>';
-  return `<div class="table-scroll"><table class="data-table recap-table"><thead><tr><th>NIS</th><th>Nama</th><th>H</th><th>S</th><th>I</th><th>A</th></tr></thead><tbody>${recap.students.map(student=>`<tr><td>${escapeHtml(student.nis)}</td><td><strong>${escapeHtml(student.name)}</strong></td><td>${student.Hadir}</td><td>${student.Sakit}</td><td>${student.Izin}</td><td>${student.Alpa}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-scroll"><table class="data-table recap-table"><thead><tr><th class="kol-nis">NIS</th><th>Nama</th><th>H</th><th>S</th><th>I</th><th>A</th></tr></thead><tbody>${recap.students.map(student=>`<tr><td class="kol-nis">${escapeHtml(student.nis)}</td><td><strong>${escapeHtml(student.name)}</strong></td><td>${student.Hadir}</td><td>${student.Sakit}</td><td>${student.Izin}</td><td>${student.Alpa}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function countCards(totals){
   const total=ATTENDANCE_STATUSES.reduce((sum,status)=>sum+Number(totals[status]||0),0);const present=total?Math.round(Number(totals.Hadir||0)/total*100):0;return `${digitalGauge(present,{label:'Kehadiran',tone:'blue',size:'small'})}${ATTENDANCE_STATUSES.map(status=>`<div class="attendance-count count-${status.toLowerCase()}"><span>${status}</span><strong>${totals[status]}</strong></div>`).join('')}`;
@@ -58,9 +58,9 @@ export function renderAttendance(session){
     return `<div class="table-scroll"><table class="data-table attendance-manual"><thead><tr><th>No</th><th>Siswa</th><th class="attendance-manual-cell">Sakit</th><th class="attendance-manual-cell">Izin</th><th class="attendance-manual-cell">Alpa</th><th class="attendance-source">Sumber</th><th class="cell-actions">Aksi</th></tr></thead><tbody>${students.map((student,index)=>{
       const manual=getManualAttendance(session,student.id,{classId:session.classId});
       return `<tr data-manual-row="${escapeHtml(student.id)}"><td>${index+1}</td><td><strong>${escapeHtml(student.name)}</strong><br/><span class="muted">${escapeHtml(student.nis)}</span></td>
-        <td class="attendance-manual-cell"><input class="input attendance-manual-input" type="number" min="0" max="250" step="1" data-manual="Sakit" value="${manual?manual.Sakit:''}" placeholder="0"/></td>
-        <td class="attendance-manual-cell"><input class="input attendance-manual-input" type="number" min="0" max="250" step="1" data-manual="Izin" value="${manual?manual.Izin:''}" placeholder="0"/></td>
-        <td class="attendance-manual-cell"><input class="input attendance-manual-input" type="number" min="0" max="250" step="1" data-manual="Alpa" value="${manual?manual.Alpa:''}" placeholder="0"/></td>
+        <td class="attendance-manual-cell" data-label="Sakit"><input class="input attendance-manual-input" type="number" min="0" max="250" step="1" aria-label="Sakit" data-manual="Sakit" value="${manual?manual.Sakit:''}" placeholder="0"/></td>
+        <td class="attendance-manual-cell" data-label="Izin"><input class="input attendance-manual-input" type="number" min="0" max="250" step="1" aria-label="Izin" data-manual="Izin" value="${manual?manual.Izin:''}" placeholder="0"/></td>
+        <td class="attendance-manual-cell" data-label="Alpa"><input class="input attendance-manual-input" type="number" min="0" max="250" step="1" aria-label="Alpa" data-manual="Alpa" value="${manual?manual.Alpa:''}" placeholder="0"/></td>
         <td class="attendance-source">${manual?'<span class="badge badge-c">Manual</span>':'<span class="muted">Absensi harian</span>'}</td>
         <td class="cell-actions"><div class="row-actions"><button class="btn btn-light btn-small" type="button" data-manual-save>Simpan</button>${manual?'<button class="btn btn-light btn-small" type="button" data-manual-clear>Hapus</button>':''}</div></td></tr>`;
     }).join('')}</tbody></table></div>`;

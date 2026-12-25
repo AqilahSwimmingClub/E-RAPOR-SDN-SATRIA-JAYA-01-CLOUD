@@ -1959,3 +1959,131 @@ html[data-tema-gelap] .verif-panggung{box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 
   .teacher-account-cards .badge{margin-left:auto}
   .teacher-account-cards .row-actions{margin-top:12px}
 }
+
+/* PERAPIAN TABEL BERJUDUL DI KARTU TANPA PADDING (v1.5.55).
+   Laporan pemilik: judul "Identitas 24 Wali Kelas", "Pembelajaran per Rombel", dan "Penugasan
+   Guru" menempel ke tepi kartu karena kartunya ber-padding 0 demi tabel. Judulnya diberi jarak
+   sendiri, tabelnya tetap selebar kartu. */
+.wide-table-card>.section-head,.users-table-card>.section-head{padding:18px 18px 12px;margin-bottom:0;border-bottom:1px solid var(--line)}
+.users-table-card>.section-head>div>p{margin-top:6px}
+.users-table-card>.cp-empty{margin:12px 18px}
+
+/* DATA GURU (v1.5.55): tabel ringkas di layar lebar, kartu di HP dan tablet tegak. */
+.guru-wali-table{min-width:760px}
+.guru-wali-table .guru-nama,.guru-wali-item .guru-nama{display:block;font-weight:700}
+.guru-ganda{display:inline-flex;width:auto;max-width:max-content;margin-top:6px}
+.guru-kontak span{display:block}
+.guru-wali-table .cell-actions .row-actions{flex-wrap:nowrap}
+.guru-wali-kartu{display:none}
+.guru-wali-item{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-top:1px solid var(--line)}
+.guru-wali-atas{display:flex;gap:12px;align-items:flex-start}
+.guru-wali-atas>div{min-width:0}
+.guru-wali-atas small{display:block;color:var(--muted);margin-top:3px}
+.guru-wali-item .guru-kontak{font-size:12px;color:var(--muted)}
+.guru-wali-item .row-actions{display:flex;gap:8px}
+.guru-wali-item .row-actions .btn{flex:1 1 0;min-height:42px}
+@media (max-width:900px){
+  .guru-wali-tabel{display:none}
+  .guru-wali-kartu{display:block}
+}
+
+/* MATA PELAJARAN (v1.5.55): nama mapel didahulukan dari kode, dan kode disembunyikan di HP supaya
+   nama mapel tidak tertutup tombol Edit. Kode tetap terlihat di layar lebar. */
+@media (max-width:900px){.reference-subject-table .kol-kode{display:none}.reference-subject-table{min-width:0}}
+
+/* ABSENSI DI HP (v1.5.55).
+   Rekap Bulanan/Semester: kolom NIS dilipat supaya angka H/S/I/A langsung terlihat tanpa digeser.
+   Input Manual: setiap siswa menjadi satu baris kartu (nama di atas, kotak Sakit/Izin/Alpa
+   berlabel, tombol Simpan di bawah), sehingga ketiga kotak terlihat sekaligus. */
+@media (max-width:900px){
+  .recap-table{min-width:0;width:100%}
+  .recap-table .kol-nis{display:none}
+  .recap-table td,.recap-table th{padding-inline:8px}
+  .recap-table td:nth-child(n+3),.recap-table th:nth-child(n+3){width:40px;text-align:center}
+  .attendance-recap-card .table-scroll:has(.attendance-manual){overflow-x:visible}
+  .attendance-manual{min-width:0;width:100%}
+  .attendance-manual thead{display:none}
+  .attendance-manual tbody tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .attendance-manual tbody td{display:block;padding:0;border:0;min-width:0;width:auto}
+  .attendance-manual tbody td:first-child{display:none}
+  .attendance-manual tbody td:nth-child(2),.attendance-manual tbody td.attendance-source,.attendance-manual tbody td.cell-actions{grid-column:1/-1}
+  .attendance-manual tbody td:nth-child(2) strong{white-space:normal;overflow-wrap:anywhere}
+  .attendance-manual td.attendance-manual-cell::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px}
+  .attendance-manual .attendance-manual-input{width:100%;min-width:0;min-height:44px}
+  .attendance-manual tbody td.cell-actions{position:static;box-shadow:none;background:transparent}
+  .attendance-manual .cell-actions .row-actions{display:flex;gap:8px}
+  .attendance-manual .cell-actions .btn-small{flex:1 1 0;min-height:44px}
+}
+
+/* RINCIAN KERJA DI DASHBOARD (v1.5.55): di HP kolom Status Pekerjaan sebelumnya tersembunyi di
+   luar layar. Kolom No dilipat di tablet tegak/HP dan kolom Progress di HP (persentase tetap ada
+   di bilah progres di bawah tabel), sehingga nama kegiatan dan statusnya terlihat tanpa digeser. */
+@media (max-width:900px){
+  .rincian-kerja-table{min-width:0;width:100%}
+  .rincian-kerja-table th:first-child,.rincian-kerja-table td:first-child{display:none}
+}
+@media (max-width:600px){
+  .rincian-kerja-table th:last-child,.rincian-kerja-table td:last-child{display:none}
+  .rincian-kerja-table td,.rincian-kerja-table th{padding-inline:8px}
+  .rincian-kerja-table .badge{white-space:normal;text-align:center}
+}
+
+/* PRATINJAU KATROL DI HP (v1.5.55): nilai murni, nilai rapor, dan ketuntasan langsung terlihat;
+   nama siswa boleh membungkus dan kolom No dilipat. */
+@media (max-width:900px){
+  .katrol-pratinjau{min-width:0;width:100%}
+  .katrol-pratinjau th:first-child,.katrol-pratinjau td:first-child{display:none}
+  .katrol-pratinjau td,.katrol-pratinjau th{padding-inline:6px;white-space:normal}
+  .katrol-pratinjau td:nth-child(2){overflow-wrap:anywhere}
+  .katrol-pratinjau td:nth-child(n+3),.katrol-pratinjau th:nth-child(n+3){text-align:center}
+}
+
+/* HASIL SEMUA SISWA (Intra/Ko/Ekstrakurikuler) DI HP DAN TABLET TEGAK (v1.5.55).
+   Sebelumnya hanya No dan nama yang terlihat; predikat, status, dan deskripsi tersembunyi di luar
+   layar. Setiap siswa kini menjadi satu kartu: nama, lalu predikat/status, lalu deskripsi. */
+@media (max-width:900px){
+  table.data-table[data-preview]{min-width:0;width:100%}
+  table.data-table[data-preview] thead{display:none}
+  table.data-table[data-preview] tbody tr{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+  table.data-table[data-preview] tbody td{display:block;padding:0;border:0;min-width:0;max-width:none;white-space:normal}
+  table.data-table[data-preview] tbody td:first-child{display:none}
+  table.data-table[data-preview] tbody td:nth-child(2){flex:1 1 100%;font-weight:700;overflow-wrap:anywhere}
+  table.data-table[data-preview] tbody td:last-child{flex:1 1 100%;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  table.data-table[data-preview] tbody td[colspan]{flex:1 1 100%}
+}
+
+/* INPUT NILAI RAPOR DI HP/TABLET (v1.5.55): baris TP sudah ditumpuk menjadi kartu, tetapi tabelnya
+   masih membawa lebar minimum .data-table, sehingga TP 5-10 terdorong ke luar layar HP. Kartu kini
+   selebar layar dan kotak TP membungkus ke baris berikutnya. */
+@media (max-width:1024px){
+  .tp-kemendikbud-table{min-width:0!important;max-width:100%}
+  .tp-kemendikbud-card .table-scroll{overflow-x:visible}
+  .tp-kemendikbud-table textarea{min-width:0}
+  .tp-centang label{min-height:32px}
+}
+
+/* REKAP ABSENSI DI TABLET MENDATAR (v1.5.55): tabel rekap mengikuti lebar kartunya (kisi dua
+   kolom), bukan lebar minimum bawaan, sehingga H/S/I/A tidak perlu digeser. */
+.recap-table{min-width:0;width:100%}
+
+/* NILAI & DESKRIPSI TERSIMPAN DI TABLET MENDATAR (v1.5.55): tabel 1050px tidak muat di samping
+   sidebar; dipakai versi kartu yang sudah memuat data dan tombol yang sama. */
+@media (max-width:1440px){
+  .saved-table-card{display:none}
+  .saved-card-list{display:flex;flex-direction:column;gap:10px}
+}
+
+/* PENILAIAN HARIAN DI HP (v1.5.55): tabelnya memang matriks tanggal sehingga boleh digeser, tetapi
+   nama siswa kini tetap terlihat (kolom dipaku di kiri) dan kolom No dilipat. */
+@media (max-width:767px){
+  .formatif-harian-table th:first-child,.formatif-harian-table td:first-child{display:none}
+  .formatif-harian-table th:nth-child(2),.formatif-harian-table td:nth-child(2){position:sticky;left:0;z-index:1;
+    background:var(--card,#fff);box-shadow:6px 0 10px -8px rgba(0,0,0,.35);min-width:120px;max-width:140px;white-space:normal}
+}
+html[data-tema][data-di-aplikasi] .formatif-harian-table td:nth-child(2){background:linear-gradient(var(--t-kartu),var(--t-kartu)),linear-gradient(var(--t-isian),var(--t-isian)),#fff}
+html[data-tema][data-di-aplikasi] .formatif-harian-table th:nth-child(2){background:linear-gradient(var(--t-kartu2),var(--t-kartu2)),linear-gradient(var(--t-isian),var(--t-isian)),#fff}
+.guru-wali-card .guru-ganda{display:inline-flex!important;width:auto!important;max-width:max-content}
+.guru-wali-card>.section-head .badge{white-space:nowrap;flex:none}
+.guru-wali-item .guru-nama{font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+/* Ringkasan Akun Guru (v1.5.55): empat angka dalam satu baris di layar lebar, tidak ada yang turun sendirian. */
+.user-summary{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
