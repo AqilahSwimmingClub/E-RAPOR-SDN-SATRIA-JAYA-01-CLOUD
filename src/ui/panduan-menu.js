@@ -21,7 +21,7 @@ export const PANDUAN_MENU=Object.freeze({
   'report-input':['Pilih Mata Pelajaran Aktif.','Periksa Nilai Otomatis setiap siswa (hasil Penilaian + Bobot + Katrol).','Tekan Simpan Hasil Otomatis, atau buka tab Input Manual bila ingin mengetik nilai sendiri.','Ubah deskripsi lewat tombol Edit Deskripsi bila perlu.'],
   'report-import':['Pilih Mata Pelajaran Aktif, lalu tekan Download Template.','Isi kolom Nilai Manual di Excel (kolom Nama Siswa jangan dihapus).','Tekan Upload File (CSV/Excel), periksa preview, lalu tekan Simpan.'],
   'homeroom-note':['Pilih Siswa.','Tulis catatan wali kelas (atau tekan Terapkan ke Semua Siswa).','Tekan Simpan Catatan.'],
-  'promotion-input':['Menu ini hanya diisi pada semester Genap (kelas 6: status kelulusan).','Pilih status setiap siswa, lalu tekan Simpan di barisnya.'],
+  'promotion-input':['Menu ini hanya diisi pada semester Genap (kelas 6: status kelulusan).','Tekan Naik Semua (kelas 6: Lulus Semua) untuk mengisi siswa yang statusnya masih kosong. Belum tersimpan.','Ubah siswa yang berbeda (mis. Tinggal di kelas), lalu tekan Simpan Semua. Simpan di satu baris tetap bisa dipakai.'],
   'print-report':['Periksa Pengaturan Cetak (kertas, margin, tanggal rapor), lalu Simpan Pengaturan Cetak.','Pilih Siswa, atau tekan Semua Siswa.','Tekan Preview, lalu Cetak atau Simpan PDF.'],
   'print-supplement':['Pilih tab Cover, Perlengkapan, Surat Pindah, atau Kelengkapan Rapor.','Pilih Siswa atau Semua Siswa.','Tekan Preview, lalu Cetak atau Simpan PDF.'],
   'print-ledger':['Periksa Pengaturan Cetak.','Tekan Preview untuk melihat Leger seluruh siswa dan mapel.','Tekan Cetak, Simpan PDF, atau Unduh Excel.'],
