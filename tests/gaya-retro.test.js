@@ -137,3 +137,17 @@ test('J. halaman Masuk ikut retro (v1.5.60): hanya tampilan, kode login tidak be
   for(const k of ['login-field','login-submit','login-error','login-link','login-ghost','login-help','role-switch','password-toggle'])
     assert.ok(!new RegExp(`\\.${k}(?![-\\w])(?!::)`).test(sembunyi),k);
 });
+
+test('K. latar retro ikut gambar tema (v1.5.62); tanpa tema tetap warna polos retro', ()=>{
+  const css=read('src/styles/retro.css');
+  const bagian=css.slice(css.indexOf('LATAR IKUT GAMBAR TEMA'));
+  assert.ok(bagian.length>100);
+  /* Gambar tema hanya dipakai bila tema benar-benar aktif (html[data-tema]). */
+  for(const p of bagian.match(/^[^{}@/\n][^{}]*\{/gm)||[])
+    if(p.includes('background-image')||/\.app-shell|\.login-stage/.test(p))assert.match(p,/html\[data-tema\]/,p);
+  assert.match(bagian,/background-image:var\(--t-lapis\),var\(--t-gambar\)!important/);
+  assert.match(bagian,/var\(--t-posisi,center\)/,'posisi potongan foto sendiri ikut dipakai');
+  assert.match(bagian,/background-color:var\(--r-meja\)/,'warna retro tetap jadi dasar bila gambar belum termuat');
+  /* Aturan polos lama tetap ada untuk tanpa tema. */
+  assert.match(css,/html\[data-gaya-dashboard\^="retro-"\]\[data-di-aplikasi\]:not\(\[data-route="print"\]\) \.app-shell\{\n  background:var\(--r-meja\)/);
+});

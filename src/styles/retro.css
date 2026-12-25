@@ -371,3 +371,34 @@ html[data-gaya-dashboard^="retro-"][data-route="login"] .login-link{padding:2px 
   html[data-gaya-dashboard^="retro-"][data-route="login"] .login-brand-text strong{font-size:17px!important}
 }
 }
+
+/* ---------- LATAR IKUT GAMBAR TEMA (v1.5.62) ----------
+   Permintaan pemilik: bila tema (atau foto sendiri) dipilih, gambar tema menjadi "wallpaper" di
+   belakang jendela-jendela retro, di dalam aplikasi maupun di halaman Masuk. Jendela, menu, kartu,
+   dan tabel tetap bergaya retro di atasnya, jadi tulisan tetap jelas. Tanpa tema (Langit Biru
+   bawaan) latar tetap warna polos retro: biru muda (Pastel) / hijau toska (Klasik).
+   Kecerahan (--t-lapis) dan posisi potongan foto (--t-posisi) dari jendela Tema ikut dipakai. */
+@media screen{
+html[data-tema][data-gaya-dashboard^="retro-"][data-di-aplikasi]:not([data-route="print"]) body,
+html[data-tema][data-gaya-dashboard^="retro-"][data-route="login"] body{background:var(--r-meja)!important}
+html[data-tema][data-gaya-dashboard^="retro-"][data-di-aplikasi]:not([data-route="print"]) .app-shell,
+html[data-tema][data-gaya-dashboard^="retro-"][data-route="login"] .login-stage{
+  background-color:var(--r-meja)!important;
+  background-image:var(--t-lapis),var(--t-gambar)!important;
+  background-size:cover,cover!important;background-position:center,var(--t-posisi,center)!important;
+  background-repeat:no-repeat,no-repeat!important;background-attachment:fixed,fixed!important}
+/* Gambar/video bergerak tema tetap hanya bergerak di halaman Masuk (aturan lama tidak berubah). */
+html[data-tema][data-gaya-dashboard^="retro-"][data-route="login"] .latar-gerak{display:block!important}
+/* Untuk gaya Masuk Panel/Sapa/Miring, wadah gerak dipasang di dalam kartu; di retro selalu layar penuh di belakang. */
+html[data-tema][data-gaya-dashboard^="retro-"][data-route="login"] .login-layout{isolation:isolate}
+html[data-tema][data-gaya-dashboard^="retro-"][data-route="login"] .login-layout>.latar-gerak{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;
+  z-index:-1!important;margin:0!important;border-radius:0!important;grid-area:auto!important;clip-path:none!important;box-shadow:none!important;border:0!important}
+/* Di atas gambar, bilah status kredit dibuat padat supaya tidak tembus pandang. */
+html[data-tema][data-gaya-dashboard^="retro-"][data-route="login"] .login-credit{background:var(--r-muka)!important}
+/* Gaya Masuk tema memberi papan nama & kredit lebar sendiri; di retro keduanya selebar kolomnya. */
+html[data-gaya-dashboard^="retro-"][data-route="login"] :is(.login-brand,.login-credit){width:auto!important;max-width:none!important;min-width:0!important}
+@media(max-width:767px){
+  html[data-tema][data-gaya-dashboard^="retro-"][data-di-aplikasi]:not([data-route="print"]) .app-shell,
+  html[data-tema][data-gaya-dashboard^="retro-"][data-route="login"] .login-stage{background-attachment:scroll,scroll!important}
+}
+}
