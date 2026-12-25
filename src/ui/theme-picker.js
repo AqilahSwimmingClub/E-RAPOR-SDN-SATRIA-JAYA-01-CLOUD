@@ -79,17 +79,27 @@ function kartuTema(tema,pref){
   </button>`;
 }
 
+let bagianTerakhir='tema';
 export function bukaPemilihTema(){
   document.querySelector('[data-pemilih-tema]')?.remove();
   const overlay=el(`<div class="modal-backdrop" data-pemilih-tema><div class="modal-card pemilih-tema" role="dialog" aria-modal="true" aria-labelledby="judul-tema">
     <div class="modal-head"><div><h3 id="judul-tema">Tema Tampilan</h3><p>Hanya mengubah tampilan layar di perangkat ini. Nilai, data siswa, dan hasil cetak rapor tidak berubah.</p></div>
       <button class="btn btn-light btn-icon" type="button" data-cancel aria-label="Tutup">${icon('x',17)}</button></div>
+    <div class="tab-bagian-tema" role="tablist" aria-label="Bagian pengaturan tema" data-tab-bagian>
+      <button type="button" class="tab" role="tab" data-buka-bagian="tema">${icon('image',14)} Tema</button>
+      <button type="button" class="tab" role="tab" data-buka-bagian="masuk">${icon('user',14)} Halaman Masuk</button>
+      <button type="button" class="tab" role="tab" data-buka-bagian="dashboard">${icon('grid',14)} Dashboard</button>
+      <button type="button" class="tab" role="tab" data-buka-bagian="gambar">${icon('image',14)} Gambar Sendiri</button>
+    </div>
+    <section class="bagian-tema" data-bagian-tema="tema">
     <div class="baris-folder-tema" role="group" aria-label="Folder tema" data-baris-folder></div>
     <div class="daftar-tema" data-daftar-tema></div>
     <div class="pengaturan-tema">
       <div class="field"><label for="kecerahan-tema">Kecerahan gambar latar</label>
         <input id="kecerahan-tema" type="range" min="${-BATAS_KECERAHAN}" max="${BATAS_KECERAHAN}" step="5" data-kecerahan-tema/>
         <span class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>Lebih gelap</span><span>Normal</span><span>Lebih terang</span></span></div>
+    </div></section>
+    <section class="bagian-tema pengaturan-tema" data-bagian-tema="masuk" hidden>
       <div class="field"><label>Gaya halaman Masuk</label>
         <div class="pilihan-gaya-masuk" role="group" aria-label="Gaya halaman Masuk">
           <button type="button" class="tab" data-pilih-gaya="kaca" aria-pressed="false">Kaca</button>
@@ -99,12 +109,16 @@ export function bukaPemilihTema(){
           <button type="button" class="tab" data-pilih-gaya="miring" aria-pressed="false">Panel Miring</button>
         </div>
         <span class="muted" style="font-size:11px;line-height:1.5" data-ket-gaya-masuk>Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek. Panel Gambar: kartu besar dengan jendela gambar di kiri dan formulir di kanan. Kartu Sapaan: kartu terang berisi salam sesuai waktu (pagi/siang/sore/malam) dan gambar tema, formulir di panel gelap di tepi kanan. Panel Miring: kartu terang dengan jendela gambar bertepi miring di kiri, salam besar dan formulir di kanan.</span></div>
+    </section>
+    <section class="bagian-tema pengaturan-tema" data-bagian-tema="dashboard" hidden>
       <div class="field"><label>Gaya Dashboard</label>
         <div class="pilihan-gaya-masuk" role="group" aria-label="Folder gaya Dashboard" data-folder-dashboard>
           ${FOLDER_GAYA_DASHBOARD.map(f=>`<button type="button" class="tab" data-folder-gaya-dashboard="${f.id}" aria-pressed="false">${icon('folder',13)} ${escapeHtml(f.nama)}</button>`).join('')}
         </div>
         <div class="pilihan-gaya-dashboard" role="group" aria-label="Gaya Dashboard" data-daftar-gaya-dashboard></div>
         <span class="muted" style="font-size:11px;line-height:1.5">Susunan halaman Dashboard, mengikuti gambar dan warna tema (termasuk foto sendiri). Pada tampilan bawaan Langit Biru, gambarnya sama dengan gambar halaman Masuk. Tersimpan di perangkat ini saja. Dashboard selalu diam, tanpa animasi, supaya ringan di HP, tablet, dan Windows.</span></div>
+    </section>
+    <section class="bagian-tema pengaturan-tema" data-bagian-tema="gambar" hidden>
       <div class="field"><label>Gambar Sendiri</label>
         <div class="gambar-sendiri-aksi">
           <button class="btn btn-primary" type="button" data-pilih-gambar>${icon('image',17)} Pilih Gambar dari Galeri</button>
@@ -123,7 +137,7 @@ export function bukaPemilihTema(){
         <input type="file" accept="image/*" hidden data-berkas-dalam/>
         <span class="muted" style="font-size:11px;line-height:1.5" data-ket-dalam>Gambar Dalam Aplikasi (opsional): gambar kedua untuk Dashboard dan halaman lain di dalam aplikasi. Gambar pertama tetap untuk halaman Masuk. Pilih gambar pertama dulu.</span>
         <span class="muted" style="font-size:11px;line-height:1.5">Gunakan foto milik sendiri (misalnya foto sekolah atau kelas). Warna tombol dan papan menyesuaikan warna foto secara otomatis, dan tulisan tetap dijaga agar jelas terbaca. Gambar bergerak (GIF, atau video MP4/WEBM maksimal ${BATAS_GERAK_MB} MB) hanya bergerak di halaman Masuk; di dalam aplikasi tetap diam.</span></div>
-    </div>
+    </section>
     <div class="modal-actions"><button class="btn btn-light" type="button" data-tema-bawaan>Kembalikan Tampilan Bawaan</button><button class="btn btn-primary" type="button" data-tema-selesai>Selesai</button></div>
   </div></div>`);
   document.body.append(overlay);
@@ -241,6 +255,16 @@ export function bukaPemilihTema(){
     terapkan({});toast('Gambar dalam aplikasi dihapus. Dalam aplikasi kembali memakai gambar pertama.');
   };
   overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar'});
+  /* Bagian (v1.5.65): satu bagian tampil sekaligus supaya jendela tidak menumpuk. Bagian terakhir
+     yang dibuka diingat selama aplikasi terbuka. */
+  const bukaBagian=id=>{
+    bagianTerakhir=id;
+    overlay.querySelectorAll('[data-bagian-tema]').forEach(b=>{b.hidden=b.dataset.bagianTema!==id;});
+    overlay.querySelectorAll('[data-buka-bagian]').forEach(b=>{const aktif=b.dataset.bukaBagian===id;b.classList.toggle('active',aktif);b.setAttribute('aria-selected',String(aktif));});
+    overlay.querySelector('.pemilih-tema').scrollTop=0;
+  };
+  overlay.querySelectorAll('[data-buka-bagian]').forEach(b=>b.addEventListener('click',()=>bukaBagian(b.dataset.bukaBagian)));
+  bukaBagian(bagianTerakhir);
   const tutup=()=>overlay.remove();
   overlay.querySelector('[data-cancel]').onclick=tutup;
   overlay.querySelector('[data-tema-selesai]').onclick=tutup;

@@ -69,3 +69,15 @@ test('G. dirapikan (v1.5.64): satu warna aksen dari tema, kartu tanpa buram per 
   assert.match(tanpaKomentar,/\.content :is\(\.card,\.dash-panel,\.dash-stat,\.dash-hero,\.panduan-menu,\.langkah-alur\)\{\n  background:var\(--k-kaca\)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important/);
   assert.match(tanpaKomentar,/\.app-shell::before\{content:"";position:fixed;inset:-24px;z-index:-1;pointer-events:none/);
 });
+
+test('H. jendela Tema dibagi 4 bagian bertab; semua tombol lama tetap ada (v1.5.65)', ()=>{
+  const picker=read('src/ui/theme-picker.js');
+  for(const b of ['tema','masuk','dashboard','gambar']){assert.ok(picker.includes(`data-buka-bagian="${b}"`),b);assert.ok(picker.includes(`data-bagian-tema="${b}"`),b);}
+  for(const k of ['data-baris-folder','data-daftar-tema','data-kecerahan-tema','data-pilih-gaya="kaca"','data-folder-dashboard','data-daftar-gaya-dashboard','data-pilih-gambar','data-atur-potongan','data-hapus-gambar','data-pilih-dalam','data-hapus-dalam','data-tema-bawaan','data-tema-selesai'])assert.ok(picker.includes(k),k);
+  assert.ok(read('src/styles/tema.css').includes('.bagian-tema[hidden]{display:none!important}'),'bagian tersembunyi benar-benar tersembunyi');
+});
+test('I. Kaca Embun: isi segaris dengan bilah atas, Alur sama tinggi, kaki ringkas (v1.5.65)', ()=>{
+  assert.match(tanpaKomentar,/\.content\{padding:4px 0 16px!important\}/);
+  assert.match(tanpaKomentar,/\.alur-daftar\{grid-template-rows:repeat\(var\(--baris,6\),1fr\)!important/);
+  assert.match(tanpaKomentar,/\.footer\{width:max-content!important/);
+});

@@ -29,10 +29,12 @@ html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]{
   --k-tinta:rgb(27,33,52);--k-redup:rgb(96,104,126);
   --k-bayang:0 8px 24px rgba(16,22,40,.12);--k-sudut:20px;
 }
-html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell{position:relative;isolation:isolate;background:rgb(232,236,244)!important;color:var(--k-tinta)!important;gap:16px;padding:16px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell{position:relative;isolation:isolate;box-sizing:border-box;background:rgb(232,236,244)!important;color:var(--k-tinta)!important;gap:16px;padding:16px!important}
 html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .app-shell::before{content:"";position:fixed;inset:-24px;z-index:-1;pointer-events:none;
   background-image:linear-gradient(rgba(246,248,252,.3),rgba(246,248,252,.3)),var(--t-lapis,linear-gradient(transparent,transparent)),var(--t-gambar,linear-gradient(135deg,rgb(214,224,245),rgb(240,232,245)));
   background-size:cover,cover,cover;background-position:center,center,var(--t-posisi,center);background-repeat:no-repeat;filter:blur(3px)}
+/* Tinggi pas layar (v1.5.65): menu kiri dan isi dikurangi jarak tepi, jadi kaki tidak terpotong. */
+@media(min-width:768px){html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) :is(.main,.sidebar){height:calc(100dvh - 32px)!important;max-height:calc(100dvh - 32px)!important}}
 /* Bingkai utama: menu kiri, bilah atas, kaki. */
 html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) :is(.sidebar,.topbar,.footer){
   background:var(--k-kaca)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;
@@ -63,7 +65,14 @@ html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"
 /* Lengkung/hiasan bawaan di pojok isi halaman tidak dipakai (tampak seperti serpihan di atas gambar). */
 html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) :is(.main,.content,.topbar,.footer)::before,html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) :is(.main,.content,.topbar,.footer)::after{display:none!important}
 html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content{border:0!important;box-shadow:none!important;border-radius:0!important}
-html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .footer{border-radius:14px!important;color:var(--k-redup)!important;font-size:11.5px!important}
+/* Kaki ringkas (v1.5.65): pil kecil di tengah, selebar tulisannya saja. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .footer{width:max-content!important;max-width:calc(100% - 16px)!important;justify-self:center;align-self:center;margin:6px auto 0!important;padding:6px 16px!important;min-height:0!important;height:auto!important;border-radius:999px!important;color:var(--k-redup)!important;font-size:11px!important;line-height:1.4!important;text-align:center}
+/* Sejajar (v1.5.65): tepi kiri-kanan semua kartu segaris dengan bilah atas dan kaki, jarak antar
+   kartu sama, dan kotak Alur Pengerjaan sama tinggi di setiap baris. */
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content{padding:4px 0 16px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content .alur-daftar{grid-template-rows:repeat(var(--baris,6),1fr)!important;align-items:stretch!important;gap:10px!important}
+html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content .alur-item{height:100%;box-sizing:border-box;align-items:center!important}
+@media(max-width:760px){html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content .alur-daftar{grid-template-rows:none!important;grid-auto-rows:1fr!important}}
 /* Kartu & panel: kaca putih bersih (tanpa buram per kartu). */
 html[data-di-aplikasi][data-gaya-dashboard="kaca-embun"]:not([data-route="print"]) .content :is(.card,.dash-panel,.dash-stat,.dash-hero,.panduan-menu,.langkah-alur){
   background:var(--k-kaca)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;

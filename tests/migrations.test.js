@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.64 uses versionCode 203 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.64');
-  assert.equal(VERSION_CODE,203);
+test('release v1.5.65 uses versionCode 204 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.65');
+  assert.equal(VERSION_CODE,204);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.65: Kaca Embun - kartu sejajar dengan bilah atas & kaki, Alur sama tinggi, kaki jadi pil ringkas; jendela Tema dibagi 4 tab (Tema, Halaman Masuk, Dashboard, Gambar Sendiri) dan kartu Gaya Dashboard diringkas (4 per baris).
      Rilis 1.5.64: Kaca Embun dirapikan - satu warna aksen dari tema/foto, kaca putih bersih, latar dilembutkan, tab bersegmen, tanpa serpihan sudut.
      Rilis 1.5.63: gaya dashboard Kaca Embun + Gambar Dalam Aplikasi (gambar kedua Gambar Sendiri untuk dalam aplikasi; halaman Masuk tetap gambar pertama).
      Rilis 1.5.62: latar gaya Retro (aplikasi & halaman Masuk) ikut gambar tema / foto sendiri; tanpa tema tetap warna polos.
@@ -449,10 +450,10 @@ test('release v1.5.64 uses versionCode 203 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.64-KACA-RAPI');
+  assert.equal(BUILD_TAG,'1.5.65-KACA-SEJAJAR');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.63',versionCode:202});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.64',versionCode:203});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
