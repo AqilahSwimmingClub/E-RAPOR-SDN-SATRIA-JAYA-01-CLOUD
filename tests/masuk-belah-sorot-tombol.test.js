@@ -36,7 +36,7 @@ test('B. CSS gaya Masuk hanya untuk layar & halaman Masuk bertema, memakai gamba
   assert.ok(cssMasuk.trim().startsWith('@media screen{'));
   assert.doesNotMatch(cssMasuk,/@media print|url\(/);
   for(const p of cssMasuk.match(/^[^{}@\n][^{}]*\{/gm)||[])
-    if(p.includes('data-gaya-masuk'))assert.match(p,/html\[data-tema\]\[data-route="login"\]\[data-gaya-masuk(="belah"|\^="sorot"|="sorot"|="sorot-terang")\]/,p);
+    if(p.includes('data-gaya-masuk'))assert.match(p,/html\[data-tema\]\[data-route="login"\](\[data-gaya-masuk(="belah"|\^="sorot"|="sorot"|="sorot-terang")\]|:is\(\[data-gaya-masuk="belah"\],\[data-gaya-masuk\^="sorot"\]\))/,p);
   assert.match(cssMasuk,/var\(--t-gambar\)/,'gambar tema / Gambar Sendiri');
   /* Sorot Gambar (penuh) hanya menampilkan kendali Masuk: logo, judul, petunjuk, kotak bantuan disembunyikan. */
   assert.match(cssMasuk,/\[data-gaya-masuk="sorot"\] :is\(\.login-crest-row,\.login-shell-head h2,\.login-shell-head p,\.login-help\)\{display:none!important\}/);
@@ -85,4 +85,9 @@ test('F. berkas CSS baru dimuat halaman & ikut cache offline',()=>{
     assert.ok(read('index.html').includes(`<link rel="stylesheet" href="./src/styles/${f}" />`),f);
     assert.ok(read('sw.js').includes(`'./src/styles/${f}'`),f);
   }
+});
+
+test('G. v1.5.67: logo/nama sekolah & kredit pengembang tanpa latar, tetap terbaca',()=>{
+  assert.match(cssMasuk,/:is\(\[data-gaya-masuk="belah"\],\[data-gaya-masuk\^="sorot"\]\) :is\(\.login-brand,\.login-credit\)\{\s*background:transparent!important;border-color:transparent!important;box-shadow:none!important/);
+  assert.match(cssMasuk,/:is\(\.login-brand-text strong,\.login-credit-name\)\{color:rgb\(255,255,255\)!important;\s*text-shadow/);
 });

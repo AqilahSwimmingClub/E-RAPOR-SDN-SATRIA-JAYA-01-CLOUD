@@ -147,3 +147,16 @@ html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-link{padding
   html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-layout::before{bottom:0;height:auto}
 }
 }
+/* ---- Permintaan pemilik (v1.5.67): logo + nama sekolah dan tulisan "Dirancang & dikembangkan
+   oleh" TANPA latar (tidak hitam, tidak putih), langsung di atas gambar. Tetap terbaca lewat
+   tulisan putih berbayang. Berlaku di Kartu Belah dan ketiga Sorot. */
+@media screen{
+html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masuk^="sorot"]) :is(.login-brand,.login-credit){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masuk^="sorot"]) .login-brand{padding-left:0}
+html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masuk^="sorot"]) :is(.login-brand-text strong,.login-credit-name){color:rgb(255,255,255)!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.45)}
+html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masuk^="sorot"]) :is(.login-brand-app,.login-credit-lead,.login-credit-role,.login-credit-copy){color:rgba(255,255,255,.94)!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.45)}
+html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masuk^="sorot"]) .login-brand-mark .login-logo{filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+}

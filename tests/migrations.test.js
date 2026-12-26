@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.66 uses versionCode 205 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.66');
-  assert.equal(VERSION_CODE,205);
+test('release v1.5.67 uses versionCode 206 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.67');
+  assert.equal(VERSION_CODE,206);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.67: halaman Masuk Kartu Belah & Sorot - logo/nama sekolah dan tulisan pengembang tanpa latar, tetap terbaca (tulisan putih berbayang).
      Rilis 1.5.66: halaman Masuk baru Kartu Belah, Sorot Gambar, Sorot Terang, Sorot Gelap; menu Bentuk Tombol (Timbul Putih, Timbul Ubin) di jendela Tema, tidak berlaku pada Retro; tombol mata password Robot.
      Rilis 1.5.65: Kaca Embun - kartu sejajar dengan bilah atas & kaki, Alur sama tinggi, kaki jadi pil ringkas; jendela Tema dibagi 4 tab (Tema, Halaman Masuk, Dashboard, Gambar Sendiri) dan kartu Gaya Dashboard diringkas (4 per baris).
      Rilis 1.5.64: Kaca Embun dirapikan - satu warna aksen dari tema/foto, kaca putih bersih, latar dilembutkan, tab bersegmen, tanpa serpihan sudut.
@@ -451,10 +452,10 @@ test('release v1.5.66 uses versionCode 205 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.66-MASUK-TOMBOL');
+  assert.equal(BUILD_TAG,'1.5.67-MERK-TANPA-LATAR');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.65',versionCode:204});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.66',versionCode:205});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 
