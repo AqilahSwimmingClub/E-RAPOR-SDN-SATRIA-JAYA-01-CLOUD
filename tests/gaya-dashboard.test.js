@@ -73,7 +73,7 @@ test('G. jendela Tema: folder dan pilihan gaya dashboard, nonaktif pada Langit B
   assert.match(src,/data-pilih-gaya-dashboard/);
   assert.match(src,/terapkan\(\{gayaDashboard:gaya\}\)/);
   assert.doesNotMatch(src,/data-pilih-gaya-dashboard[^`]*disabled/,'v1.4.61: aktif juga pada Langit Biru');
-  assert.match(src,/terapkan\(\{id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar'\}\)/,'Kembalikan Tampilan Bawaan = Standar');
+  assert.match(src,/terapkan\(\{id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar',bentukTombol:''\}\)/,'Kembalikan Tampilan Bawaan = Standar');
 });
 
 test('H. Langit Biru memakai gambar & warna halaman Masuk bawaan (senada dengan halaman Masuk)',()=>{
