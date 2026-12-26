@@ -40,8 +40,8 @@ html[data-tema][data-route="login"][data-gaya-masuk="belah"] :is(.login-brand-te
 /* Formulir di kanan, langsung di atas kaca. */
 html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-card-slot{grid-area:kartu;align-self:center;justify-self:stretch;width:auto;padding:22px clamp(18px,3vw,40px)}
 html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0;max-width:340px;margin:0 auto}
-html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell-head{text-align:left}
-html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-crest-row{justify-content:flex-start}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell-head{text-align:center}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-crest-row{justify-content:center}
 html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell-head h2{font-size:clamp(22px,2.2vw,28px);color:rgb(22,26,44)}
 html[data-tema][data-route="login"][data-gaya-masuk="belah"] :is(.login-shell-head p,.login-help){color:rgb(60,66,88)}
 html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell .role-switch{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);border-radius:999px}

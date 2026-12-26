@@ -106,3 +106,8 @@ test('H. v1.5.68: tombol jendela Retro _ □ X digambar (bukan huruf) dan sama b
   const menu=read('src/ui/menu-retro.js');
   for(const k of ['kecil','penuh','tutup'])assert.ok(menu.includes(`\${IKON_JENDELA.${k}}</button>`),k);
 });
+
+test('I. v1.5.69: Kartu Belah - logo, judul, petunjuk di tengah',()=>{
+  assert.match(cssMasuk,/\[data-gaya-masuk="belah"\] \.login-shell-head\{text-align:center\}/);
+  assert.match(cssMasuk,/\[data-gaya-masuk="belah"\] \.login-crest-row\{justify-content:center\}/);
+});
