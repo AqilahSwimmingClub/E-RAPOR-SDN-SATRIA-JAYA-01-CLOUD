@@ -36,7 +36,18 @@ export const BATAS_GERAK_MB=15;
    atau panel gambar di dalam kartu besar (v1.4.38). */
 /* v1.4.98: "Panel Miring" - kartu terang, jendela gambar bertepi miring di kiri, salam besar &
    formulir di kanan (contoh gambar pemilik). */
-export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa','miring']);
+/* v1.5.66: "Kartu Belah" (kartu kaca, jendela gambar kiri) dan tiga "Sorot Gambar" (gambar penuh
+   di dalam kartu): sorot = hanya kendali Masuk di atas gambar, sorot-terang = papan putih,
+   sorot-gelap = papan gelap. CSS: src/styles/masuk-belah-sorot.css. */
+export const GAYA_MASUK=Object.freeze(['kaca','bingkai','panel','sapa','miring','belah','sorot','sorot-terang','sorot-gelap']);
+/* Bentuk Tombol (v1.5.66): '' = bawaan, 'lembut' = Timbul Putih, 'tebal' = Timbul Ubin. Berlaku
+   di tema apa pun (termasuk Langit Biru) lewat html[data-bentuk-tombol]; tidak berlaku pada gaya
+   Retro. CSS: src/styles/bentuk-tombol.css. */
+export const BENTUK_TOMBOL=Object.freeze(['lembut','tebal']);
+export function pasangBentukTombol(bentuk,root=typeof document!=='undefined'?document.documentElement:null){
+  if(!root)return;
+  if(BENTUK_TOMBOL.includes(bentuk))root.dataset.bentukTombol=bentuk;else delete root.dataset.bentukTombol;
+}
 /* Gaya Dashboard (v1.4.60). Hanya mengatur SUSUNAN dan WARNA lewat CSS: tidak ada gambar
    tambahan, tidak ada animasi, tidak ada video - gambar/video bergerak tetap HANYA di halaman
    masuk. Disimpan per perangkat bersama preferensi tema.
@@ -177,7 +188,7 @@ export function turunkanWarnaSendiri(rataRata){
 /* posisiX/posisiY (0-100) memilih bagian foto yang terlihat. Gambar selalu menutup layar
    penuh tanpa gepeng (cover), jadi foto potret di laptop atau foto mendatar di HP pasti
    terpotong; guru menggeser sendiri bagian yang ingin terlihat - misalnya wajah. */
-const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null,bergerak:null,gayaMasuk:'kaca',gayaDashboard:'standar'});
+const PREF_BAWAAN=Object.freeze({id:TEMA_BAWAAN,kecerahan:0,posisiX:50,posisiY:50,warnaSendiri:null,potongan:null,bergerak:null,gayaMasuk:'kaca',gayaDashboard:'standar',bentukTombol:''});
 /* ------------------------------------------------------------------ Papan kaca halaman Masuk (v1.4.36)
    Papan identitas sekolah, papan pengembang, dan kotak Masuk dibuat tembus pandang (kaca buram).
    Seberapa tembus dihitung dari GAMBAR YANG TERPASANG: bagian tergelap dan terterang gambar
@@ -285,7 +296,8 @@ export function bacaPreferensiTema(){
       potongan:data.potongan?potonganAman(data.potongan):null,
       bergerak:JENIS_GERAK.includes(data.bergerak)?data.bergerak:null,
       gayaMasuk:GAYA_MASUK.includes(data.gayaMasuk)?data.gayaMasuk:'kaca',
-      gayaDashboard:GAYA_DASHBOARD.includes(data.gayaDashboard)?data.gayaDashboard:'standar'};
+      gayaDashboard:GAYA_DASHBOARD.includes(data.gayaDashboard)?data.gayaDashboard:'standar',
+      bentukTombol:BENTUK_TOMBOL.includes(data.bentukTombol)?data.bentukTombol:''};
   }catch{return {...PREF_BAWAAN};}
 }
 export function simpanPreferensiTema(pref){
@@ -387,6 +399,7 @@ export function pasangTema(pref=bacaPreferensiTema(),{gambarSendiri=urlGambarSen
   const tema=temaById(pref.id);
   const warna=warnaUntuk(pref);
   const gambar=pref.id===TEMA_SENDIRI?(gambarSendiri||bacaCuplikan()):tema?.gambar;
+  pasangBentukTombol(pref.bentukTombol,root);
   if(!tema||!warna||!gambar){
     try{localStorage.removeItem(KUNCI_AWAL);}catch{}
     delete root.dataset.tema;delete root.dataset.temaGelap;delete root.dataset.gayaMasuk;

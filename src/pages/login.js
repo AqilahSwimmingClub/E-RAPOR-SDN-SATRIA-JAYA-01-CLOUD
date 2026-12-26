@@ -10,6 +10,9 @@ import { salamWaktu } from '../services/theme.js';
 import { animasiVerifikasi } from '../ui/animasi-verifikasi.js';
 import { icon } from '../ui/icons.js';
 import { el, escapeHtml, qs, toast } from '../ui/dom.js';
+/* Tombol mata "Robot" (v1.5.66): mata redup = password tersembunyi, mata menyala = terlihat.
+   Gaya Retro tetap memakai mata lama (.mata-emoji); lihat src/styles/bentuk-tombol.css. */
+const MATA_ROBOT='<svg class="mata-robot" viewBox="0 0 36 36" aria-hidden="true"><path d="M18 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle class="lampu" cx="18" cy="3" r="2"/><rect x="5" y="8" width="26" height="22" rx="7" fill="rgb(223,230,243)" stroke="currentColor" stroke-width="1.8"/><rect x="2.4" y="15" width="3" height="8" rx="1.5" fill="currentColor"/><rect x="30.6" y="15" width="3" height="8" rx="1.5" fill="currentColor"/><rect x="9" y="12.5" width="18" height="9" rx="4.5" fill="rgb(27,31,46)"/><g class="buka"><circle cx="14" cy="17" r="2.4" fill="rgb(79,240,255)"/><circle cx="22" cy="17" r="2.4" fill="rgb(79,240,255)"/></g><g class="pejam" stroke="rgb(79,240,255)" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M11.8 17h4.4M19.8 17h4.4"/></g><path d="M13 25.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1.6 1.6"/></svg>';
 
 /* HALAMAN MASUK 1.3.0 - SATU LATAR UTUH, TANPA SEKAT.
 
@@ -115,7 +118,7 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
             <div class="login-field login-anim" style="--rise:4">
               <span class="login-field-icon">${LOCK_ICON}</span>
               <input class="input" id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required/>
-              <button class="password-toggle" type="button" aria-label="Tampilkan password">👁</button>
+              <button class="password-toggle tombol-mata" type="button" aria-label="Tampilkan password" aria-pressed="false" data-lihat="0"><span class="mata-emoji" aria-hidden="true">👁</span>${MATA_ROBOT}</button>
             </div>
             <div class="login-error hidden" id="loginError" role="alert"></div>
             <button class="login-submit login-anim" style="--rise:5" type="submit" data-login>MASUK</button>
@@ -175,7 +178,7 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
     help();
   });
 
-  qs('.password-toggle',root).onclick=()=>{const password=qs('#password',root);const tampil=password.type==='password';password.type=tampil?'text':'password';qs('.password-toggle',root).setAttribute('aria-label',tampil?'Sembunyikan password':'Tampilkan password');};
+  qs('.password-toggle',root).onclick=()=>{const password=qs('#password',root);const tampil=password.type==='password';password.type=tampil?'text':'password';const tombol=qs('.password-toggle',root);tombol.setAttribute('aria-label',tampil?'Sembunyikan password':'Tampilkan password');tombol.setAttribute('aria-pressed',String(tampil));tombol.dataset.lihat=tampil?'1':'0';};
   root.querySelector('[data-activate]').onclick=()=>onActivate?.();
   qs('#forgot',root).onclick=()=>{if(role==='teacher'){toast('Password Guru direset oleh Admin melalui menu Akun Guru & Penugasan.','warning');return;}if(!adminActivated){onActivate?.();return;}openAdminRecovery();};
   /* Animasi verifikasi (v1.4.73) hanya tampilan; fungsinya tidak pernah melempar galat. */

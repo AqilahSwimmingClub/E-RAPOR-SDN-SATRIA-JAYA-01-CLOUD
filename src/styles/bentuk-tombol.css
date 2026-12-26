@@ -1,0 +1,118 @@
+/* Bentuk Tombol (v1.5.66) - pilihan di jendela Tema, tersimpan per perangkat (html[data-bentuk-tombol]).
+   Tombol membawa permukaan & bayangannya sendiri sehingga tampil sama timbulnya di tema apa pun
+   (terang maupun gelap); warna tema hanya dipakai sebagai aksen.
+     lembut = Timbul Putih (soft UI): menonjol dari permukaan, kolom isian cekung.
+     tebal  = Timbul Ubin (clay): ubin bertepi tebal, turun saat ditekan.
+   Berlaku di dalam aplikasi DAN di halaman Masuk. Tidak berlaku pada gaya Retro (permintaan
+   pemilik: Retro tetap tampil retro), maka setiap aturan diawali html:not([data-gaya-dashboard^="retro"]).
+   Tombol tidak pernah digeser dari tempatnya (efek timbul hanya dari bayangan), jadi tetap sejajar. */
+@media screen{
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol]{--b-utama:var(--t-utama,rgb(84,120,230));--b-rgb:var(--t-utama-rgb,84,120,230);--b-tinta:rgb(42,46,58);--b-redup:rgb(102,108,122)}
+/* ================================================ TIMBUL PUTIH */
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"]{--b-muka:rgb(236,238,242);--b-bayang:rgba(150,158,176,.6);--b-sinar:rgba(255,255,255,.95);
+  --b-naik:6px 6px 14px var(--b-bayang),-6px -6px 14px var(--b-sinar);
+  --b-turun:inset 4px 4px 9px var(--b-bayang),inset -4px -4px 9px var(--b-sinar);
+  --b-primer:color-mix(in srgb,var(--b-utama) 78%,rgb(120,124,136))}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.btn,.mobile-menu,.nav-group-toggle,.nav-item,.tab,.role-btn){border:0!important;
+  background:var(--b-muka)!important;color:var(--b-tinta)!important;box-shadow:var(--b-naik)!important;text-shadow:none!important;
+  transition:box-shadow .2s ease,transform .2s ease,color .2s!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.btn,.mobile-menu,.tab,.role-btn){border-radius:999px!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.nav-group-toggle,.nav-item){border-radius:16px!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.btn,.nav-item,.nav-group-toggle,.tab) :is(svg,.nav-icon){color:var(--b-redup)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] .btn.btn-primary{background:var(--b-primer)!important;color:rgb(255,255,255)!important;
+  box-shadow:var(--b-naik),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 6px rgba(0,0,0,.14)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] .btn.btn-primary :is(svg){color:rgb(255,255,255)!important}
+/* Ditekan / aktif: tenggelam ke dalam, aksen warna tema. */
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.btn,.mobile-menu,.nav-group-toggle,.nav-item,.tab,.role-btn):active,
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.nav-item.active,.tab.active,.tab[aria-pressed="true"],.role-btn.active){transform:none;box-shadow:var(--b-turun)!important;color:var(--b-utama)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.nav-item.active,.tab.active) :is(svg,.nav-icon){color:var(--b-utama)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] .btn:disabled{box-shadow:none!important;opacity:.5}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.report-tabs,.settings-tabs,.reference-tabs,.role-switch,.tab-bagian-tema){border:0!important;border-radius:999px!important;
+  background:var(--b-muka)!important;box-shadow:var(--b-turun)!important;padding:7px!important;gap:8px!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"][data-di-aplikasi] :is(.input,select.input,textarea.input):not([type=checkbox]):not([type=radio]){border:2px solid var(--b-muka)!important;border-radius:16px!important;
+  background:var(--b-muka)!important;color:var(--b-tinta)!important;box-shadow:var(--b-turun)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"][data-di-aplikasi] .input:focus{border-color:rgba(var(--b-rgb),.55)!important;box-shadow:var(--b-turun),0 0 0 4px rgba(var(--b-rgb),.18)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.card,.dash-stat,.dash-panel,.alur-item,.page-head){border-color:transparent!important;
+  box-shadow:10px 10px 24px rgba(120,128,146,.28),-6px -6px 18px rgba(255,255,255,.5)!important}
+
+/* ================================================ TIMBUL UBIN */
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"]{--b-ubin:color-mix(in srgb,var(--b-utama) 22%,rgb(222,226,222));--b-tepi:color-mix(in srgb,var(--b-ubin) 70%,rgb(40,50,50));
+  --b-primer:color-mix(in srgb,var(--b-utama) 55%,rgb(96,112,116));--b-tepi-primer:color-mix(in srgb,var(--b-primer) 62%,black)}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.btn,.mobile-menu,.nav-group-toggle,.nav-item,.tab,.role-btn){border:0!important;border-radius:14px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 55%),var(--b-ubin)!important;color:var(--b-tinta)!important;text-shadow:none!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 5px 0 var(--b-tepi),0 12px 18px rgba(30,40,40,.22)!important;
+  transition:transform .12s ease,box-shadow .12s ease!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.btn,.nav-item,.nav-group-toggle,.tab) :is(svg,.nav-icon){color:var(--b-redup)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.btn.btn-primary,.nav-item.active,.tab.active,.tab[aria-pressed="true"],.role-btn.active){
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),var(--b-primer)!important;color:rgb(255,255,255)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 var(--b-tepi-primer),0 12px 18px rgba(30,40,40,.25)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.btn.btn-primary,.nav-item.active,.tab.active,.tab[aria-pressed="true"],.role-btn.active) :is(svg,.nav-icon){color:rgb(255,255,255)!important}
+/* Ditekan: ubin turun, tepinya hilang. */
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.btn,.mobile-menu,.nav-group-toggle,.nav-item,.tab,.role-btn):active{transform:translateY(2px);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.18),0 0 0 var(--b-tepi),0 2px 4px rgba(30,40,40,.2)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] .btn:disabled{box-shadow:none!important;opacity:.5}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.report-tabs,.settings-tabs,.reference-tabs,.role-switch,.tab-bagian-tema){border:0!important;border-radius:18px!important;
+  background:rgba(255,255,255,.75)!important;padding:8px 8px 13px!important;gap:8px!important;box-shadow:0 10px 24px rgba(30,40,40,.14)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"][data-di-aplikasi] :is(.input,select.input,textarea.input):not([type=checkbox]):not([type=radio]){border-radius:999px!important;
+  border:2px solid rgba(255,255,255,.9)!important;background:rgb(246,247,246)!important;color:var(--b-tinta)!important;
+  box-shadow:inset 0 2px 4px rgba(30,40,40,.12),0 0 0 3px rgba(var(--b-rgb),.16),0 4px 14px rgba(var(--b-rgb),.18)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"][data-di-aplikasi] textarea.input{border-radius:18px!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"][data-di-aplikasi] .input:focus{box-shadow:inset 0 2px 4px rgba(30,40,40,.12),0 0 0 4px rgba(var(--b-rgb),.38),0 0 22px rgba(var(--b-rgb),.45)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.card,.dash-stat,.dash-panel,.alur-item,.page-head){
+  box-shadow:0 6px 0 rgba(30,40,40,.12),0 16px 30px rgba(30,40,40,.16)!important}
+/* Kerapian: tombol tidak bergeser dari tempatnya (bayangan/tepi tidak mengubah letak), tombol
+   bertumpuk di kepala halaman sama lebar, dan jarak antartombol cukup untuk tepi timbulnya. */
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol] :is(.btn,.tab,.role-btn,.nav-item,.nav-group-toggle){vertical-align:middle}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol] .page-head .actions{gap:12px!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol] .page-head .actions>.btn{flex:1 1 auto;justify-content:center}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol] :is(.nav-group-toggle,.nav-item){margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol] *{transition:none!important}}
+}
+/* ================================================ HALAMAN MASUK ikut Bentuk Tombol
+   Bingkai kolom (.login-field) yang dibentuk; kotak input di dalamnya tetap bening. */
+@media screen{
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol][data-di-aplikasi] .login-shell .login-form .login-field .input{box-shadow:none!important;border:0!important;background:transparent!important;border-radius:0!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.login-field,.login-field:focus-within){border:2px solid var(--b-muka)!important;border-radius:16px!important;background:var(--b-muka)!important;box-shadow:var(--b-turun)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] .login-field:focus-within{border-color:rgba(var(--b-rgb),.55)!important;box-shadow:var(--b-turun),0 0 0 4px rgba(var(--b-rgb),.18)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] .login-shell .input{color:var(--b-tinta)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] .login-submit{border:0!important;border-radius:999px!important;background:var(--b-primer)!important;color:rgb(255,255,255)!important;
+  box-shadow:var(--b-naik),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 6px rgba(0,0,0,.14)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.login-link,.login-version,.login-ghost){border:0!important;border-radius:999px!important;background:var(--b-muka)!important;color:var(--b-tinta)!important;text-shadow:none!important;box-shadow:var(--b-naik)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] .login-shell .password-toggle{border-radius:50%!important;background:var(--b-muka)!important;box-shadow:4px 4px 9px var(--b-bayang),-4px -4px 9px var(--b-sinar)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"] :is(.login-submit,.login-link,.login-ghost,.login-shell .password-toggle):active{box-shadow:var(--b-turun)!important}
+
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.login-field,.login-field:focus-within){border-radius:999px!important;border:2px solid rgba(255,255,255,.9)!important;background:rgb(246,247,246)!important;
+  box-shadow:inset 0 2px 4px rgba(30,40,40,.12),0 0 0 3px rgba(var(--b-rgb),.16),0 4px 14px rgba(var(--b-rgb),.18)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] .login-field:focus-within{box-shadow:inset 0 2px 4px rgba(30,40,40,.12),0 0 0 4px rgba(var(--b-rgb),.38),0 0 22px rgba(var(--b-rgb),.45)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] .login-shell .input{color:var(--b-tinta)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] .login-submit{border:0!important;border-radius:14px!important;color:rgb(255,255,255)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,0) 55%),var(--b-primer)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 var(--b-tepi-primer),0 12px 18px rgba(30,40,40,.25)!important;transition:transform .12s,box-shadow .12s!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.login-link,.login-version,.login-ghost){border:0!important;border-radius:12px!important;color:var(--b-tinta)!important;text-shadow:none!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 55%),var(--b-ubin)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 4px 0 var(--b-tepi),0 8px 14px rgba(30,40,40,.2)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] .login-shell .password-toggle{border-radius:10px!important;background:var(--b-ubin)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 3px 0 var(--b-tepi)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"] :is(.login-submit,.login-link,.login-ghost,.login-shell .password-toggle):active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.18)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol] .login-link{padding:7px 18px!important}
+}
+@media screen{html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .role-btn:not(.active){color:var(--b-tinta)!important;text-shadow:none!important}}
+@media screen{html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="lembut"][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .role-btn.active{background:var(--b-muka)!important;color:var(--b-utama)!important;box-shadow:var(--b-turun)!important}
+html:not([data-gaya-dashboard^="retro"])[data-bentuk-tombol="tebal"][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .role-btn.active{background:var(--b-primer)!important;color:rgb(255,255,255)!important}}
+
+/* ================================================ Tombol mata password "Robot" (v1.5.66)
+   Halaman Masuk: mata robot redup saat password tersembunyi, menyala saat terlihat (tombol
+   [data-lihat="1"]). Posisi selalu lurus - tidak dimiringkan. Gaya Retro memakai mata lama. */
+.password-toggle .mata-robot{display:none}
+html:not([data-gaya-dashboard^="retro"]) .login-shell .password-toggle.tombol-mata .mata-emoji{display:none}
+html:not([data-gaya-dashboard^="retro"]) .login-shell .password-toggle.tombol-mata .mata-robot{display:block}
+html:not([data-gaya-dashboard^="retro"]) .login-shell .password-toggle.tombol-mata{width:38px;height:38px;min-height:0!important;padding:2px!important;display:grid;place-items:center;
+  border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:rgb(40,46,68)!important;transform:none!important;font-size:0}
+.tombol-mata .mata-robot{width:32px;height:32px;overflow:visible;transform:none;transition:transform .2s ease}
+.tombol-mata:active .mata-robot{transform:scale(.92)}
+.mata-robot .buka{opacity:0;transform-origin:18px 17px;transform:scaleX(.3);transition:opacity .15s,transform .3s cubic-bezier(.3,1.7,.5,1)}
+.mata-robot .pejam{transition:opacity .15s}
+.mata-robot .lampu{fill:rgb(150,160,180);transition:fill .2s}
+[data-lihat="1"] .mata-robot .buka{opacity:1;transform:none;filter:drop-shadow(0 0 2px rgb(79,240,255))}
+[data-lihat="1"] .mata-robot .pejam{opacity:0}
+[data-lihat="1"] .mata-robot .lampu{fill:rgb(255,93,108);animation:kelip-robot 1.2s infinite}
+@keyframes kelip-robot{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.tombol-mata *{animation:none!important;transition:none!important}}

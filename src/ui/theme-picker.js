@@ -5,7 +5,7 @@ import { el, escapeHtml, toast } from './dom.js';
 import { bukaPemotongGambar } from './image-cropper.js';
 import { icon } from './icons.js';
 import {
-  BATAS_KECERAHAN, DAFTAR_TEMA, FOLDER_GAYA_DASHBOARD, NAMA_GAYA_DASHBOARD, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
+  BATAS_KECERAHAN, BENTUK_TOMBOL, DAFTAR_TEMA, FOLDER_GAYA_DASHBOARD, NAMA_GAYA_DASHBOARD, TEMA_BAWAAN, TEMA_SENDIRI, bacaPreferensiTema,
   BATAS_GERAK_MB, bacaGambarAsliSendiri, bingkaiVideo, deteksiPitaHitam, hapusGambarSendiri, hapusGambarDalam, simpanGambarDalam, urlGambarDalamSaatIni, periksaGambarGerak, simpanGerakSendiri, muatTemaAwal, pasangTema, potongUlangGambarSendiri, simpanGambarSendiri, simpanPreferensiTema, urlGambarSendiriSaatIni, warnaUntuk,
 } from '../services/theme.js';
 import { KATEGORI_TEMA, kategoriTema, temaById } from '../data/themes.js';
@@ -90,6 +90,7 @@ export function bukaPemilihTema(){
       <button type="button" class="tab" role="tab" data-buka-bagian="masuk">${icon('user',14)} Halaman Masuk</button>
       <button type="button" class="tab" role="tab" data-buka-bagian="dashboard">${icon('grid',14)} Dashboard</button>
       <button type="button" class="tab" role="tab" data-buka-bagian="gambar">${icon('image',14)} Gambar Sendiri</button>
+      <button type="button" class="tab" role="tab" data-buka-bagian="tombol">${icon('grid',14)} Bentuk Tombol</button>
     </div>
     <section class="bagian-tema" data-bagian-tema="tema">
     <div class="baris-folder-tema" role="group" aria-label="Folder tema" data-baris-folder></div>
@@ -107,8 +108,12 @@ export function bukaPemilihTema(){
           <button type="button" class="tab" data-pilih-gaya="panel" aria-pressed="false">Panel Gambar</button>
           <button type="button" class="tab" data-pilih-gaya="sapa" aria-pressed="false">Kartu Sapaan</button>
           <button type="button" class="tab" data-pilih-gaya="miring" aria-pressed="false">Panel Miring</button>
+          <button type="button" class="tab" data-pilih-gaya="belah" aria-pressed="false">Kartu Belah</button>
+          <button type="button" class="tab" data-pilih-gaya="sorot" aria-pressed="false">Sorot Gambar</button>
+          <button type="button" class="tab" data-pilih-gaya="sorot-terang" aria-pressed="false">Sorot Terang</button>
+          <button type="button" class="tab" data-pilih-gaya="sorot-gelap" aria-pressed="false">Sorot Gelap</button>
         </div>
-        <span class="muted" style="font-size:11px;line-height:1.5" data-ket-gaya-masuk>Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek. Panel Gambar: kartu besar dengan jendela gambar di kiri dan formulir di kanan. Kartu Sapaan: kartu terang berisi salam sesuai waktu (pagi/siang/sore/malam) dan gambar tema, formulir di panel gelap di tepi kanan. Panel Miring: kartu terang dengan jendela gambar bertepi miring di kiri, salam besar dan formulir di kanan.</span></div>
+        <span class="muted" style="font-size:11px;line-height:1.5" data-ket-gaya-masuk>Tampilan halaman Masuk saat tema dipakai. Kaca: papan tembus pandang. Bingkai Sobek: gambar dibingkai, formulir di atas kertas bertepi sobek. Panel Gambar: kartu besar dengan jendela gambar di kiri dan formulir di kanan. Kartu Sapaan: kartu terang berisi salam sesuai waktu (pagi/siang/sore/malam) dan gambar tema, formulir di panel gelap di tepi kanan. Panel Miring: kartu terang dengan jendela gambar bertepi miring di kiri, salam besar dan formulir di kanan. Kartu Belah: kartu kaca di atas gambar, jendela gambar di kiri dan formulir di kanan. Sorot Gambar: gambar penuh di dalam kartu, hanya kolom Masuk di atasnya. Sorot Terang / Sorot Gelap: gambar penuh dengan papan formulir putih / gelap di kanan.</span></div>
     </section>
     <section class="bagian-tema pengaturan-tema" data-bagian-tema="dashboard" hidden>
       <div class="field"><label>Gaya Dashboard</label>
@@ -117,6 +122,15 @@ export function bukaPemilihTema(){
         </div>
         <div class="pilihan-gaya-dashboard" role="group" aria-label="Gaya Dashboard" data-daftar-gaya-dashboard></div>
         <span class="muted" style="font-size:11px;line-height:1.5">Susunan halaman Dashboard, mengikuti gambar dan warna tema (termasuk foto sendiri). Pada tampilan bawaan Langit Biru, gambarnya sama dengan gambar halaman Masuk. Tersimpan di perangkat ini saja. Dashboard selalu diam, tanpa animasi, supaya ringan di HP, tablet, dan Windows.</span></div>
+    </section>
+    <section class="bagian-tema pengaturan-tema" data-bagian-tema="tombol" hidden>
+      <div class="field"><label>Bentuk Tombol</label>
+        <div class="pilihan-gaya-masuk" role="group" aria-label="Bentuk Tombol">
+          <button type="button" class="tab" data-pilih-bentuk="" aria-pressed="false">Bawaan</button>
+          <button type="button" class="tab" data-pilih-bentuk="lembut" aria-pressed="false">Timbul Putih</button>
+          <button type="button" class="tab" data-pilih-bentuk="tebal" aria-pressed="false">Timbul Ubin</button>
+        </div>
+        <span class="muted" style="font-size:11px;line-height:1.5">Bentuk tombol, menu, tab, dan kolom isian di dalam aplikasi dan di halaman Masuk, di tema apa pun. Timbul Putih: tombol putih lembut yang menonjol, kolom isian cekung. Timbul Ubin: ubin tebal bertepi yang turun saat ditekan. Tidak berlaku pada gaya Retro (tetap tampil retro). Hanya tampilan di perangkat ini; nilai dan hasil cetak rapor tidak berubah.</span></div>
     </section>
     <section class="bagian-tema pengaturan-tema" data-bagian-tema="gambar" hidden>
       <div class="field"><label>Gambar Sendiri</label>
@@ -164,6 +178,7 @@ export function bukaPemilihTema(){
     overlay.querySelector('[data-hapus-dalam]').disabled=!urlGambarDalamSaatIni();
     overlay.querySelectorAll('[data-posisi]').forEach(input=>{input.value=String(pref[input.dataset.posisi]??50);});
     overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.pilihGaya===pref.gayaMasuk));b.disabled=pref.id===TEMA_BAWAAN;});
+    overlay.querySelectorAll('[data-pilih-bentuk]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pilihBentuk===(pref.bentukTombol||''))));
     overlay.querySelectorAll('[data-folder-gaya-dashboard]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.folderGayaDashboard===folderDash)));
     const isiDash=FOLDER_GAYA_DASHBOARD.find(f=>f.id===folderDash)?.isi||[];
     daftarGayaDash.innerHTML=isiDash.map(gaya=>`<button type="button" class="kartu-gaya-dashboard" data-pilih-gaya-dashboard="${gaya}" aria-pressed="${gaya===pref.gayaDashboard}">
@@ -190,6 +205,9 @@ export function bukaPemilihTema(){
     pref=simpanPreferensiTema({[input.dataset.posisi]:+input.value});pasangTema(pref);
   }));
   overlay.querySelectorAll("[data-pilih-gaya]").forEach(b=>b.addEventListener('click',()=>terapkan({gayaMasuk:b.dataset.pilihGaya})));
+  overlay.querySelectorAll('[data-pilih-bentuk]').forEach(b=>b.addEventListener('click',()=>{
+    const bentuk=b.dataset.pilihBentuk;terapkan({bentukTombol:BENTUK_TOMBOL.includes(bentuk)?bentuk:''});
+  }));
   overlay.querySelectorAll('[data-folder-gaya-dashboard]').forEach(b=>b.addEventListener('click',()=>{folderDash=b.dataset.folderGayaDashboard;gambar();}));
   daftarGayaDash.addEventListener('click',event=>{
     const gaya=event.target.closest('[data-pilih-gaya-dashboard]')?.dataset.pilihGayaDashboard;
@@ -254,7 +272,7 @@ export function bukaPemilihTema(){
     try{await hapusGambarDalam();}catch{}
     terapkan({});toast('Gambar dalam aplikasi dihapus. Dalam aplikasi kembali memakai gambar pertama.');
   };
-  overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar'});
+  overlay.querySelector('[data-tema-bawaan]').onclick=()=>terapkan({id:TEMA_BAWAAN,kecerahan:0,gayaDashboard:'standar',bentukTombol:''});
   /* Bagian (v1.5.65): satu bagian tampil sekaligus supaya jendela tidak menumpuk. Bagian terakhir
      yang dibuka diingat selama aplikasi terbuka. */
   const bukaBagian=id=>{

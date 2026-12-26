@@ -1,0 +1,149 @@
+/* Gaya halaman Masuk baru (v1.5.66), dibuat sesuai contoh yang disetujui pemilik.
+   belah        = Kartu Belah: kartu kaca di atas gambar; kiri jendela gambar yang sama, kanan formulir.
+   sorot        = Sorot Gambar: gambar penuh di dalam kartu, hanya kendali Masuk di atasnya
+                  (tanpa logo, judul, kalimat petunjuk, dan kotak keterangan).
+   sorot-terang = Sorot Gambar dengan papan formulir putih yang memudar dari gambar.
+   sorot-gelap  = Sorot Gambar dengan papan formulir gelap yang memudar dari gambar.
+   Latar luar gaya Sorot = gambar yang sama diburamkan. Semuanya mengikuti Gambar Sendiri.
+   Hanya penataan ulang dengan CSS: isi, urutan, dan fungsi formulir Masuk tidak berubah. */
+@media screen{
+/* ---------------------------------------------------------------- A. KARTU BELAH */
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-stage{display:flex;padding:clamp(14px,4vw,56px)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-stage::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 50%,rgba(10,14,30,0) 40%,rgba(10,14,30,.35) 100%)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-layout{position:relative;z-index:2;isolation:isolate;margin:auto;
+  width:min(1060px,100%);min-height:min(600px,calc(100dvh - 2*clamp(14px,4vw,56px)));
+  --tepi:14px;--kolom:min(420px,44%);
+  grid-template-columns:minmax(0,1fr) var(--kolom);grid-template-rows:auto 1fr auto;
+  grid-template-areas:"brand kartu" ". kartu" "kredit kartu";gap:0;padding:var(--tepi);
+  border-radius:30px;border:1px solid rgba(255,255,255,.55);
+  background:rgba(255,255,255,.34);-webkit-backdrop-filter:blur(22px) saturate(1.15);backdrop-filter:blur(22px) saturate(1.15);
+  box-shadow:0 30px 80px rgba(8,12,30,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+/* Jendela gambar di kiri: gambar yang sama dengan latar, tajam dan membulat. */
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-layout::before{content:"";position:absolute;z-index:-1;
+  top:var(--tepi);bottom:var(--tepi);left:var(--tepi);width:calc(100% - var(--kolom) - 2*var(--tepi));border-radius:22px;
+  background-image:var(--t-lapis),var(--t-gambar);background-size:cover,cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat;
+  box-shadow:0 14px 34px rgba(8,12,30,.28)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-layout>.latar-gerak{position:absolute;inset:auto;z-index:-1;top:var(--tepi);bottom:var(--tepi);left:var(--tepi);
+  width:calc(100% - var(--kolom) - 2*var(--tepi));border-radius:22px}
+/* Lencana kaca di atas gambar: nama sekolah di kiri atas, pengembang di kiri bawah. */
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-brand,
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-credit{margin:18px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.8);
+  border-radius:999px;box-shadow:0 8px 22px rgba(8,12,30,.18);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-brand{padding:6px 16px 6px 7px;gap:10px;max-width:calc(100% - 36px)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-brand-mark .login-logo{width:34px;height:34px}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-brand-text strong{font-size:14px;line-height:1.2}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-credit{border-radius:18px;padding:10px 16px 10px 20px;max-width:min(330px,calc(100% - 36px))}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-credit-name{font-size:15px}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] :is(.login-brand-app,.login-credit-lead,.login-credit-role,.login-credit-copy){color:rgb(70,78,100)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] :is(.login-brand-text strong,.login-credit-name){color:rgb(22,26,44)}
+/* Formulir di kanan, langsung di atas kaca. */
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-card-slot{grid-area:kartu;align-self:center;justify-self:stretch;width:auto;padding:22px clamp(18px,3vw,40px)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0;max-width:340px;margin:0 auto}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell-head{text-align:left}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-crest-row{justify-content:flex-start}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell-head h2{font-size:clamp(22px,2.2vw,28px);color:rgb(22,26,44)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] :is(.login-shell-head p,.login-help){color:rgb(60,66,88)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell .role-switch{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.75);border-radius:999px}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell .role-btn{border-radius:999px;color:rgb(60,66,88)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-field{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.85);border-radius:999px}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-field:focus-within{background:rgba(255,255,255,.92)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell .input{color:rgb(22,26,44)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-shell .input::placeholder{color:rgb(96,102,124)}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-submit{border-radius:999px}
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-help,
+html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-version{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.75)}
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-stage{padding:12px}
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-layout{min-height:0;border-radius:24px;--tepi:10px;
+    --jendela:clamp(190px,calc((100vw - 44px)*.62),420px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto calc(var(--jendela) - 92px) auto auto;
+    grid-template-areas:"brand" "." "kredit" "kartu"}
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-layout>.latar-gerak{width:auto;right:var(--tepi);bottom:auto;height:var(--jendela);border-radius:18px}
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-layout::before{width:auto;right:var(--tepi);bottom:auto;height:var(--jendela);border-radius:18px}
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] :is(.login-brand,.login-credit){margin:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-credit{padding:7px 12px 7px 18px}
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-credit-copy{display:none}
+  html[data-tema][data-route="login"][data-gaya-masuk="belah"] .login-card-slot{padding:18px 8px 8px}
+}
+
+/* ---------------------------------------------------------------- B. SOROT GAMBAR */
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"]{--s-tinta:rgb(244,246,252);--s-redup:rgba(226,230,244,.72);--s-papan:rgba(12,14,24,.86);
+  --s-isian:rgba(255,255,255,.92);--s-isi-tinta:rgb(20,24,40);--s-garis:rgba(255,255,255,.22);--s-tombol:rgb(250,250,252);--s-tombol-teks:rgb(14,16,26);--s-luar:rgba(6,8,16,.62)}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot-terang"]{--s-tinta:rgb(16,20,34);--s-redup:rgb(92,98,120);--s-papan:rgba(255,255,255,.93);
+  --s-isian:rgb(236,240,248);--s-isi-tinta:rgb(20,24,40);--s-garis:rgba(16,20,34,.1);--s-tombol:rgb(16,18,28);--s-tombol-teks:rgb(250,250,252);--s-luar:rgba(6,8,16,.5)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-stage{display:flex;padding:clamp(14px,4vw,56px);background:rgb(8,10,18)}
+/* Latar luar: gambar yang sama, diburamkan dan digelapkan. */
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-stage::before{content:"";position:fixed;inset:-40px;z-index:0;pointer-events:none;
+  background-image:linear-gradient(var(--s-luar),var(--s-luar)),var(--t-gambar);background-size:cover;background-position:center,var(--t-posisi,center);filter:blur(18px)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .latar-gerak{display:none!important}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-layout{position:relative;z-index:2;isolation:isolate;overflow:hidden;margin:auto;
+  width:min(1140px,100%);min-height:min(620px,calc(100dvh - 2*clamp(14px,4vw,56px)));
+  --kolom:min(440px,42%);
+  grid-template-columns:minmax(0,1fr) var(--kolom);grid-template-rows:auto 1fr auto;
+  grid-template-areas:"brand kartu" ". kartu" "kredit kartu";gap:0;padding:0;
+  border-radius:28px;border:1px solid rgba(255,255,255,.28);box-shadow:0 34px 90px rgba(0,0,0,.5)}
+/* Gambar tajam memenuhi kartu, lalu memudar ke papan formulir di kanan. */
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-layout::before{content:"";position:absolute;inset:0;z-index:-2;
+  background-image:var(--t-lapis),var(--t-gambar);background-size:cover;background-position:center,var(--t-posisi,center);background-repeat:no-repeat}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-layout::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0,transparent calc(100% - var(--kolom) - 160px),var(--s-papan) calc(100% - var(--kolom) + 10px),var(--s-papan) 100%)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] :is(.login-brand,.login-credit){background:rgba(10,12,22,.42);border:1px solid rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:none;margin:22px}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-brand{border-radius:999px;padding:6px 16px 6px 7px;gap:10px;max-width:calc(100% - 44px)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-brand-mark .login-logo{width:34px;height:34px}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-brand-text strong{font-size:14px;line-height:1.2}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-credit{border-radius:16px;padding:10px 16px 10px 20px;max-width:min(330px,calc(100% - 44px))}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-credit-name{font-size:15px}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] :is(.login-brand-text strong,.login-credit-name){color:rgb(255,255,255)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] :is(.login-brand-app,.login-credit-lead,.login-credit-role,.login-credit-copy){color:rgba(255,255,255,.78)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-card-slot{grid-area:kartu;align-self:center;justify-self:stretch;width:auto;padding:28px clamp(20px,3vw,44px)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0;max-width:330px;margin:0 auto}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell-head{text-align:center}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell-head h2{font-size:clamp(22px,2.2vw,28px);color:var(--s-tinta);letter-spacing:-.01em}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] :is(.login-shell-head p,.login-help,.login-shell .role-btn:not(.active),.login-shell .password-toggle){color:var(--s-redup)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .role-switch{background:transparent;border:1px solid var(--s-garis);border-radius:10px}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .role-btn{border-radius:8px}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .role-btn.active{background:var(--s-tombol);color:var(--s-tombol-teks)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] :is(.login-field,.login-field:focus-within){background:var(--s-isian);border:1px solid transparent;border-radius:8px}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-field-icon{color:rgb(96,102,124)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell :is(.input,.input:focus){color:var(--s-isi-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .password-toggle{color:rgb(96,102,124)!important;background:transparent!important;box-shadow:none!important}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-shell .input::placeholder{color:rgb(110,116,138)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-submit{background:var(--s-tombol);color:var(--s-tombol-teks);border-radius:8px;box-shadow:none;letter-spacing:.08em}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-link{color:var(--s-tinta)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] :is(.login-help,.login-version){background:transparent;border-color:var(--s-garis)}
+html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-version{color:var(--s-redup)}
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-stage{padding:10px}
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-layout{min-height:0;border-radius:22px;
+    --jendela:clamp(210px,calc((100vw - 20px)*.7),440px);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:auto calc(var(--jendela) - 120px) auto auto;
+    grid-template-areas:"brand" "." "kredit" "kartu"}
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-layout::before{bottom:auto;height:var(--jendela)}
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-layout::after{background:linear-gradient(180deg,transparent 0,transparent calc(var(--jendela) - 120px),var(--s-papan) calc(var(--jendela) + 10px),var(--s-papan) 100%)}
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] :is(.login-brand,.login-credit){margin:12px}
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-credit{padding:7px 12px 7px 18px}
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-credit-copy{display:none}
+  html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-card-slot{padding:18px 16px 16px}
+}
+}
+/* ---- Sorot Gambar (penuh): tanpa papan hitam/putih; hanya kendali Masuk yang tampil di atas gambar. */
+@media screen{
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-layout::after{display:none}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] :is(.login-crest-row,.login-shell-head h2,.login-shell-head p,.login-help){display:none!important}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-shell-head{margin:0}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-shell .role-switch{background:rgba(255,255,255,.22)!important;border:1px solid rgba(255,255,255,.5)!important;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-shell .role-btn:not(.active){color:rgb(255,255,255)!important;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-shell .role-btn.active{background:rgb(255,255,255)!important;color:rgb(16,20,34)!important}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] :is(.login-field,.login-field:focus-within){background:rgba(255,255,255,.9)!important;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-submit{background:var(--t-utama)!important;color:var(--t-teks-utama)!important;box-shadow:0 10px 26px rgba(0,0,0,.28)!important}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] :is(.login-link,.login-version){color:rgb(255,255,255)!important;background:rgba(255,255,255,.2)!important;border:1px solid rgba(255,255,255,.5)!important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);text-shadow:0 1px 6px rgba(0,0,0,.4);box-shadow:none!important}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-link{padding:6px 16px;border-radius:999px}
+@media (max-width:860px){
+  html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-layout{grid-template-rows:auto 1fr auto auto;min-height:calc(100dvh - 20px)}
+  html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-layout::before{bottom:0;height:auto}
+}
+}

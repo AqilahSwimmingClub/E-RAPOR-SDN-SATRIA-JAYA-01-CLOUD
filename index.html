@@ -21,6 +21,7 @@
        bila skrip aplikasi gagal dimuat, jadi aplikasi tidak pernah tertahan tersembunyi. -->
   <script>
     (function(){try{var p=JSON.parse(localStorage.getItem('erapor:tema-tampilan')||'null');
+      if(p&&(p.bentukTombol==='lembut'||p.bentukTombol==='tebal'))document.documentElement.setAttribute('data-bentuk-tombol',p.bentukTombol);
       if(!p||typeof p.id!=='string'||p.id==='langit')return;
       var r=document.documentElement;r.classList.add('tema-memuat');
       setTimeout(function(){r.classList.remove('tema-memuat');},3000);}catch(e){}})();
@@ -36,6 +37,8 @@
   <link rel="stylesheet" href="./src/styles/tema.css" />
   <link rel="stylesheet" href="./src/styles/retro.css" />
   <link rel="stylesheet" href="./src/styles/kaca-embun.css" />
+  <link rel="stylesheet" href="./src/styles/masuk-belah-sorot.css" />
+  <link rel="stylesheet" href="./src/styles/bentuk-tombol.css" />
   <title>e-Rapor</title>
 </head>
 <body>
