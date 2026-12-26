@@ -296,10 +296,12 @@ html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell::before{
   content:"\25A3  Masuk ke e-Rapor"!important;display:flex!important;align-items:center;position:absolute!important;inset:2px 2px auto 2px!important;
   height:28px;padding:0 9px;background:var(--r-judul)!important;color:#fff;font-size:20px;letter-spacing:.02em;
   width:auto!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;box-shadow:none!important;filter:none!important}
-html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell::after{
-  content:"_ \25A1  X";position:absolute;top:6px;right:8px;font-size:16px;letter-spacing:.35em;color:var(--r-tinta);
-  background:var(--r-muka);padding:0 2px 0 6px;line-height:20px;border:2px solid;border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang);
-  pointer-events:none;display:block!important;width:auto!important;height:auto!important;inset:6px 8px auto auto!important;opacity:1!important;transform:none!important;border-radius:0!important;box-shadow:none!important;filter:none!important}
+/* Tombol jendela _ □ X (v1.5.68): tiga kotak sama besar, ikon digambar tepat di tengah. */
+.retro-jendela-masuk{display:none}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .retro-jendela-masuk{display:flex;gap:3px;position:absolute;top:6px;right:8px;z-index:2;pointer-events:none}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .retro-jendela-masuk>i{width:22px;height:20px;display:grid;place-items:center;color:var(--r-tinta);background:var(--r-muka);
+  border:2px solid;border-color:var(--r-terang) var(--r-gelap) var(--r-gelap) var(--r-terang)}
+html[data-gaya-dashboard^="retro-"][data-route="login"] .retro-jendela-masuk svg,.retro-kotak svg{display:block;width:10px;height:10px}
 html[data-gaya-dashboard^="retro-"][data-route="login"] .login-shell-head{text-align:left!important;margin:0 0 10px!important;padding:0!important;border:0!important;background:none!important}
 html[data-gaya-dashboard^="retro-"][data-route="login"] .login-crest-row{justify-content:flex-start!important;gap:8px!important;margin:0 0 8px!important;padding:6px 8px!important;
   background:var(--r-isi);border:2px solid;border-color:var(--r-gelap) var(--r-terang) var(--r-terang) var(--r-gelap)}

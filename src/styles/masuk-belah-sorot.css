@@ -131,7 +131,7 @@ html[data-tema][data-route="login"][data-gaya-masuk^="sorot"] .login-version{col
 /* ---- Sorot Gambar (penuh): tanpa papan hitam/putih; hanya kendali Masuk yang tampil di atas gambar. */
 @media screen{
 html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-layout::after{display:none}
-html[data-tema][data-route="login"][data-gaya-masuk="sorot"] :is(.login-crest-row,.login-shell-head h2,.login-shell-head p,.login-help){display:none!important}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] :is(.login-shell-head h2,.login-shell-head p,.login-help){display:none!important}
 html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-shell-head{margin:0}
 html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-shell .role-switch{background:rgba(255,255,255,.22)!important;border:1px solid rgba(255,255,255,.5)!important;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
@@ -159,4 +159,11 @@ html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masu
 html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masuk^="sorot"]) :is(.login-brand-app,.login-credit-lead,.login-credit-role,.login-credit-copy){color:rgba(255,255,255,.94)!important;
   text-shadow:0 1px 2px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.45)}
 html[data-tema][data-route="login"]:is([data-gaya-masuk="belah"],[data-gaya-masuk^="sorot"]) .login-brand-mark .login-logo{filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+}
+/* ---- v1.5.68: Sorot Gambar tetap menampilkan logo Tut Wuri, daerah, dan sekolah di atas tombol
+   Admin/Guru (logo yang diunggah sekolah ikut tampil), tanpa papan, berbayang supaya jelas. */
+@media screen{
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-shell-head{margin:0 0 14px!important}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-crest-row{display:flex!important;justify-content:center!important;gap:12px!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important}
+html[data-tema][data-route="login"][data-gaya-masuk="sorot"] .login-crest{filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))}
 }

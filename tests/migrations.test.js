@@ -34,11 +34,12 @@ function legacyFixture(){
 
 function migrateFixture(){const fixture=legacyFixture();const result=runAppMigrations();return {...fixture,result,after:JSON.parse(localStorage.getItem(storageKey()))};}
 
-test('release v1.5.67 uses versionCode 206 and schema 5',()=>{
-  assert.equal(APP_VERSION,'1.5.67');
-  assert.equal(VERSION_CODE,206);
+test('release v1.5.68 uses versionCode 207 and schema 5',()=>{
+  assert.equal(APP_VERSION,'1.5.68');
+  assert.equal(VERSION_CODE,207);
   /* SCHEMA TETAP 5.
 
+     Rilis 1.5.68: Sorot Gambar menampilkan lagi logo Tut Wuri/daerah/sekolah di atas tombol Masuk; tombol jendela Retro _ kotak X digambar rata tengah dan sama besar.
      Rilis 1.5.67: halaman Masuk Kartu Belah & Sorot - logo/nama sekolah dan tulisan pengembang tanpa latar, tetap terbaca (tulisan putih berbayang).
      Rilis 1.5.66: halaman Masuk baru Kartu Belah, Sorot Gambar, Sorot Terang, Sorot Gelap; menu Bentuk Tombol (Timbul Putih, Timbul Ubin) di jendela Tema, tidak berlaku pada Retro; tombol mata password Robot.
      Rilis 1.5.65: Kaca Embun - kartu sejajar dengan bilah atas & kaki, Alur sama tinggi, kaki jadi pil ringkas; jendela Tema dibagi 4 tab (Tema, Halaman Masuk, Dashboard, Gambar Sendiri) dan kartu Gaya Dashboard diringkas (4 per baris).
@@ -452,10 +453,10 @@ test('release v1.5.67 uses versionCode 206 and schema 5',()=>{
      Menaikkan schema karena itu akan memicu migration yang tidak mengerjakan apa pun - risiko
      tanpa manfaat, persis seperti pada rilis-rilis sebelumnya. */
   assert.equal(APP_SCHEMA_VERSION,5);
-  assert.equal(BUILD_TAG,'1.5.67-MERK-TANPA-LATAR');
+  assert.equal(BUILD_TAG,'1.5.68-LOGO-SOROT-JENDELA');
   /* Rilis sebelumnya bergeser ke 1.5.6 supaya APK baru tetap dapat dipasang menimpanya
      tanpa uninstall. */
-  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.66',versionCode:205});
+  assert.deepEqual(PREVIOUS_RELEASE,{version:'1.5.67',versionCode:206});
   assert.ok(VERSION_CODE>PREVIOUS_RELEASE.versionCode,'versionCode selalu naik');
 });
 

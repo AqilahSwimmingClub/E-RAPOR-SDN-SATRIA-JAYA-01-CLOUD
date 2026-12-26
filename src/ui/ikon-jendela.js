@@ -1,0 +1,4 @@
+/* Ikon tombol jendela gaya Retro: perkecil, layar penuh, tutup (v1.5.68).
+   Digambar dengan SVG, bukan huruf "_" / "□" / "X", supaya ketiganya tepat di tengah kotak yang
+   sama besar di semua perangkat (huruf garis bawah selalu jatuh ke dasar baris). */
+export const IKON_JENDELA=Object.freeze({kecil:'<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 6.5h6" stroke-width="2"/></svg>',penuh:'<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1.5 1.5h7v7h-7z" stroke-width="1.3"/><path d="M1.5 2.2h7" stroke-width="1.4"/></svg>',tutup:'<svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M2.2 2.2l5.6 5.6M7.8 2.2l-5.6 5.6"/></svg>'});

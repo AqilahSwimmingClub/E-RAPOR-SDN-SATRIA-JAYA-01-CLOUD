@@ -9,6 +9,7 @@ import { refreshLicenseForLogin } from '../services/license.js';
 import { salamWaktu } from '../services/theme.js';
 import { animasiVerifikasi } from '../ui/animasi-verifikasi.js';
 import { icon } from '../ui/icons.js';
+import { IKON_JENDELA } from '../ui/ikon-jendela.js';
 import { el, escapeHtml, qs, toast } from '../ui/dom.js';
 /* Tombol mata "Robot" (v1.5.66): mata redup = password tersembunyi, mata menyala = terlihat.
    Gaya Retro tetap memakai mata lama (.mata-emoji); lihat src/styles/bentuk-tombol.css. */
@@ -89,6 +90,7 @@ export function renderLogin({onSuccess,onActivate,onLicenseBlocked}){
       </div>
       <div class="login-card-slot">
         <div class="login-shell">
+          <span class="retro-jendela-masuk" aria-hidden="true"><i>${IKON_JENDELA.kecil}</i><i>${IKON_JENDELA.penuh}</i><i>${IKON_JENDELA.tutup}</i></span>
           <div class="login-shell-head">
             <div class="login-crest-row">
               <img class="login-crest${kelasUnggahan(ministryUpload)}" src="${escapeHtml(ministryLogo)}" alt="Logo Tut Wuri Handayani" data-crest="ministry"/>

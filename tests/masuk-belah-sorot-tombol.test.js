@@ -39,7 +39,9 @@ test('B. CSS gaya Masuk hanya untuk layar & halaman Masuk bertema, memakai gamba
     if(p.includes('data-gaya-masuk'))assert.match(p,/html\[data-tema\]\[data-route="login"\](\[data-gaya-masuk(="belah"|\^="sorot"|="sorot"|="sorot-terang")\]|:is\(\[data-gaya-masuk="belah"\],\[data-gaya-masuk\^="sorot"\]\))/,p);
   assert.match(cssMasuk,/var\(--t-gambar\)/,'gambar tema / Gambar Sendiri');
   /* Sorot Gambar (penuh) hanya menampilkan kendali Masuk: logo, judul, petunjuk, kotak bantuan disembunyikan. */
-  assert.match(cssMasuk,/\[data-gaya-masuk="sorot"\] :is\(\.login-crest-row,\.login-shell-head h2,\.login-shell-head p,\.login-help\)\{display:none!important\}/);
+  assert.match(cssMasuk,/\[data-gaya-masuk="sorot"\] :is\(\.login-shell-head h2,\.login-shell-head p,\.login-help\)\{display:none!important\}/);
+  /* v1.5.68: logo Tut Wuri, daerah, sekolah tetap tampil di atas tombol Admin/Guru. */
+  assert.match(cssMasuk,/\[data-gaya-masuk="sorot"\] \.login-crest-row\{display:flex!important/);
   assert.match(cssMasuk,/\[data-gaya-masuk="sorot"\] \.login-layout::after\{display:none\}/,'tanpa papan hitam/putih');
   assert.match(cssMasuk,/\[data-gaya-masuk="sorot-terang"\]\{--s-tinta/,'varian papan terang');
 });
@@ -90,4 +92,17 @@ test('F. berkas CSS baru dimuat halaman & ikut cache offline',()=>{
 test('G. v1.5.67: logo/nama sekolah & kredit pengembang tanpa latar, tetap terbaca',()=>{
   assert.match(cssMasuk,/:is\(\[data-gaya-masuk="belah"\],\[data-gaya-masuk\^="sorot"\]\) :is\(\.login-brand,\.login-credit\)\{\s*background:transparent!important;border-color:transparent!important;box-shadow:none!important/);
   assert.match(cssMasuk,/:is\(\.login-brand-text strong,\.login-credit-name\)\{color:rgb\(255,255,255\)!important;\s*text-shadow/);
+});
+
+
+test('H. v1.5.68: tombol jendela Retro _ □ X digambar (bukan huruf) dan sama besar',async()=>{
+  const { IKON_JENDELA }=await import('../src/ui/ikon-jendela.js');
+  for(const k of ['kecil','penuh','tutup'])assert.match(IKON_JENDELA[k],/^<svg viewBox="0 0 10 10"/,k);
+  assert.match(login,/<span class="retro-jendela-masuk" aria-hidden="true"><i>\$\{IKON_JENDELA\.kecil\}<\/i><i>\$\{IKON_JENDELA\.penuh\}<\/i><i>\$\{IKON_JENDELA\.tutup\}<\/i><\/span>/);
+  const retro=read('src/styles/retro.css');
+  assert.doesNotMatch(retro,/content:"_ \\25A1/,'huruf garis bawah lama sudah diganti');
+  assert.match(retro,/\.retro-jendela-masuk\{display:none\}/,'hanya tampil di gaya Retro');
+  assert.match(retro,/\.retro-jendela-masuk>i\{width:22px;height:20px;display:grid;place-items:center/);
+  const menu=read('src/ui/menu-retro.js');
+  for(const k of ['kecil','penuh','tutup'])assert.ok(menu.includes(`\${IKON_JENDELA.${k}}</button>`),k);
 });
