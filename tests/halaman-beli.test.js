@@ -648,6 +648,17 @@ test('33. Harga, rekening, GoPay, QRIS, dan nomor developer tetap dari konfigura
   assert.match(skrip,/CONTACT_WHATSAPP/);
 });
 
+test('Djawas Digital Test dan Djawas EduPlay bisa dibuka dari Beranda dan Katalog Produk',()=>{
+  const teks=halaman();
+  const beranda=teks.slice(teks.indexOf('id="beranda"'),teks.indexOf('id="keunggulan"'));
+  const katalog=teks.slice(teks.indexOf('id="produk"'));
+  for(const alamat of ['https://cbt.djawas-tech.workers.dev/','https://eduverse-aqilah-api-production.up.railway.app/'])
+    for(const bagian of [beranda,katalog])
+      assert.ok(bagian.includes(`href="${alamat}" target="_blank" rel="noopener"`),alamat);
+  for(const gambar of ['produk-digital-test.webp','produk-eduplay.webp'])
+    assert.ok(existsSync(new URL(`public/beli/assets/djawas/${gambar}`,root)),gambar);
+});
+
 test('33a. Beranda Alam Digital: gambar sekolah, lapisan digital, dan tautan yang bisa diklik',()=>{
   const teks=halaman();
   /* v1.5.45: atas permintaan pemilik, beranda memakai desain B: ilustrasi sekolah di pegunungan

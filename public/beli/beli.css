@@ -830,7 +830,9 @@ a.papan:hover,.produk-kartu:hover,.kartu:hover{transform:perspective(900px) rota
   background:linear-gradient(180deg,#f6d3a2,#eebd7e);box-shadow:0 2px 0 #6db68f}
 .label-status.ada{color:#14532d;background:linear-gradient(180deg,#a5ecb8,#78d595);box-shadow:0 2px 0 #3f9e5c}
 @media(min-width:620px){.produk-grid{grid-template-columns:1fr 1fr}}
-@media(min-width:1100px){.produk-grid{grid-template-columns:repeat(4,1fr)}}
+/* Lima produk: tiga yang tersedia di baris pertama, dua yang segera hadir di bawahnya. */
+@media(min-width:620px) and (max-width:1099px){.produk-utama{grid-column:span 2}}
+@media(min-width:1100px){.produk-grid{grid-template-columns:repeat(6,1fr)}.produk-kartu{grid-column:span 2}.produk-kartu:nth-child(n+4){grid-column:span 3}}
 
 /* ------------------------------------------------------------------------ Kontak */
 .kontak-grid{display:grid;gap:24px;align-items:stretch}
@@ -1275,7 +1277,7 @@ body{font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-
 .hb-kepala{display:flex;justify-content:space-between;align-items:center;margin:64px 0 22px}
 .hb-kepala h2{font-size:28px;font-weight:800;color:var(--hj)}
 .hb-kepala a{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:700;color:var(--hj2)}
-.hb-produk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.hb-produk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
 .hb-produk{position:relative;height:300px;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;color:#fff;
   background:radial-gradient(circle at 50% 38%,#ffffff 0%,#e4f2ea 45%,#c6e2d2 100%);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
 .hb-produk:hover{transform:translateY(-6px);box-shadow:0 22px 40px rgba(20,56,44,.2)}
@@ -1321,6 +1323,7 @@ body{font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-
 .hb-chat .ikon{color:#1d8c4a}
 @media(max-width:1060px){
   .hb-produk-grid{grid-template-columns:repeat(2,1fr)}
+  .hb-produk:first-child{grid-column:span 2}
   .hb-panduan{grid-template-columns:1fr 1fr}.hb-panduan>div:first-child{grid-column:span 2}
 }
 @media(max-width:819px){
@@ -1401,3 +1404,9 @@ body{font-family:"Jakarta",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-
   .layar.masuk .anim,.layar.masuk .judul-layar{animation-name:layar-pudar-masuk}
 }
 
+
+/* Ikon aplikasi Djawas Digital Test dan Djawas EduPlay. */
+.hb-produk img[src*="digital-test"],.hb-produk img[src*="eduplay"]{width:54%;max-width:150px}
+.produk-kartu img[src*="digital-test"],.produk-kartu img[src*="eduplay"]{height:150px;margin:10px 0}
+@media(max-width:560px){.hb-produk img[src*="digital-test"],.hb-produk img[src*="eduplay"]{width:42%;top:37%}}
+.produk-kartu .btn+.btn{margin-top:0}

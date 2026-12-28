@@ -18,6 +18,10 @@ versionCode tetap naik +1 seperti biasa.
 - `tests/migrations.test.js`: test "release v... uses versionCode ..." beserta `BUILD_TAG`
   dan `PREVIOUS_RELEASE`
 
+Pengecualian dari pemilik: versi hanya naik bila aplikasi e-Rapor sendiri yang berubah. Perubahan
+website Djawas Tech (`public/beli/`) atau tautan aplikasi lain ke website itu (mis. Djawas Digital
+Test, Djawas EduPlay) TIDAK menaikkan versi.
+
 `APP_SCHEMA_VERSION` hanya dinaikkan bila bentuk database memang berubah.
 
 ## Pull request
