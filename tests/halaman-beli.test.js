@@ -652,7 +652,7 @@ test('Djawas Digital Test dan Djawas EduPlay bisa dibuka dari Beranda dan Katalo
   const teks=halaman();
   const beranda=teks.slice(teks.indexOf('id="beranda"'),teks.indexOf('id="keunggulan"'));
   const katalog=teks.slice(teks.indexOf('id="produk"'));
-  for(const alamat of ['https://cbt.djawas-tech.workers.dev/','https://djawas-eduplay.up.railway.app/'])
+  for(const alamat of ['https://cbt-djawas-tech.pages.dev/','https://djawas-eduplay.up.railway.app/'])
     for(const bagian of [beranda,katalog])
       assert.ok(bagian.includes(`href="${alamat}" target="_blank" rel="noopener"`),alamat);
   for(const gambar of ['produk-digital-test.webp','produk-eduplay.webp'])
