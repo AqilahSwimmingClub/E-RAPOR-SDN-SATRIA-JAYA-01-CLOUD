@@ -66,8 +66,18 @@ export function maskLicenseKey(value){
   return `ERAPOR-••••-••••-${ekor||'••••'}`;
 }
 
+/* Merapikan isian License Key sambil diketik, ditempel, atau dihapus.
+   - Bila yang ditempel sudah memuat "ERAPOR-..." (mis. disalin utuh dari WhatsApp, kadang
+     ikut teks lain di depannya), awalan ERAPOR yang dobel tidak lagi memotong kunci: yang
+     dipakai adalah bagian sesudah ERAPOR yang terakhir. Alfabet kunci tidak memuat huruf O,
+     jadi kata ERAPOR tidak mungkin muncul di dalam isi kunci.
+   - Bila isian dihapus sampai tinggal sebagian awalan (ERAPO, ERA, E) atau kosong, isian
+     dibiarkan apa adanya, tidak dipaksa kembali menjadi ERAPOR. */
 export function formatLicenseKeyInput(value){
-  const bersih=String(value??'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^ERAPOR/,'').slice(0,12);
+  const huruf=String(value??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if('ERAPOR'.startsWith(huruf))return huruf;
+  const akhir=huruf.lastIndexOf('ERAPOR');
+  const bersih=(akhir>=0?huruf.slice(akhir+6):huruf).slice(0,12);
   const grup=bersih.match(/.{1,4}/g)||[];
   return `ERAPOR${grup.length?`-${grup.join('-')}`:''}`;
 }

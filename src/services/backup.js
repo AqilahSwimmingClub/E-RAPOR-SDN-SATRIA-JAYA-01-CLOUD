@@ -281,7 +281,7 @@ export function validateBackupPayload(payload){
 
 export function parseBackupText(text){
   let parsed;
-  try{parsed=JSON.parse(text)}catch{throw new Error('File backup bukan JSON yang valid.');}
+  try{parsed=JSON.parse(text)}catch{throw new Error('Berkas yang dipilih bukan file backup e-Rapor (isinya bukan JSON yang valid). Pilih berkas cadangan berakhiran .erapor (atau .backup.json versi lama).');}
   return validateBackupPayload(parsed);
 }
 
