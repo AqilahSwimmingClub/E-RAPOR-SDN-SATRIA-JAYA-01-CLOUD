@@ -90,10 +90,22 @@ export function renderLicenseActivation({onActivated}={}){
   const kotakError=root.querySelector('[data-error]');
   const kotakOk=root.querySelector('[data-ok]');
 
+  /* Kursor dijaga di tempatnya: dihitung dari banyaknya huruf/angka di depan kursor, sehingga
+     menghapus atau menyisipkan di tengah kunci tidak melempar kursor ke ujung. */
   input.oninput=()=>{
-    const posisiAkhir=input.selectionStart===input.value.length;
-    input.value=formatLicenseKeyInput(input.value);
-    if(posisiAkhir)input.setSelectionRange(input.value.length,input.value.length);
+    const mentah=input.value;
+    const posisi=input.selectionStart??mentah.length;
+    const diUjung=posisi>=mentah.length;
+    const rapi=formatLicenseKeyInput(mentah);
+    if(rapi===mentah)return;
+    input.value=rapi;
+    let tujuan=rapi.length;
+    if(!diUjung){
+      const hurufDepan=mentah.slice(0,posisi).replace(/[^A-Za-z0-9]/g,'').length;
+      tujuan=0;
+      for(let hitung=0;tujuan<rapi.length&&hitung<hurufDepan;tujuan++)if(/[A-Z0-9]/.test(rapi[tujuan]))hitung++;
+    }
+    try{input.setSelectionRange(tujuan,tujuan);}catch{}
   };
 
   root.querySelector('[data-form]').onsubmit=async event=>{
